@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Studio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+  /* ==========================================================================
+     Note Studio: stylesheet
+     Sections: 1 tokens · 2 base · 3 top bar · 4 start page · 5 document
+               6 spreadsheet · 7 presentation · 8 to-do · 9 player · 10 motion
+     ========================================================================== */
+
+  /* 1. Tokens */
+  :root {
+    --color-paper: #f3f2ee;
+    --color-panel: #fbfaf6;
+    --color-field: #fffdf7;
+    --color-line: #d9d6cc;
+    --color-border: #c9c3b1;
+    --color-ink: #26303d;
+    --color-ink-strong: #1f2a3a;
+    --color-muted: #7a8494;
+    --color-accent: #4d6fa8;
+    --color-violet: #8a6bd1;
+    --color-teal: #3f9c9a;
+    --color-warn: #8a4b3a;
+
+    --font-display: "Orbitron", "Eurostile", sans-serif;
+    --font-ui: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+    --font-serif: Georgia, serif;
+    --font-mono: "Courier New", monospace;
+
+    --control-height: 34px;
+    --radius: 6px;
+    --shadow-soft: 0 6px 16px rgba(30, 40, 60, 0.08);
+    --shadow-lift: 0 12px 30px rgba(30, 40, 60, 0.12);
+  }
+
+  /* 2. Base */
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    position: relative;
+    overflow-x: hidden;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-ui);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: repeating-linear-gradient(0deg, rgba(38, 48, 61, 0.035) 0 1px, transparent 1px 3px);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(90deg, rgba(138, 107, 209, 0.05), transparent 30%, transparent 70%, rgba(63, 156, 154, 0.05));
+    animation: tint-breathe 10s ease-in-out infinite;
+  }
+
+  button,
+  select,
+  input[type="text"],
+  input[type="date"] {
+    height: var(--control-height);
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-field);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  input[type="text"],
+  input[type="date"] {
+    font-family: var(--font-ui);
+    font-size: 16px;
+    letter-spacing: 0;
+    cursor: text;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px rgba(77, 111, 168, 0.2);
+  }
+  button.is-on { background: var(--color-violet); border-color: var(--color-violet); color: #fff; }
+  button.is-danger { color: var(--color-warn); }
+  button.is-ghost { background: transparent; border-color: transparent; }
+
+  .sep { width: 1px; height: 24px; margin: 0 4px; background: var(--color-line); }
+  .grow { flex: 1; }
+  .caption {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--color-muted);
+  }
+
+  /* 3. Top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 14px;
+    background: rgba(251, 250, 246, 0.96);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .brand {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    animation: brand-breathe 8s ease-in-out infinite;
+  }
+  .saved-label {
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--color-muted);
+  }
+  #title-input {
+    width: 260px;
+    max-width: 40vw;
+    border-color: transparent;
+    background: transparent;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  #title-input:focus-visible { background: var(--color-field); }
+
+  /* 4. Start page */
+  .view { max-width: 980px; margin: 0 auto; padding: 22px 16px 60px; }
+  .hero h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-ink-strong);
+  }
+  .hero p { margin: 6px 0 0; color: var(--color-muted); font-size: 17px; }
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin: 22px 0 30px;
+  }
+  .template-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    height: auto;
+    padding: 16px;
+    text-align: left;
+    background: var(--color-panel);
+    border-radius: 10px;
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.15s, box-shadow 0.2s;
+  }
+  .template-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(30, 40, 60, 0.14); }
+  .template-name { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.08em; color: var(--color-ink-strong); }
+  .template-desc { font-size: 16px; line-height: 1.3; color: var(--color-muted); }
+  .template-cta { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-violet); }
+  .section-title {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--color-violet);
+  }
+  .recent-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+  }
+  .recent-type { width: 110px; font-family: var(--font-display); font-size: 9px; letter-spacing: 0.1em; color: var(--color-teal); }
+  .recent-title { flex: 1; min-width: 160px; font-size: 17px; font-weight: 600; }
+  .recent-date { font-size: 14px; color: var(--color-muted); }
+  .empty-note { color: var(--color-muted); }
+
+  /* 5. Document */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+  .toolbar button { min-width: 34px; }
+  .page-wrap { display: flex; justify-content: center; }
+  .page {
+    width: 100%;
+    max-width: 820px;
+    min-height: 70vh;
+    padding: 56px 64px;
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    box-shadow: var(--shadow-lift);
+    color: #1c2330;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.7;
+    outline: none;
+  }
+  .page h1 { margin: 0 0 0.4em; font-family: var(--font-display); font-size: 30px; letter-spacing: 0.04em; }
+  .page h2 { margin: 0.6em 0 0.3em; font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; color: var(--color-ink-strong); }
+  .page p { margin: 0 0 0.6em; }
+  @media (max-width: 700px) { .page { padding: 28px 22px; } }
+
+  /* 6. Spreadsheet */
+  .formula-ref { min-width: 56px; font-family: var(--font-display); font-size: 11px; color: var(--color-accent); }
+  .formula-input { width: 300px; max-width: 100%; font-family: var(--font-mono); font-size: 14px; }
+  .grid-scroll {
+    max-height: 70vh;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+  }
+  table.grid { border-collapse: collapse; font-family: var(--font-mono); font-size: 14px; }
+  table.grid th {
+    position: sticky;
+    top: 0;
+    min-width: 36px;
+    padding: 4px 8px;
+    background: #eef0f3;
+    border: 1px solid var(--color-line);
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+  table.grid tbody th { position: sticky; left: 0; z-index: 1; }
+  table.grid thead th:first-child { left: 0; z-index: 2; }
+  table.grid td { min-width: 120px; padding: 0; border: 1px solid #e6e4dc; }
+  table.grid input {
+    width: 100%;
+    height: 30px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--color-ink);
+  }
+  table.grid input:focus { outline: 2px solid var(--color-accent); outline-offset: -2px; background: #f7faff; }
+
+  /* 7. Presentation */
+  .deck { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+  @media (max-width: 700px) { .deck { grid-template-columns: 1fr; } }
+  .thumbs { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow: auto; }
+  .thumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    padding: 8px;
+    text-align: left;
+    background: var(--color-panel);
+  }
+  .thumb.is-selected { border-color: var(--color-violet); box-shadow: 0 0 0 2px rgba(138, 107, 209, 0.2); }
+  .thumb-number { font-family: var(--font-display); font-size: 10px; color: var(--color-muted); }
+  .thumb-title { overflow: hidden; font-family: var(--font-ui); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .slide {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    aspect-ratio: 16 / 9;
+    padding: 36px 44px;
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    box-shadow: var(--shadow-lift);
+  }
+  .slide-title {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--color-ink-strong);
+  }
+  .slide-body {
+    flex: 1;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 1.6;
+    color: #1c2330;
+    resize: none;
+  }
+  .slide-title:focus, .slide-body:focus { outline: none; }
+
+  /* 8. To-do */
+  .todo-list { margin: 0; padding: 0; list-style: none; }
+  .todo-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+  }
+  .todo-item input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-teal); }
+  .todo-item.is-done .todo-text { color: var(--color-muted); text-decoration: line-through; }
+  .todo-text { flex: 1; min-width: 160px; border-color: transparent; background: transparent; }
+  .todo-text:focus-visible { background: var(--color-field); }
+  .todo-priority { height: 28px; padding: 0 6px; font-size: 9px; }
+  .priority-2 { color: var(--color-warn); }
+  .priority-1 { color: var(--color-accent); }
+  .priority-0 { color: var(--color-muted); }
+  .todo-due.is-overdue { border-color: var(--color-warn); color: var(--color-warn); }
+  .todo-delete { width: 30px; height: 30px; padding: 0; font-size: 14px; color: var(--color-warn); }
+
+  /* 9. Player (full-screen presentation) */
+  .player {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    background: var(--color-panel);
+    cursor: pointer;
+  }
+  .player-slide { max-width: 1000px; text-align: center; }
+  .player-slide h1 {
+    margin: 0 0 0.4em;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 64px);
+    letter-spacing: 0.06em;
+    color: var(--color-ink-strong);
+    animation: brand-breathe 8s ease-in-out infinite;
+  }
+  .player-slide p {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(18px, 2.6vw, 32px);
+    line-height: 1.5;
+    color: #3a4454;
+    white-space: pre-wrap;
+  }
+  .player-count {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--color-muted);
+  }
+  .player-exit { position: absolute; top: 16px; right: 16px; }
+
+  /* 10. Motion */
+  @keyframes tint-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+  @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <button id="home-button" class="is-ghost" hidden>← Start</button>
+    <span class="brand">NOTE STUDIO</span>
+    <input type="text" id="title-input" placeholder="Untitled" hidden>
+    <span class="grow"></span>
+    <span class="saved-label" id="saved-label"></span>
+    <button id="lock-button" type="button">Touch lock</button>
+  </header>
+
+  <main class="view" id="view"></main>
+
+  <div class="player" id="player" hidden>
+    <button class="player-exit" id="player-exit" type="button">Exit</button>
+    <div class="player-slide">
+      <h1 id="player-title"></h1>
+      <p id="player-body"></p>
+    </div>
+    <span class="player-count" id="player-count"></span>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     Note Studio: application script
+     Modules: config · store · dom · touchLock · formulas · views · router · player
+     ========================================================================== */
+  (() => {
+    'use strict';
+
+    /* ---------- Config ---------- */
+
+    const STORAGE_KEY = 'notestudio.v1';
+    const SAVE_DEBOUNCE_MS = 300;
+    const SHEET_DEFAULTS = { cols: 8, rows: 25 };
+
+    /** Template registry: display copy plus a factory for each new document's data. */
+    const TEMPLATES = {
+      doc: {
+        label: 'Document',
+        description: 'Word-style page with headings, bold, lists and alignment.',
+        create: () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
+      },
+      sheet: {
+        label: 'Spreadsheet',
+        description: 'Excel-style grid with formulas such as =SUM(A1:A5).',
+        create: () => ({ cols: SHEET_DEFAULTS.cols, rows: SHEET_DEFAULTS.rows, cells: {} }),
+      },
+      slides: {
+        label: 'Presentation',
+        description: 'Slide deck with a full-screen play mode.',
+        create: () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
+      },
+      todo: {
+        label: 'To-do list',
+        description: 'Checklist with priorities, due dates and filters.',
+        create: () => ({ items: [], filter: 'all' }),
+      },
+    };
+
+    const PRIORITY_LABELS = { 2: 'High', 1: 'Medium', 0: 'Low' };
+
+    /* ---------- DOM helpers ---------- */
+
+    const $ = (id) => document.getElementById(id);
+
+    /**
+     * Create an element. Props: `class`, `text`, `on<event>` handlers, or any DOM property/attribute.
+     * Children may be nodes, strings, or nested arrays; null and false are skipped.
+     */
+    function el(tag, props = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(props)) {
+        if (value === undefined || value === null) continue;
+        if (key === 'class') node.className = value;
+        else if (key === 'text') node.textContent = value;
+        else if (key === 'dataset') Object.assign(node.dataset, value);
+        else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+        else if (key in node) node[key] = value;
+        else node.setAttribute(key, value);
+      }
+      for (const child of [].concat(children)) {
+        if (child !== null && child !== false && child !== undefined) node.append(child);
+      }
+      return node;
+    }
+
+    function formatTime(timestamp) {
+      return new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function formatDate(timestamp) {
+      return new Date(timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
+    /* ---------- Store ---------- */
+
+    const store = (() => {
+      let data = load();
+      let timer = null;
+
+      function load() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (parsed && Array.isArray(parsed.docs)) return parsed;
+        } catch (err) {
+          console.warn('Note Studio: could not read saved data.', err);
+        }
+        return { docs: [], lock: false };
+      }
+
+      function flush() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          dom.savedLabel.textContent = 'SAVED ' + formatTime(Date.now());
+        } catch (err) {
+          console.warn('Note Studio: could not write data.', err);
+        }
+      }
+
+      return {
+        get data() { return data; },
+        /** Debounced save, used while typing. */
+        schedule() {
+          clearTimeout(timer);
+          timer = setTimeout(flush, SAVE_DEBOUNCE_MS);
+        },
+        /** Immediate save, used for discrete actions. */
+        flush() {
+          clearTimeout(timer);
+          flush();
+        },
+      };
+    })();
+
+    const dom = {
+      get savedLabel() { return $('saved-label'); },
+      get view() { return $('view'); },
+      get homeButton() { return $('home-button'); },
+      get titleInput() { return $('title-input'); },
+      get lockButton() { return $('lock-button'); },
+      get player() { return $('player'); },
+    };
+
+    /* ---------- Touch lock ----------
+       When locked, finger (touch) input is blocked. Pen and mouse keep working,
+       so the Surface pen can still write and draw while a palm rests on the glass. */
+
+    const touchLock = (() => {
+      function apply() {
+        const locked = store.data.lock;
+        dom.lockButton.textContent = locked ? 'Touch locked' : 'Touch lock';
+        dom.lockButton.classList.toggle('is-on', locked);
+      }
+
+      function toggle() {
+        store.data.lock = !store.data.lock;
+        store.flush();
+        apply();
+      }
+
+      function install() {
+        document.addEventListener('pointerdown', (event) => {
+          if (store.data.lock && event.pointerType === 'touch') {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }, true);
+        const blockTouch = (event) => { if (store.data.lock) event.preventDefault(); };
+        document.addEventListener('touchstart', blockTouch, { capture: true, passive: false });
+        document.addEventListener('touchmove', blockTouch, { capture: true, passive: false });
+        dom.lockButton.addEventListener('click', toggle);
+      }
+
+      return { apply, install };
+    })();
+
+    /* ---------- Formulas (spreadsheet engine) ----------
+       Supports cell references (A1), ranges (A1:B4), arithmetic, and
+       SUM, AVERAGE, MIN, MAX, COUNT. Cycles return #CIRC, bad input returns #ERR. */
+
+    const formulas = (() => {
+      const FUNCTION_NAMES = /SUM|AVERAGE|MIN|MAX|COUNT|REF|RANGE/g;
+
+      function colName(index) {
+        let name = '';
+        let n = index + 1;
+        while (n > 0) {
+          const rem = (n - 1) % 26;
+          name = String.fromCharCode(65 + rem) + name;
+          n = Math.floor((n - 1) / 26);
+        }
+        return name;
+      }
+
+      function refOf(row, col) {
+        return colName(col) + (row + 1);
+      }
+
+      function parseRef(ref) {
+        const match = ref.match(/^([A-Z]+)(\d+)$/);
+        let col = 0;
+        for (const ch of match[1]) col = col * 26 + (ch.charCodeAt(0) - 64);
+        return { col: col - 1, row: parseInt(match[2], 10) - 1 };
+      }
+
+      /** Value of one cell: a number when the raw text is numeric, otherwise text or a formula result. */
+      function valueOf(cells, ref, stack) {
+        const raw = cells[ref];
+        if (raw === undefined || raw === null || raw === '') return '';
+        const text = String(raw).trim();
+        if (text.startsWith('=')) return compute(cells, text, ref, stack);
+        const asNumber = Number(text);
+        return text !== '' && !Number.isNaN(asNumber) ? asNumber : text;
+      }
+
+      function compute(cells, source, ref, stack) {
+        if (stack.includes(ref)) return '#CIRC';
+        const chain = [...stack, ref];
+
+        let expr = source.slice(1).toUpperCase();
+        expr = expr.replace(/([A-Z]+\d+)(?::([A-Z]+\d+))?/g, (match, a, b) =>
+          b ? `RANGE("${a}","${b}")` : `REF("${a}")`);
+
+        // Only operators, digits, parentheses and the helper names may remain.
+        const residue = expr.replace(/"[A-Z]+\d+"/g, '0').replace(FUNCTION_NAMES, '');
+        if (!/^[0-9+\-*/().,\s]*$/.test(residue)) return '#ERR';
+
+        const flatten = (args) => args.flat(Infinity);
+        const numbers = (args) => flatten(args).filter((x) => typeof x === 'number');
+        const SUM = (...args) => numbers(args).reduce((a, b) => a + b, 0);
+        const AVERAGE = (...args) => {
+          const list = numbers(args);
+          return list.length ? list.reduce((a, b) => a + b, 0) / list.length : '#DIV/0';
+        };
+        const MIN = (...args) => { const list = numbers(args); return list.length ? Math.min(...list) : 0; };
+        const MAX = (...args) => { const list = numbers(args); return list.length ? Math.max(...list) : 0; };
+        const COUNT = (...args) => numbers(args).length;
+        const REF = (target) => valueOf(cells, target, chain);
+        const RANGE = (from, to) => {
+          const a = parseRef(from);
+          const b = parseRef(to);
+          const out = [];
+          for (let r = Math.min(a.row, b.row); r <= Math.max(a.row, b.row); r++) {
+            for (let c = Math.min(a.col, b.col); c <= Math.max(a.col, b.col); c++) {
+              out.push(valueOf(cells, refOf(r, c), chain));
+            }
+          }
+          return out;
+        };
+
+        try {
+          const fn = new Function('SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'REF', 'RANGE',
+            `return (${expr});`);
+          const result = fn(SUM, AVERAGE, MIN, MAX, COUNT, REF, RANGE);
+          if (typeof result === 'number' && !Number.isFinite(result)) return '#ERR';
+          return result === undefined ? '' : result;
+        } catch (err) {
+          return '#ERR';
+        }
+      }
+
+      /** Text shown in a grid cell. */
+      function display(cells, ref) {
+        const value = valueOf(cells, ref, []);
+        if (value === '' || value === null) return '';
+        if (typeof value === 'number') return String(Number.isInteger(value) ? value : +value.toFixed(4));
+        return String(value);
+      }
+
+      return { colName, refOf, display };
+    })();
+
+    /* ---------- Views ----------
+       Each view takes the current document and renders into dom.view. */
+
+    const views = {};
+
+    /** Start page: template picker and recent documents. */
+    views.start = () => {
+      const cards = Object.entries(TEMPLATES).map(([key, template]) =>
+        el('button', { class: 'template-card', type: 'button', onclick: () => router.createDocument(key) }, [
+          el('span', { class: 'template-name', text: template.label }),
+          el('span', { class: 'template-desc', text: template.description }),
+          el('span', { class: 'template-cta', text: 'NEW →' }),
+        ]));
+
+      const recent = store.data.docs.length
+        ? store.data.docs.map((doc) => el('div', { class: 'recent-row' }, [
+            el('span', { class: 'recent-type', text: TEMPLATES[doc.type].label.toUpperCase() }),
+            el('span', { class: 'recent-title', text: doc.title }),
+            el('span', { class: 'recent-date', text: formatDate(doc.updated) }),
+            el('button', { type: 'button', text: 'Open', onclick: () => router.openDocument(doc.id) }),
+            el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => router.deleteDocument(doc.id) }),
+          ]))
+        : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
+
+      dom.view.replaceChildren(
+        el('section', { class: 'hero' }, [
+          el('h1', { text: 'START' }),
+          el('p', { text: 'Choose a template to open its tools.' }),
+        ]),
+        el('div', { class: 'template-grid' }, cards),
+        el('h2', { class: 'section-title', text: 'RECENT' }),
+        recent,
+      );
+    };
+
+    /** Document editor: rich-text toolbar and a paper-like page. */
+    views.doc = (doc) => {
+      const page = el('div', { class: 'page', contenteditable: 'true', spellcheck: true });
+      page.innerHTML = doc.data.html;
+
+      const cmd = (label, name, inner) => el('button', { type: 'button', onclick: () => runCommand(name) }, inner || label);
+      const block = (label, tag) => el('button', { type: 'button', onclick: () => runBlock(tag) }, label);
+
+      const fontSelect = el('select', { onchange: (e) => runCommand('fontName', e.target.value) }, [
+        ['Georgia', 'Georgia'], ['Segoe UI', 'Segoe UI'], ['Courier New', 'Courier New'],
+        ['Rajdhani', 'Rajdhani'], ['Orbitron', 'Orbitron'],
+      ].map(([value, label]) => el('option', { value, text: label })));
+
+      const sizeSelect = el('select', { onchange: (e) => runCommand('fontSize', e.target.value) }, [
+        ['2', 'Small'], ['3', 'Normal'], ['4', 'Large'], ['5', 'Big'], ['6', 'Huge'],
+      ].map(([value, label]) => el('option', { value, text: label, selected: value === '3' })));
+
+      const toolbar = el('div', { class: 'toolbar' }, [
+        fontSelect, sizeSelect,
+        el('span', { class: 'sep' }),
+        cmd('B', 'bold', el('b', { text: 'B' })),
+        cmd('I', 'italic', el('i', { text: 'I' })),
+        cmd('U', 'underline', el('u', { text: 'U' })),
+        el('span', { class: 'sep' }),
+        block('H1', 'H1'), block('H2', 'H2'), block('Text', 'P'),
+        el('span', { class: 'sep' }),
+        cmd('Bullets', 'insertUnorderedList'), cmd('Numbers', 'insertOrderedList'),
+        el('span', { class: 'sep' }),
+        cmd('Left', 'justifyLeft'), cmd('Center', 'justifyCenter'), cmd('Right', 'justifyRight'),
+        el('span', { class: 'sep' }),
+        cmd('Undo', 'undo'), cmd('Redo', 'redo'),
+      ]);
+
+      const counter = el('div', { class: 'caption' });
+
+      function runCommand(name, value = null) {
+        page.focus();
+        document.execCommand(name, false, value);
+        sync();
+      }
+      function runBlock(tag) {
+        page.focus();
+        document.execCommand('formatBlock', false, tag);
+        sync();
+      }
+      function sync() {
+        doc.data.html = page.innerHTML;
+        const text = page.innerText.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        counter.textContent = `${words} WORDS  ·  ${text.length} CHARACTERS`;
+        router.touch();
+      }
+
+      // Keep the text selection when a toolbar button is pressed.
+      toolbar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+      page.addEventListener('input', sync);
+
+      dom.view.replaceChildren(toolbar, el('div', { class: 'page-wrap' }, page), counter);
+      sync();
+    };
+
+    /** Spreadsheet: grid of inputs plus a formula bar. */
+    views.sheet = (doc) => {
+      const data = doc.data;
+      const formulaRef = el('span', { class: 'formula-ref', text: 'A1' });
+      const formulaInput = el('input', { type: 'text', class: 'formula-input', placeholder: 'value or =SUM(A1:A5)', autocomplete: 'off' });
+      let selected = null;
+
+      const header = el('tr', {}, [
+        el('th'),
+        ...Array.from({ length: data.cols }, (_, c) => el('th', { text: formulas.colName(c) })),
+      ]);
+
+      const body = Array.from({ length: data.rows }, (_, r) => el('tr', {}, [
+        el('th', { text: String(r + 1) }),
+        ...Array.from({ length: data.cols }, (_, c) => {
+          const ref = formulas.refOf(r, c);
+          return el('td', {}, el('input', { type: 'text', autocomplete: 'off', dataset: { ref } }));
+        }),
+      ]));
+
+      const grid = el('table', { class: 'grid' }, [el('thead', {}, header), el('tbody', {}, body)]);
+
+      function cellInputs() {
+        return grid.querySelectorAll('input[data-ref]');
+      }
+      function refreshDisplay() {
+        cellInputs().forEach((input) => {
+          if (input !== document.activeElement) input.value = formulas.display(data.cells, input.dataset.ref);
+        });
+      }
+
+      grid.addEventListener('focusin', (e) => {
+        const input = e.target;
+        if (!input.dataset.ref) return;
+        selected = input.dataset.ref;
+        formulaRef.textContent = selected;
+        const raw = data.cells[selected] || '';
+        formulaInput.value = raw;
+        input.value = raw;
+      });
+      grid.addEventListener('focusout', (e) => {
+        if (e.target.dataset.ref) setTimeout(refreshDisplay, 0);
+      });
+      grid.addEventListener('input', (e) => {
+        const ref = e.target.dataset.ref;
+        if (!ref) return;
+        data.cells[ref] = e.target.value;
+        formulaInput.value = e.target.value;
+        router.touch();
+      });
+      grid.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.dataset.ref) {
+          e.preventDefault();
+          e.target.blur();
+        }
+      });
+
+      formulaInput.addEventListener('input', () => {
+        if (!selected) return;
+        data.cells[selected] = formulaInput.value;
+        const input = grid.querySelector(`[data-ref="${selected}"]`);
+        if (input) input.value = formulaInput.value;
+        router.touch();
+      });
+      formulaInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); refreshDisplay(); }
+      });
+      formulaInput.addEventListener('blur', refreshDisplay);
+
+      const addRow = el('button', { type: 'button', text: '+ Row', onclick: () => { data.rows++; router.touch(); views.sheet(doc); } });
+      const addColumn = el('button', { type: 'button', text: '+ Column', onclick: () => { data.cols++; router.touch(); views.sheet(doc); } });
+
+      dom.view.replaceChildren(
+        el('div', { class: 'toolbar' }, [formulaRef, formulaInput, el('span', { class: 'sep' }), addRow, addColumn]),
+        el('div', { class: 'grid-scroll' }, grid),
+        el('div', { class: 'caption', text: 'FUNCTIONS: SUM · AVERAGE · MIN · MAX · COUNT  ·  RANGES LIKE A1:B4' }),
+      );
+      // Fill in stored values.
+      cellInputs().forEach((input) => { input.value = formulas.display(data.cells, input.dataset.ref); });
+    };
+
+    /** Presentation editor: thumbnails, slide editor, and play button. */
+    views.slides = (doc) => {
+      const slides = doc.data.slides;
+      let index = 0;
+
+      const thumbs = el('div', { class: 'thumbs' });
+      const titleInput = el('input', { type: 'text', class: 'slide-title', placeholder: 'Slide title' });
+      const bodyInput = el('textarea', { class: 'slide-body', placeholder: 'Slide text' });
+      const counter = el('div', { class: 'caption' });
+
+      function drawThumbs() {
+        thumbs.replaceChildren(...slides.map((slide, i) => el('button', {
+          type: 'button',
+          class: 'thumb' + (i === index ? ' is-selected' : ''),
+          onclick: () => { index = i; showSlide(); drawThumbs(); },
+        }, [
+          el('span', { class: 'thumb-number', text: String(i + 1) }),
+          el('span', { class: 'thumb-title', text: slide.title || 'Untitled' }),
+        ])));
+      }
+
+      function showSlide() {
+        titleInput.value = slides[index].title;
+        bodyInput.value = slides[index].body;
+        counter.textContent = `SLIDE ${index + 1} OF ${slides.length}`;
+      }
+
+      titleInput.addEventListener('input', () => {
+        slides[index].title = titleInput.value;
+        router.touch();
+        const label = thumbs.querySelectorAll('.thumb-title')[index];
+        if (label) label.textContent = titleInput.value || 'Untitled';
+      });
+      bodyInput.addEventListener('input', () => {
+        slides[index].body = bodyInput.value;
+        router.touch();
+      });
+
+      function changed(nextIndex) {
+        index = nextIndex;
+        router.touch();
+        showSlide();
+        drawThumbs();
+      }
+
+      const actions = el('div', { class: 'toolbar' }, [
+        el('button', { type: 'button', text: '+ Slide', onclick: () => { slides.splice(index + 1, 0, { title: 'New slide', body: '' }); changed(index + 1); } }),
+        el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => {
+          if (slides.length < 2) return;
+          slides.splice(index, 1);
+          changed(Math.max(0, index - 1));
+        } }),
+        el('button', { type: 'button', text: 'Move up', onclick: () => {
+          if (index < 1) return;
+          [slides[index - 1], slides[index]] = [slides[index], slides[index - 1]];
+          changed(index - 1);
+        } }),
+        el('button', { type: 'button', text: 'Move down', onclick: () => {
+          if (index >= slides.length - 1) return;
+          [slides[index + 1], slides[index]] = [slides[index], slides[index + 1]];
+          changed(index + 1);
+        } }),
+        el('span', { class: 'sep' }),
+        el('button', { type: 'button', class: 'is-on', text: 'Play', onclick: () => player.open(index) }),
+      ]);
+
+      dom.view.replaceChildren(
+        actions,
+        el('div', { class: 'deck' }, [
+          thumbs,
+          el('div', {}, [el('div', { class: 'slide' }, [titleInput, bodyInput]), counter]),
+        ]),
+      );
+      showSlide();
+      drawThumbs();
+    };
+
+    /** To-do list: add form, filters and a row per task. */
+    views.todo = (doc) => {
+      const data = doc.data;
+      const today = new Date().toISOString().slice(0, 10);
+
+      const newText = el('input', { type: 'text', placeholder: 'new task', style: 'flex:1 1 220px' });
+      const newPriority = el('select', {}, [2, 1, 0].map((v) => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === 1 })));
+      const newDue = el('input', { type: 'date' });
+      const list = el('ul', { class: 'todo-list' });
+      const counter = el('div', { class: 'caption' });
+      const filterButtons = ['all', 'active', 'done'].map((f) =>
+        el('button', { type: 'button', dataset: { filter: f }, text: f[0].toUpperCase() + f.slice(1), onclick: () => { data.filter = f; router.touch(); draw(); } }));
+
+      function visibleItems() {
+        return data.items.filter((item) =>
+          data.filter === 'all' || (data.filter === 'done' ? item.done : !item.done));
+      }
+
+      function itemRow(item) {
+        const checkbox = el('input', { type: 'checkbox', checked: item.done, onchange: (e) => { item.done = e.target.checked; router.touch(); draw(); } });
+        const text = el('input', { type: 'text', class: 'todo-text', value: item.text, oninput: (e) => { item.text = e.target.value; router.touch(); } });
+        const priority = el('select', { class: `todo-priority priority-${item.pri}`, onchange: (e) => { item.pri = Number(e.target.value); router.touch(); draw(); } },
+          [2, 1, 0].map((v) => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === item.pri })));
+        const overdue = item.due && item.due < today && !item.done;
+        const due = el('input', { type: 'date', class: 'todo-due' + (overdue ? ' is-overdue' : ''), value: item.due || '', onchange: (e) => { item.due = e.target.value; router.touch(); draw(); } });
+        const remove = el('button', { type: 'button', class: 'todo-delete', text: '×', onclick: () => {
+          data.items = data.items.filter((x) => x !== item);
+          router.touch();
+          draw();
+        } });
+        return el('li', { class: 'todo-item' + (item.done ? ' is-done' : '') }, [checkbox, text, priority, due, remove]);
+      }
+
+      function draw() {
+        filterButtons.forEach((b) => b.classList.toggle('is-on', b.textContent.toLowerCase() === data.filter));
+        const rows = visibleItems()
+          .slice()
+          .sort((a, b) => (Number(a.done) - Number(b.done)) || (b.pri - a.pri))
+          .map(itemRow);
+        list.replaceChildren(...rows);
+        const left = data.items.filter((i) => !i.done).length;
+        counter.textContent = `${left} LEFT  ·  ${data.items.length - left} DONE`;
+      }
+
+      function add() {
+        const text = newText.value.trim();
+        if (!text) return;
+        data.items.push({
+          id: Date.now() + Math.random(),
+          text,
+          done: false,
+          pri: Number(newPriority.value),
+          due: newDue.value,
+        });
+        newText.value = '';
+        router.touch();
+        draw();
+      }
+      newText.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+
+      dom.view.replaceChildren(
+        el('div', { class: 'toolbar' }, [newText, newPriority, newDue, el('button', { type: 'button', text: 'Add', onclick: add })]),
+        el('div', { class: 'toolbar' }, [
+          ...filterButtons,
+          el('span', { class: 'sep' }),
+          el('button', { type: 'button', class: 'is-danger', text: 'Clear done', onclick: () => {
+            data.items = data.items.filter((i) => !i.done);
+            router.touch();
+            draw();
+          } }),
+        ]),
+        list,
+        counter,
+      );
+      draw();
+    };
+
+    /* ---------- Router ---------- */
+
+    const router = (() => {
+      let current = null;
+
+      function render() {
+        dom.homeButton.hidden = !current;
+        dom.titleInput.hidden = !current;
+        touchLock.apply();
+        if (!current) {
+          views.start();
+          return;
+        }
+        dom.titleInput.value = current.title;
+        views[current.type](current);
+      }
+
+      function touch() {
+        if (!current) return;
+        current.updated = Date.now();
+        store.schedule();
+      }
+
+      function open(doc) {
+        if (current) store.flush();
+        current = doc;
+        render();
+      }
+
+      function createDocument(type) {
+        const doc = {
+          id: Date.now().toString(36),
+          type,
+          title: `Untitled ${TEMPLATES[type].label}`,
+          updated: Date.now(),
+          data: TEMPLATES[type].create(),
+        };
+        store.data.docs.unshift(doc);
+        store.flush();
+        open(doc);
+      }
+
+      function openDocument(id) {
+        open(store.data.docs.find((d) => d.id === id) || null);
+      }
+
+      function closeDocument() {
+        if (current) store.flush();
+        current = null;
+        render();
+      }
+
+      function deleteDocument(id) {
+        const doc = store.data.docs.find((d) => d.id === id);
+        if (!doc || !confirm(`Delete "${doc.title}"?`)) return;
+        store.data.docs = store.data.docs.filter((d) => d !== doc);
+        if (current === doc) current = null;
+        store.flush();
+        render();
+      }
+
+      dom.homeButton.addEventListener('click', closeDocument);
+      dom.titleInput.addEventListener('input', (e) => {
+        if (!current) return;
+        current.title = e.target.value;
+        touch();
+      });
+
+      return { render, touch, createDocument, openDocument, deleteDocument, current: () => current };
+    })();
+
+    /* ---------- Player (full-screen slideshow) ---------- */
+
+    const player = (() => {
+      let slides = [];
+      let index = 0;
+      let active = false;
+
+      function draw() {
+        const slide = slides[index];
+        $('player-title').textContent = slide.title;
+        $('player-body').textContent = slide.body;
+        $('player-count').textContent = `${index + 1} / ${slides.length}`;
+      }
+
+      function step(delta) {
+        index = Math.min(slides.length - 1, Math.max(0, index + delta));
+        draw();
+      }
+
+      function open(start) {
+        slides = router.current().data.slides;
+        index = start;
+        active = true;
+        dom.player.hidden = false;
+        draw();
+        if (dom.player.requestFullscreen) dom.player.requestFullscreen().catch(() => {});
+      }
+
+      function close() {
+        active = false;
+        dom.player.hidden = true;
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+
+      dom.player.addEventListener('click', (e) => {
+        if (e.target.id === 'player-exit') return;
+        step(1);
+      });
+      $('player-exit').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+      document.addEventListener('keydown', (e) => {
+        if (!active) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+        else if (e.key === 'Escape') close();
+      });
+
+      return { open };
+    })();
+
+    /* ---------- Boot ---------- */
+
+    touchLock.install();
+    router.render();
+  })();
+  </script>
+</body>
+</html>
