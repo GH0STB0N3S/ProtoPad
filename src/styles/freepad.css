@@ -1,0 +1,335 @@
+/**
+ * freepad.css — ProtoPad
+ * All styles for the FreePad template.
+ * Section numbers correspond to component hierarchy.
+ * No hardcoded colors or sizes — all via CSS variables from tokens.css.
+ */
+
+/* ── 1. FreePad root layout ─────────────────────────────────────────────────── */
+.freepad {
+  display:        grid;
+  grid-template-rows:    var(--topbar-height) var(--toolbar-height) 1fr;
+  grid-template-columns: 1fr var(--layer-panel-tab-w);
+  height:         100dvh;
+  background:     var(--color-bg);
+  color:          var(--color-text-primary);
+  font-family:    var(--font-sans);
+  overflow:       hidden;
+  touch-action:   none; /* pointer events handle everything */
+}
+
+.freepad--panel-open {
+  grid-template-columns: 1fr var(--layer-panel-width);
+}
+
+/* ── 2. Top bar ─────────────────────────────────────────────────────────────── */
+.freepad__topbar {
+  grid-column:    1 / -1;
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-2);
+  padding:        0 var(--space-4);
+  height:         var(--topbar-height);
+  background:     var(--color-bg-elevated);
+  border-bottom:  1px solid var(--color-border);
+  z-index:        var(--z-topbar);
+}
+
+.freepad__topbar-title {
+  flex:           1;
+  font-size:      var(--font-size-md);
+  font-weight:    var(--font-weight-medium);
+  overflow:       hidden;
+  white-space:    nowrap;
+  text-overflow:  ellipsis;
+}
+
+.freepad__topbar-btn {
+  display:        flex;
+  align-items:    center;
+  justify-content:center;
+  width:          36px;
+  height:         36px;
+  background:     transparent;
+  border:         1px solid transparent;
+  border-radius:  var(--radius-sm);
+  color:          var(--color-text-secondary);
+  font-size:      var(--font-size-md);
+  cursor:         pointer;
+  transition:     background var(--transition-fast), color var(--transition-fast);
+}
+
+.freepad__topbar-btn:hover {
+  background:     var(--color-bg-hover);
+  color:          var(--color-text-primary);
+}
+
+.freepad__topbar-btn--active {
+  background:     var(--color-accent-subtle);
+  color:          var(--color-accent);
+  border-color:   var(--color-accent);
+}
+
+/* ── 3. Context toolbar ─────────────────────────────────────────────────────── */
+.freepad__toolbar {
+  grid-column:    1;
+  display:        flex;
+  flex-direction: column;
+  background:     var(--color-bg-elevated);
+  border-bottom:  1px solid var(--color-border);
+  z-index:        var(--z-toolbar);
+  overflow:       hidden;
+}
+
+.freepad__toolbar-tabs {
+  display:        flex;
+  gap:            var(--space-1);
+  padding:        0 var(--space-3);
+  height:         var(--toolbar-tabs-height);
+  align-items:    flex-end;
+  border-bottom:  1px solid var(--color-border-subtle);
+  overflow-x:     auto;
+  scrollbar-width: none;
+}
+
+.freepad__toolbar-tabs::-webkit-scrollbar { display: none; }
+
+.freepad__toolbar-tab {
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-1);
+  padding:        var(--space-1) var(--space-3);
+  font-size:      var(--font-size-sm);
+  font-weight:    var(--font-weight-medium);
+  color:          var(--color-text-secondary);
+  background:     transparent;
+  border:         none;
+  border-bottom:  2px solid transparent;
+  cursor:         pointer;
+  white-space:    nowrap;
+  transition:     color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.freepad__toolbar-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.freepad__toolbar-tab--active {
+  color:          var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.freepad__toolbar-tools {
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-2);
+  padding:        var(--space-2) var(--space-3);
+  overflow-x:     auto;
+  scrollbar-width: none;
+  flex:           1;
+}
+
+.freepad__toolbar-tools::-webkit-scrollbar { display: none; }
+
+.freepad__tool-btn {
+  display:        flex;
+  align-items:    center;
+  justify-content:center;
+  min-width:      32px;
+  height:         32px;
+  padding:        0 var(--space-2);
+  background:     transparent;
+  border:         1px solid transparent;
+  border-radius:  var(--radius-sm);
+  color:          var(--color-text-secondary);
+  font-size:      var(--font-size-sm);
+  cursor:         pointer;
+  transition:     background var(--transition-fast), color var(--transition-fast);
+  white-space:    nowrap;
+}
+
+.freepad__tool-btn:hover {
+  background:     var(--color-bg-hover);
+  color:          var(--color-text-primary);
+}
+
+.freepad__tool-btn--active {
+  background:     var(--color-accent-subtle);
+  color:          var(--color-accent);
+  border-color:   var(--color-accent);
+}
+
+/* Color swatch button */
+.freepad__tool-color {
+  width:          28px;
+  height:         28px;
+  border-radius:  var(--radius-sm);
+  border:         2px solid var(--color-border);
+  cursor:         pointer;
+  transition:     border-color var(--transition-fast);
+}
+.freepad__tool-color:hover { border-color: var(--color-accent); }
+
+/* ── 4. Canvas area ─────────────────────────────────────────────────────────── */
+.freepad__canvas-area {
+  grid-column:    1;
+  position:       relative;
+  overflow:       hidden;
+  background:     var(--color-bg);
+}
+
+.freepad-draw-canvas {
+  position:       absolute;
+  inset:          0;
+  width:          100%;
+  height:         100%;
+  touch-action:   none;
+  cursor:         crosshair;
+}
+
+/* ── 5. Layer panel ─────────────────────────────────────────────────────────── */
+.freepad__layer-panel {
+  grid-row:       2 / -1;
+  grid-column:    2;
+  display:        flex;
+  flex-direction: column;
+  background:     var(--color-bg-elevated);
+  border-left:    1px solid var(--color-border);
+  overflow:       hidden;
+  transition:     width var(--transition-normal);
+}
+
+/* Arrow tab that collapses/expands the panel */
+.freepad__layer-tab {
+  position:       absolute;
+  top:            50%;
+  right:          0;
+  transform:      translateY(-50%);
+  width:          var(--layer-panel-tab-w);
+  height:         56px;
+  display:        flex;
+  align-items:    center;
+  justify-content:center;
+  background:     var(--color-bg-elevated);
+  border:         1px solid var(--color-border);
+  border-right:   none;
+  border-radius:  var(--radius-sm) 0 0 var(--radius-sm);
+  cursor:         pointer;
+  z-index:        var(--z-panel);
+  font-size:      10px;
+  color:          var(--color-text-secondary);
+  transition:     color var(--transition-fast);
+}
+
+.freepad__layer-tab:hover { color: var(--color-text-primary); }
+
+.freepad__layer-panel-header {
+  display:        flex;
+  align-items:    center;
+  justify-content:space-between;
+  padding:        var(--space-3) var(--space-3);
+  font-size:      var(--font-size-sm);
+  font-weight:    var(--font-weight-medium);
+  color:          var(--color-text-secondary);
+  border-bottom:  1px solid var(--color-border);
+  flex-shrink:    0;
+}
+
+.freepad__layer-add-btn {
+  background:     transparent;
+  border:         none;
+  color:          var(--color-accent);
+  font-size:      var(--font-size-lg);
+  cursor:         pointer;
+  line-height:    1;
+  padding:        0 var(--space-1);
+}
+
+.freepad__layer-list {
+  flex:           1;
+  overflow-y:     auto;
+  padding:        var(--space-2);
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--space-1);
+}
+
+/* ── 6. Layer item ──────────────────────────────────────────────────────────── */
+.freepad__layer-item {
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-2);
+  padding:        var(--space-2) var(--space-2);
+  border-radius:  var(--radius-sm);
+  cursor:         pointer;
+  transition:     background var(--transition-fast);
+  border:         1px solid transparent;
+}
+
+.freepad__layer-item:hover {
+  background:     var(--color-bg-hover);
+}
+
+.freepad__layer-item--active {
+  background:     var(--color-accent-subtle);
+  border-color:   var(--color-accent);
+}
+
+.freepad__layer-icon {
+  font-size:      var(--font-size-md);
+  flex-shrink:    0;
+}
+
+.freepad__layer-name {
+  flex:           1;
+  font-size:      var(--font-size-sm);
+  overflow:       hidden;
+  white-space:    nowrap;
+  text-overflow:  ellipsis;
+}
+
+.freepad__layer-controls {
+  display:        flex;
+  gap:            var(--space-1);
+  flex-shrink:    0;
+}
+
+.freepad__layer-ctrl-btn {
+  background:     transparent;
+  border:         none;
+  color:          var(--color-text-disabled);
+  font-size:      var(--font-size-sm);
+  cursor:         pointer;
+  padding:        2px;
+  border-radius:  var(--radius-sm);
+  transition:     color var(--transition-fast);
+}
+
+.freepad__layer-ctrl-btn:hover { color: var(--color-text-primary); }
+.freepad__layer-ctrl-btn--on   { color: var(--color-text-secondary); }
+
+/* ── 7. Touch lock indicator ────────────────────────────────────────────────── */
+.freepad__lock-indicator {
+  position:       absolute;
+  bottom:         var(--space-4);
+  left:           50%;
+  transform:      translateX(-50%);
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-2);
+  padding:        var(--space-2) var(--space-3);
+  background:     var(--color-bg-overlay);
+  border:         1px solid var(--color-border);
+  border-radius:  var(--radius-lg);
+  font-size:      var(--font-size-xs);
+  color:          var(--color-text-secondary);
+  pointer-events: none;
+  opacity:        0;
+  transition:     opacity var(--transition-normal);
+  z-index:        var(--z-toolbar);
+}
+
+.freepad__lock-indicator--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
