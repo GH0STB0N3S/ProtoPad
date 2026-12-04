@@ -2,143 +2,192 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Note Studio</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>ProtoPad</title>
 
   <style>
   /* ==========================================================================
-     Note Studio: stylesheet
+     ProtoPad: stylesheet
      Sections: 1 tokens · 2 base · 3 top bar · 4 start page · 5 document
-               6 spreadsheet · 7 presentation · 8 to-do · 9 player · 10 motion
+               6 spreadsheet · 7 presentation · 8 to-do · 9 player · 10 freepad
+               11 motion
      ========================================================================== */
 
-  /* 1. Tokens */
+  /* 1. Tokens
+     All colors, sizes, and motion values live here and only here.
+     Components reference vars — never hardcode values. */
   :root {
-    --color-paper: #f3f2ee;
-    --color-panel: #fbfaf6;
-    --color-field: #fffdf7;
-    --color-line: #d9d6cc;
-    --color-border: #c9c3b1;
-    --color-ink: #26303d;
-    --color-ink-strong: #1f2a3a;
-    --color-muted: #7a8494;
-    --color-accent: #4d6fa8;
-    --color-violet: #8a6bd1;
-    --color-teal: #3f9c9a;
-    --color-warn: #8a4b3a;
+    /* Color: Base */
+    --color-bg:              #0f0f10;
+    --color-bg-elevated:     #1a1a1e;
+    --color-bg-overlay:      #242428;
+    --color-bg-hover:        #2e2e34;
+    --color-border:          #333340;
+    --color-border-subtle:   #22222a;
 
+    /* Color: Text */
+    --color-text-primary:    #f0f0f4;
+    --color-text-secondary:  #9999aa;
+    --color-text-disabled:   #55555f;
+
+    /* Color: Accent */
+    --color-accent:          #6e6eff;
+    --color-accent-hover:    #8080ff;
+    --color-accent-active:   #5050dd;
+    --color-accent-subtle:   rgba(110, 110, 255, 0.12);
+
+    /* Color: Status */
+    --color-success:         #4eca8a;
+    --color-warning:         #f0a830;
+    --color-danger:          #e05050;
+
+    /* Color: Legacy (used by doc/sheet/slides/todo views) */
+    --color-paper:           #f3f2ee;
+    --color-panel:           #fbfaf6;
+    --color-field:           #fffdf7;
+    --color-line:            #d9d6cc;
+    --color-ink:             #26303d;
+    --color-ink-strong:      #1f2a3a;
+    --color-muted:           #7a8494;
+    --color-violet:          #8a6bd1;
+    --color-teal:            #3f9c9a;
+    --color-warn:            #8a4b3a;
+
+    /* Spacing */
+    --space-1:   4px;
+    --space-2:   8px;
+    --space-3:  12px;
+    --space-4:  16px;
+    --space-5:  24px;
+    --space-6:  32px;
+
+    /* Layout */
+    --topbar-height:         48px;
+    --layer-panel-width:     240px;
+    --layer-panel-tab-w:     20px;
+    --toolbar-height:        52px;
+    --toolbar-tabs-height:   36px;
+
+    /* Typography */
     --font-display: "Orbitron", "Eurostile", sans-serif;
-    --font-ui: "Rajdhani", "Segoe UI", system-ui, sans-serif;
-    --font-serif: Georgia, serif;
-    --font-mono: "Courier New", monospace;
+    --font-ui:      system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-serif:   Georgia, serif;
+    --font-mono:    "Cascadia Code", "Fira Code", "Courier New", monospace;
+    --font-size-xs: 11px;
+    --font-size-sm: 13px;
+    --font-size-md: 15px;
+    --font-weight-medium: 500;
 
-    --control-height: 34px;
-    --radius: 6px;
-    --shadow-soft: 0 6px 16px rgba(30, 40, 60, 0.08);
-    --shadow-lift: 0 12px 30px rgba(30, 40, 60, 0.12);
+    /* Misc */
+    --control-height:   34px;
+    --radius:            6px;
+    --radius-sm:         4px;
+    --radius-md:         8px;
+    --radius-lg:        12px;
+    --shadow-soft: 0 6px 16px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 12px 30px rgba(0, 0, 0, 0.6);
+
+    /* Motion */
+    --transition-fast:   120ms ease;
+    --transition-normal: 200ms ease;
+
+    /* Z-index */
+    --z-toolbar: 10;
+    --z-panel:   20;
+    --z-topbar:  30;
+    --z-modal:  100;
   }
 
   /* 2. Base */
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
   body {
-    position: relative;
-    overflow-x: hidden;
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--color-bg);
+    color: var(--color-text-primary);
     font-family: var(--font-ui);
-  }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-    background: repeating-linear-gradient(0deg, rgba(38, 48, 61, 0.035) 0 1px, transparent 1px 3px);
-  }
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 4;
-    background: linear-gradient(90deg, rgba(138, 107, 209, 0.05), transparent 30%, transparent 70%, rgba(63, 156, 154, 0.05));
-    animation: tint-breathe 10s ease-in-out infinite;
+    font-size: var(--font-size-md);
   }
 
-  button,
-  select,
-  input[type="text"],
-  input[type="date"] {
+  /* ── App shell ── */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  #view {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  /* ── Form controls (legacy doc/sheet/slides/todo views) ── */
+  button, select, input[type="text"], input[type="date"] {
     height: var(--control-height);
     padding: 0 10px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    background: var(--color-field);
-    color: var(--color-ink);
+    background: var(--color-bg-elevated);
+    color: var(--color-text-primary);
     font-family: var(--font-display);
     font-size: 10px;
     letter-spacing: 0.08em;
     cursor: pointer;
   }
-  input[type="text"],
-  input[type="date"] {
+  input[type="text"], input[type="date"] {
     font-family: var(--font-ui);
-    font-size: 16px;
+    font-size: 15px;
     letter-spacing: 0;
     cursor: text;
   }
-  button:focus-visible,
-  select:focus-visible,
-  input:focus-visible {
+  button:focus-visible, select:focus-visible, input:focus-visible {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 2px rgba(77, 111, 168, 0.2);
+    box-shadow: 0 0 0 2px var(--color-accent-subtle);
   }
-  button.is-on { background: var(--color-violet); border-color: var(--color-violet); color: #fff; }
-  button.is-danger { color: var(--color-warn); }
-  button.is-ghost { background: transparent; border-color: transparent; }
+  button.is-on     { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+  button.is-danger { color: var(--color-danger); }
+  button.is-ghost  { background: transparent; border-color: transparent; }
 
-  .sep { width: 1px; height: 24px; margin: 0 4px; background: var(--color-line); }
+  .sep  { width: 1px; height: 24px; margin: 0 4px; background: var(--color-border); }
   .grow { flex: 1; }
   .caption {
     margin-top: 10px;
     font-family: var(--font-display);
     font-size: 9px;
     letter-spacing: 0.12em;
-    color: var(--color-muted);
+    color: var(--color-text-secondary);
   }
 
   /* 3. Top bar */
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 10;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
-    min-height: 52px;
-    padding: 8px 14px;
-    background: rgba(251, 250, 246, 0.96);
-    border-bottom: 1px solid var(--color-line);
+    gap: var(--space-2);
+    min-height: var(--topbar-height);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--color-border);
+    z-index: var(--z-topbar);
+    flex-shrink: 0;
   }
   .brand {
     font-family: var(--font-display);
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.16em;
+    color: var(--color-text-primary);
     animation: brand-breathe 8s ease-in-out infinite;
   }
   .saved-label {
     font-family: var(--font-display);
     font-size: 9px;
     letter-spacing: 0.12em;
-    color: var(--color-muted);
+    color: var(--color-text-secondary);
   }
   #title-input {
     width: 260px;
@@ -147,8 +196,9 @@
     background: transparent;
     font-size: 17px;
     font-weight: 600;
+    color: var(--color-text-primary);
   }
-  #title-input:focus-visible { background: var(--color-field); }
+  #title-input:focus-visible { background: var(--color-bg-overlay); }
 
   /* 4. Start page */
   .view { max-width: 980px; margin: 0 auto; padding: 22px 16px 60px; }
@@ -158,9 +208,9 @@
     font-size: 30px;
     font-weight: 700;
     letter-spacing: 0.16em;
-    color: var(--color-ink-strong);
+    color: var(--color-text-primary);
   }
-  .hero p { margin: 6px 0 0; color: var(--color-muted); font-size: 17px; }
+  .hero p { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 17px; }
   .template-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -175,22 +225,29 @@
     height: auto;
     padding: 16px;
     text-align: left;
-    background: var(--color-panel);
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
     border-radius: 10px;
     box-shadow: var(--shadow-soft);
-    transition: transform 0.15s, box-shadow 0.2s;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
   }
-  .template-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(30, 40, 60, 0.14); }
-  .template-name { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.08em; color: var(--color-ink-strong); }
-  .template-desc { font-size: 16px; line-height: 1.3; color: var(--color-muted); }
-  .template-cta { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-violet); }
+  .template-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: var(--color-accent);
+  }
+  .template-card--freepad { border-color: var(--color-accent); background: var(--color-accent-subtle); }
+  .template-name { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.08em; color: var(--color-text-primary); }
+  .template-desc { font-size: 15px; line-height: 1.3; color: var(--color-text-secondary); }
+  .template-cta  { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-accent); }
+  .template-icon { font-size: 24px; }
   .section-title {
     margin: 0 0 8px;
     font-family: var(--font-display);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.18em;
-    color: var(--color-violet);
+    color: var(--color-accent);
   }
   .recent-row {
     display: flex;
@@ -199,14 +256,14 @@
     gap: 10px;
     margin-bottom: 8px;
     padding: 8px 10px;
-    background: var(--color-panel);
-    border: 1px solid var(--color-line);
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
     border-radius: 8px;
   }
-  .recent-type { width: 110px; font-family: var(--font-display); font-size: 9px; letter-spacing: 0.1em; color: var(--color-teal); }
-  .recent-title { flex: 1; min-width: 160px; font-size: 17px; font-weight: 600; }
-  .recent-date { font-size: 14px; color: var(--color-muted); }
-  .empty-note { color: var(--color-muted); }
+  .recent-type  { width: 110px; font-family: var(--font-display); font-size: 9px; letter-spacing: 0.1em; color: var(--color-success); }
+  .recent-title { flex: 1; min-width: 160px; font-size: 17px; font-weight: 600; color: var(--color-text-primary); }
+  .recent-date  { font-size: 14px; color: var(--color-text-secondary); }
+  .empty-note   { color: var(--color-text-secondary); }
 
   /* 5. Document */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
@@ -228,45 +285,29 @@
     outline: none;
   }
   .page h1 { margin: 0 0 0.4em; font-family: var(--font-display); font-size: 30px; letter-spacing: 0.04em; }
-  .page h2 { margin: 0.6em 0 0.3em; font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; color: var(--color-ink-strong); }
-  .page p { margin: 0 0 0.6em; }
+  .page h2 { margin: 0.6em 0 0.3em; font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; }
+  .page p  { margin: 0 0 0.6em; }
   @media (max-width: 700px) { .page { padding: 28px 22px; } }
 
   /* 6. Spreadsheet */
-  .formula-ref { min-width: 56px; font-family: var(--font-display); font-size: 11px; color: var(--color-accent); }
+  .formula-ref   { min-width: 56px; font-family: var(--font-display); font-size: 11px; color: var(--color-accent); }
   .formula-input { width: 300px; max-width: 100%; font-family: var(--font-mono); font-size: 14px; }
-  .grid-scroll {
-    max-height: 70vh;
-    overflow: auto;
-    background: #fff;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius);
-  }
+  .grid-scroll   { max-height: 70vh; overflow: auto; background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius); }
   table.grid { border-collapse: collapse; font-family: var(--font-mono); font-size: 14px; }
   table.grid th {
-    position: sticky;
-    top: 0;
-    min-width: 36px;
-    padding: 4px 8px;
+    position: sticky; top: 0;
+    min-width: 36px; padding: 4px 8px;
     background: #eef0f3;
     border: 1px solid var(--color-line);
-    font-family: var(--font-display);
-    font-size: 9px;
-    font-weight: 500;
-    color: var(--color-muted);
+    font-family: var(--font-display); font-size: 9px; font-weight: 500; color: var(--color-muted);
   }
   table.grid tbody th { position: sticky; left: 0; z-index: 1; }
   table.grid thead th:first-child { left: 0; z-index: 2; }
   table.grid td { min-width: 120px; padding: 0; border: 1px solid #e6e4dc; }
   table.grid input {
-    width: 100%;
-    height: 30px;
-    padding: 0 6px;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    font: inherit;
-    color: var(--color-ink);
+    width: 100%; height: 30px; padding: 0 6px;
+    border: none; border-radius: 0;
+    background: transparent; font: inherit; color: var(--color-ink);
   }
   table.grid input:focus { outline: 2px solid var(--color-accent); outline-offset: -2px; background: #f7faff; }
 
@@ -275,85 +316,56 @@
   @media (max-width: 700px) { .deck { grid-template-columns: 1fr; } }
   .thumbs { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow: auto; }
   .thumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: auto;
-    padding: 8px;
-    text-align: left;
-    background: var(--color-panel);
+    display: flex; align-items: center; gap: 8px;
+    height: auto; padding: 8px; text-align: left;
+    background: var(--color-bg-elevated);
   }
-  .thumb.is-selected { border-color: var(--color-violet); box-shadow: 0 0 0 2px rgba(138, 107, 209, 0.2); }
-  .thumb-number { font-family: var(--font-display); font-size: 10px; color: var(--color-muted); }
-  .thumb-title { overflow: hidden; font-family: var(--font-ui); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .thumb.is-selected { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-subtle); }
+  .thumb-number { font-family: var(--font-display); font-size: 10px; color: var(--color-text-secondary); }
+  .thumb-title  { overflow: hidden; font-family: var(--font-ui); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
   .slide {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    aspect-ratio: 16 / 9;
-    padding: 36px 44px;
+    display: flex; flex-direction: column; gap: 14px;
+    aspect-ratio: 16 / 9; padding: 36px 44px;
     background: #fff;
-    border: 1px solid var(--color-line);
-    border-radius: 8px;
-    box-shadow: var(--shadow-lift);
+    border: 1px solid var(--color-line); border-radius: 8px; box-shadow: var(--shadow-lift);
   }
   .slide-title {
-    padding: 0;
-    border: none;
-    background: transparent;
-    font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: var(--color-ink-strong);
+    padding: 0; border: none; background: transparent;
+    font-family: var(--font-display); font-size: 26px; font-weight: 700;
+    letter-spacing: 0.03em; color: var(--color-ink-strong);
   }
   .slide-body {
-    flex: 1;
-    padding: 0;
-    border: none;
-    background: transparent;
-    font-family: var(--font-serif);
-    font-size: 19px;
-    line-height: 1.6;
-    color: #1c2330;
-    resize: none;
+    flex: 1; padding: 0; border: none; background: transparent;
+    font-family: var(--font-serif); font-size: 19px; line-height: 1.6;
+    color: #1c2330; resize: none;
   }
   .slide-title:focus, .slide-body:focus { outline: none; }
 
   /* 8. To-do */
   .todo-list { margin: 0; padding: 0; list-style: none; }
   .todo-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-    padding: 8px 10px;
-    background: var(--color-panel);
-    border: 1px solid var(--color-line);
-    border-radius: 8px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin-bottom: 8px; padding: 8px 10px;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border); border-radius: 8px;
   }
-  .todo-item input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-teal); }
-  .todo-item.is-done .todo-text { color: var(--color-muted); text-decoration: line-through; }
-  .todo-text { flex: 1; min-width: 160px; border-color: transparent; background: transparent; }
-  .todo-text:focus-visible { background: var(--color-field); }
+  .todo-item input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-success); }
+  .todo-item.is-done .todo-text { color: var(--color-text-secondary); text-decoration: line-through; }
+  .todo-text { flex: 1; min-width: 160px; border-color: transparent; background: transparent; color: var(--color-text-primary); }
+  .todo-text:focus-visible { background: var(--color-bg-overlay); }
   .todo-priority { height: 28px; padding: 0 6px; font-size: 9px; }
-  .priority-2 { color: var(--color-warn); }
+  .priority-2 { color: var(--color-danger); }
   .priority-1 { color: var(--color-accent); }
-  .priority-0 { color: var(--color-muted); }
-  .todo-due.is-overdue { border-color: var(--color-warn); color: var(--color-warn); }
-  .todo-delete { width: 30px; height: 30px; padding: 0; font-size: 14px; color: var(--color-warn); }
+  .priority-0 { color: var(--color-text-secondary); }
+  .todo-due.is-overdue { border-color: var(--color-danger); color: var(--color-danger); }
+  .todo-delete { width: 30px; height: 30px; padding: 0; font-size: 14px; color: var(--color-danger); }
 
   /* 9. Player (full-screen presentation) */
   .player {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
     padding: 40px;
-    background: var(--color-panel);
+    background: var(--color-bg);
     cursor: pointer;
   }
   .player-slide { max-width: 1000px; text-align: center; }
@@ -362,50 +374,219 @@
     font-family: var(--font-display);
     font-size: clamp(28px, 5vw, 64px);
     letter-spacing: 0.06em;
-    color: var(--color-ink-strong);
+    color: var(--color-text-primary);
     animation: brand-breathe 8s ease-in-out infinite;
   }
   .player-slide p {
     margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 2.6vw, 32px);
-    line-height: 1.5;
-    color: #3a4454;
-    white-space: pre-wrap;
+    font-family: var(--font-serif); font-size: clamp(18px, 2.6vw, 32px);
+    line-height: 1.5; color: var(--color-text-secondary); white-space: pre-wrap;
   }
   .player-count {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 24px;
-    text-align: center;
-    font-family: var(--font-display);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    color: var(--color-muted);
+    position: absolute; left: 0; right: 0; bottom: 24px; text-align: center;
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em;
+    color: var(--color-text-secondary);
   }
   .player-exit { position: absolute; top: 16px; right: 16px; }
 
-  /* 10. Motion */
-  @keyframes tint-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+  /* 10. FreePad
+     Full-screen canvas workspace. Replaces #view entirely when active —
+     the topbar is hidden and FreePad renders its own topbar inside. */
+  .freepad {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows:    var(--topbar-height) var(--toolbar-height) 1fr;
+    grid-template-columns: 1fr var(--layer-panel-tab-w);
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    touch-action: none;
+    z-index: var(--z-modal);
+  }
+  .freepad--panel-open { grid-template-columns: 1fr var(--layer-panel-width); }
+
+  /* 10a. FreePad topbar */
+  .freepad__topbar {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: 0 var(--space-4);
+    height: var(--topbar-height);
+    background: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--color-border);
+    z-index: var(--z-topbar);
+  }
+  .freepad__topbar-title {
+    flex: 1;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .freepad__topbar-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-md);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+  .freepad__topbar-btn:hover { background: var(--color-bg-hover); color: var(--color-text-primary); }
+  .freepad__topbar-btn--active { background: var(--color-accent-subtle); color: var(--color-accent); border-color: var(--color-accent); }
+
+  /* 10b. FreePad toolbar */
+  .freepad__toolbar {
+    grid-column: 1;
+    display: flex; flex-direction: column;
+    background: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--color-border);
+    z-index: var(--z-toolbar);
+    overflow: hidden;
+  }
+  .freepad__toolbar-tools {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    overflow-x: auto; scrollbar-width: none; flex: 1;
+  }
+  .freepad__toolbar-tools::-webkit-scrollbar { display: none; }
+  .freepad__tool-btn {
+    display: flex; align-items: center; justify-content: center;
+    min-width: 32px; height: 32px; padding: 0 var(--space-2);
+    background: transparent;
+    border: 1px solid transparent; border-radius: var(--radius-sm);
+    color: var(--color-text-secondary); font-size: var(--font-size-sm);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+    white-space: nowrap;
+  }
+  .freepad__tool-btn:hover  { background: var(--color-bg-hover); color: var(--color-text-primary); }
+  .freepad__tool-btn--active{ background: var(--color-accent-subtle); color: var(--color-accent); border-color: var(--color-accent); }
+  .freepad__tool-color {
+    width: 28px; height: 28px; border-radius: var(--radius-sm);
+    border: 2px solid var(--color-border); cursor: pointer;
+    transition: border-color var(--transition-fast);
+  }
+  .freepad__tool-color:hover { border-color: var(--color-accent); }
+
+  /* 10c. Canvas area */
+  .freepad__canvas-area {
+    grid-column: 1;
+    position: relative; overflow: hidden;
+    background: var(--color-bg);
+  }
+  .freepad-draw-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+  }
+
+  /* 10d. Layer panel */
+  .freepad__layer-panel {
+    grid-row: 2 / -1; grid-column: 2;
+    display: flex; flex-direction: column;
+    background: var(--color-bg-elevated);
+    border-left: 1px solid var(--color-border);
+    overflow: hidden;
+  }
+  .freepad__layer-tab {
+    position: absolute; top: 50%; right: 0; transform: translateY(-50%);
+    width: var(--layer-panel-tab-w); height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border); border-right: none;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    cursor: pointer; z-index: var(--z-panel);
+    font-size: 10px; color: var(--color-text-secondary);
+    transition: color var(--transition-fast);
+  }
+  .freepad__layer-tab:hover { color: var(--color-text-primary); }
+  .freepad__layer-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-3);
+    font-size: var(--font-size-sm); font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+  .freepad__layer-add-btn {
+    background: transparent; border: none;
+    color: var(--color-accent); font-size: 20px; cursor: pointer;
+    line-height: 1; padding: 0 var(--space-1);
+  }
+  .freepad__layer-list {
+    flex: 1; overflow-y: auto;
+    padding: var(--space-2);
+    display: flex; flex-direction: column; gap: var(--space-1);
+  }
+
+  /* 10e. Layer item */
+  .freepad__layer-item {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+    border: 1px solid transparent;
+  }
+  .freepad__layer-item:hover { background: var(--color-bg-hover); }
+  .freepad__layer-item--active { background: var(--color-accent-subtle); border-color: var(--color-accent); }
+  .freepad__layer-icon { font-size: var(--font-size-md); flex-shrink: 0; }
+  .freepad__layer-name {
+    flex: 1; font-size: var(--font-size-sm);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .freepad__layer-controls { display: flex; gap: var(--space-1); flex-shrink: 0; }
+  .freepad__layer-ctrl-btn {
+    background: transparent; border: none;
+    color: var(--color-text-disabled); font-size: var(--font-size-sm);
+    cursor: pointer; padding: 2px; border-radius: var(--radius-sm);
+    transition: color var(--transition-fast);
+  }
+  .freepad__layer-ctrl-btn:hover  { color: var(--color-text-primary); }
+  .freepad__layer-ctrl-btn--on    { color: var(--color-text-secondary); }
+
+  /* 10f. Lock indicator */
+  .freepad__lock-indicator {
+    position: absolute; bottom: var(--space-4); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-bg-overlay); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-xs); color: var(--color-text-secondary);
+    pointer-events: none; opacity: 0;
+    transition: opacity var(--transition-normal);
+    z-index: var(--z-toolbar);
+    white-space: nowrap;
+  }
+  .freepad__lock-indicator--visible { opacity: 1; pointer-events: auto; }
+
+  /* 11. Motion */
   @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
   </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <header class="topbar">
-    <button id="home-button" class="is-ghost" hidden>← Start</button>
-    <span class="brand">NOTE STUDIO</span>
-    <input type="text" id="title-input" placeholder="Untitled" hidden>
-    <span class="grow"></span>
-    <span class="saved-label" id="saved-label"></span>
-    <button id="lock-button" type="button">Touch lock</button>
-  </header>
+  <div id="app">
+    <header class="topbar" id="app-topbar">
+      <button id="home-button" class="is-ghost" hidden>← Start</button>
+      <span class="brand">PROTOPAD</span>
+      <input type="text" id="title-input" placeholder="Untitled" hidden>
+      <span class="grow"></span>
+      <span class="saved-label" id="saved-label"></span>
+      <button id="lock-button" type="button">Touch lock</button>
+    </header>
 
-  <main class="view" id="view"></main>
+    <main id="view"></main>
+  </div>
 
   <div class="player" id="player" hidden>
     <button class="player-exit" id="player-exit" type="button">Exit</button>
@@ -418,61 +599,97 @@
 
   <script>
   /* ==========================================================================
-     Note Studio: application script
-     Modules: config · store · dom · touchLock · formulas · views · router · player
+     ProtoPad: application script
+     Modules (in dependency order):
+       config · store · dom · touchLock · formulas
+       freePadLayers · penInput · drawCanvas · freePadView
+       views · router · player
      ========================================================================== */
   (() => {
     'use strict';
 
-    /* ---------- Config ---------- */
+    /* =========================================================================
+       MODULE: config
+       All constants live here and only here.
+       ======================================================================= */
 
-    const STORAGE_KEY = 'notestudio.v1';
+    const STORAGE_KEY     = 'protopad.v1';
     const SAVE_DEBOUNCE_MS = 300;
-    const SHEET_DEFAULTS = { cols: 8, rows: 25 };
+    const SHEET_DEFAULTS  = { cols: 8, rows: 25 };
+    const PRIORITY_LABELS = { 2: 'High', 1: 'Medium', 0: 'Low' };
 
-    /** Template registry: display copy plus a factory for each new document's data. */
+    // FreePad constants
+    const FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX = 8;
+    const FREEPAD_DEFAULT_STROKE_WIDTH         = 2;
+    const FREEPAD_MAX_STROKE_WIDTH             = 20;
+    const FREEPAD_MIN_STROKE_WIDTH             = 0.5;
+
+    // All supported FreePad layer types (license-confirmed)
+    const FREEPAD_LAYER_TYPES = Object.freeze([
+      { type: 'draw',    label: 'Drawing',    icon: '✏️',  extensions: []                        },
+      { type: 'image',   label: 'Image',      icon: '🖼️',  extensions: ['png','jpg','jpeg','gif','webp','svg'] },
+      { type: 'doc',     label: 'Document',   icon: '📄',  extensions: ['txt','html','md']        },
+      { type: 'pdf',     label: 'PDF',        icon: '📕',  extensions: ['pdf']                   },
+      { type: 'sheet',   label: 'Sheet',      icon: '📊',  extensions: ['csv','tsv']             },
+      { type: 'xlsx',    label: 'Spreadsheet',icon: '📈',  extensions: ['xlsx']                  },
+      { type: 'model3d', label: '3D Model',   icon: '🧊',  extensions: ['gltf','glb','obj','stl']},
+      { type: 'dxf',     label: 'CAD/DXF',    icon: '📐',  extensions: ['dxf']                   },
+      { type: 'audio',   label: 'Audio',      icon: '🎵',  extensions: ['mp3','wav','ogg']       },
+      { type: 'video',   label: 'Video',      icon: '🎬',  extensions: ['mp4','webm']            },
+      { type: 'json',    label: 'JSON',       icon: '{}',  extensions: ['json']                  },
+      { type: 'xml',     label: 'XML',        icon: '</>',  extensions: ['xml']                   },
+      { type: 'fpad',    label: 'FreePad',    icon: '🗂️',  extensions: ['fpad']                  },
+    ]);
+
+    /** Template registry — display metadata and document factory. */
     const TEMPLATES = {
+      freepad: {
+        label:       'FreePad',
+        description: 'Multi-layer creative workspace — draw, import images, docs, 3D, audio, video, and more.',
+        icon:        '🗂️',
+        isFreepad:   true,
+        create:      () => ({ layers: [] }),
+      },
       doc: {
-        label: 'Document',
+        label:       'Document',
         description: 'Word-style page with headings, bold, lists and alignment.',
-        create: () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
+        icon:        '📄',
+        create:      () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
       },
       sheet: {
-        label: 'Spreadsheet',
-        description: 'Excel-style grid with formulas such as =SUM(A1:A5).',
-        create: () => ({ cols: SHEET_DEFAULTS.cols, rows: SHEET_DEFAULTS.rows, cells: {} }),
+        label:       'Spreadsheet',
+        description: 'Grid with formulas: =SUM(A1:A5), AVERAGE, MIN, MAX, COUNT.',
+        icon:        '📊',
+        create:      () => ({ cols: SHEET_DEFAULTS.cols, rows: SHEET_DEFAULTS.rows, cells: {} }),
       },
       slides: {
-        label: 'Presentation',
-        description: 'Slide deck with a full-screen play mode.',
-        create: () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
+        label:       'Presentation',
+        description: 'Slide deck with full-screen play mode.',
+        icon:        '📽️',
+        create:      () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
       },
       todo: {
-        label: 'To-do list',
+        label:       'To-do list',
         description: 'Checklist with priorities, due dates and filters.',
-        create: () => ({ items: [], filter: 'all' }),
+        icon:        '✅',
+        create:      () => ({ items: [], filter: 'all' }),
       },
     };
 
-    const PRIORITY_LABELS = { 2: 'High', 1: 'Medium', 0: 'Low' };
+    /* =========================================================================
+       MODULE: dom helpers
+       All DOM creation goes through el(). Never innerHTML with user data.
+       ======================================================================= */
 
-    /* ---------- DOM helpers ---------- */
-
-    const $ = (id) => document.getElementById(id);
-
-    /**
-     * Create an element. Props: `class`, `text`, `on<event>` handlers, or any DOM property/attribute.
-     * Children may be nodes, strings, or nested arrays; null and false are skipped.
-     */
     function el(tag, props = {}, children = []) {
       const node = document.createElement(tag);
       for (const [key, value] of Object.entries(props)) {
         if (value === undefined || value === null) continue;
-        if (key === 'class') node.className = value;
+        if (key === 'class')   node.className = value;
         else if (key === 'text') node.textContent = value;
         else if (key === 'dataset') Object.assign(node.dataset, value);
         else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-        else if (key in node) node[key] = value;
+        else if (key in node)  node[key] = value;
         else node.setAttribute(key, value);
       }
       for (const child of [].concat(children)) {
@@ -481,378 +698,818 @@
       return node;
     }
 
-    function formatTime(timestamp) {
-      return new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function formatDate(ts) {
+      return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
 
-    function formatDate(timestamp) {
-      return new Date(timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' });
-    }
-
-    /* ---------- Store ---------- */
+    /* =========================================================================
+       MODULE: store
+       Single source of truth. All state mutations go through here.
+       ======================================================================= */
 
     const store = (() => {
-      let data = load();
-      let timer = null;
+      let _data  = _load();
+      let _timer = null;
 
-      function load() {
+      function _load() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
           if (parsed && Array.isArray(parsed.docs)) return parsed;
         } catch (err) {
-          console.warn('Note Studio: could not read saved data.', err);
+          console.warn('[store] Could not read saved data:', err);
         }
         return { docs: [], lock: false };
       }
 
-      function flush() {
+      function _flush() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          dom.savedLabel.textContent = 'SAVED ' + formatTime(Date.now());
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(_data));
+          document.getElementById('saved-label').textContent = 'SAVED ' + formatTime(Date.now());
         } catch (err) {
-          console.warn('Note Studio: could not write data.', err);
+          console.warn('[store] Could not write data:', err);
         }
       }
 
       return {
-        get data() { return data; },
-        /** Debounced save, used while typing. */
-        schedule() {
-          clearTimeout(timer);
-          timer = setTimeout(flush, SAVE_DEBOUNCE_MS);
-        },
-        /** Immediate save, used for discrete actions. */
-        flush() {
-          clearTimeout(timer);
-          flush();
-        },
+        get data() { return _data; },
+        schedule() { clearTimeout(_timer); _timer = setTimeout(_flush, SAVE_DEBOUNCE_MS); },
+        flush()    { clearTimeout(_timer); _flush(); },
       };
     })();
 
-    const dom = {
-      get savedLabel() { return $('saved-label'); },
-      get view() { return $('view'); },
-      get homeButton() { return $('home-button'); },
-      get titleInput() { return $('title-input'); },
-      get lockButton() { return $('lock-button'); },
-      get player() { return $('player'); },
-    };
-
-    /* ---------- Touch lock ----------
-       When locked, finger (touch) input is blocked. Pen and mouse keep working,
-       so the Surface pen can still write and draw while a palm rests on the glass. */
+    /* =========================================================================
+       MODULE: touchLock
+       Manages touch lock state. Pen always works; touch blocked when locked.
+       Two-finger tap (delta < threshold) → undo callback.
+       ======================================================================= */
 
     const touchLock = (() => {
-      function apply() {
-        const locked = store.data.lock;
-        dom.lockButton.textContent = locked ? 'Touch locked' : 'Touch lock';
-        dom.lockButton.classList.toggle('is-on', locked);
-      }
+      const _activeTouches = new Map();
+      let _undoCallback = null;
+
+      function isLocked() { return store.data.lock; }
 
       function toggle() {
         store.data.lock = !store.data.lock;
         store.flush();
-        apply();
+        _applyButton();
+      }
+
+      function _applyButton() {
+        const btn = document.getElementById('lock-button');
+        if (!btn) return;
+        btn.textContent = isLocked() ? 'Touch locked' : 'Touch lock';
+        btn.classList.toggle('is-on', isLocked());
+      }
+
+      function setUndoCallback(fn) {
+        _undoCallback = typeof fn === 'function' ? fn : null;
+      }
+
+      function handlePointerDown(event) {
+        if (event.pointerType === 'pen' || event.pointerType === 'mouse') return true;
+        _activeTouches.set(event.pointerId, { startX: event.clientX, startY: event.clientY });
+        if (isLocked() && _activeTouches.size === 1) {
+          event.preventDefault();
+          return false;
+        }
+        return true;
+      }
+
+      function handlePointerUp(event) {
+        if (event.pointerType !== 'touch') { _activeTouches.delete(event.pointerId); return; }
+        const start = _activeTouches.get(event.pointerId);
+        _activeTouches.delete(event.pointerId);
+        if (!isLocked() || !start) return;
+        if (_activeTouches.size !== 1) return;
+        const dx = Math.abs(event.clientX - start.startX);
+        const dy = Math.abs(event.clientY - start.startY);
+        if (Math.sqrt(dx * dx + dy * dy) < FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX) {
+          if (_undoCallback) _undoCallback();
+        }
+      }
+
+      function handlePointerCancel(event) { _activeTouches.delete(event.pointerId); }
+
+      function isTouchBlocked(event) {
+        if (!isLocked()) return false;
+        if (event.pointerType !== 'touch') return false;
+        return _activeTouches.size <= 1;
       }
 
       function install() {
+        // Global touch block when locked (non-FreePad views)
         document.addEventListener('pointerdown', (event) => {
-          if (store.data.lock && event.pointerType === 'touch') {
+          if (isLocked() && event.pointerType === 'touch') {
             event.preventDefault();
             event.stopPropagation();
           }
         }, true);
-        const blockTouch = (event) => { if (store.data.lock) event.preventDefault(); };
+        const blockTouch = (event) => { if (isLocked()) event.preventDefault(); };
         document.addEventListener('touchstart', blockTouch, { capture: true, passive: false });
-        document.addEventListener('touchmove', blockTouch, { capture: true, passive: false });
-        dom.lockButton.addEventListener('click', toggle);
+        document.addEventListener('touchmove',  blockTouch, { capture: true, passive: false });
+        document.getElementById('lock-button').addEventListener('click', toggle);
+        _applyButton();
       }
 
-      return { apply, install };
+      return { isLocked, toggle, setUndoCallback, handlePointerDown, handlePointerUp, handlePointerCancel, isTouchBlocked, install };
     })();
 
-    /* ---------- Formulas (spreadsheet engine) ----------
-       Supports cell references (A1), ranges (A1:B4), arithmetic, and
-       SUM, AVERAGE, MIN, MAX, COUNT. Cycles return #CIRC, bad input returns #ERR. */
+    /* =========================================================================
+       MODULE: formulas (spreadsheet engine)
+       Sandboxed — uses Function() only with sanitised, whitelist-checked input.
+       ======================================================================= */
 
     const formulas = (() => {
-      const FUNCTION_NAMES = /SUM|AVERAGE|MIN|MAX|COUNT|REF|RANGE/g;
+      const FN_NAMES = /SUM|AVERAGE|MIN|MAX|COUNT|REF|RANGE/g;
 
       function colName(index) {
-        let name = '';
-        let n = index + 1;
-        while (n > 0) {
-          const rem = (n - 1) % 26;
-          name = String.fromCharCode(65 + rem) + name;
-          n = Math.floor((n - 1) / 26);
-        }
+        let name = ''; let n = index + 1;
+        while (n > 0) { const r = (n - 1) % 26; name = String.fromCharCode(65 + r) + name; n = Math.floor((n - 1) / 26); }
         return name;
       }
-
-      function refOf(row, col) {
-        return colName(col) + (row + 1);
-      }
-
+      function refOf(row, col) { return colName(col) + (row + 1); }
       function parseRef(ref) {
-        const match = ref.match(/^([A-Z]+)(\d+)$/);
+        const m = ref.match(/^([A-Z]+)(\d+)$/);
         let col = 0;
-        for (const ch of match[1]) col = col * 26 + (ch.charCodeAt(0) - 64);
-        return { col: col - 1, row: parseInt(match[2], 10) - 1 };
+        for (const ch of m[1]) col = col * 26 + (ch.charCodeAt(0) - 64);
+        return { col: col - 1, row: parseInt(m[2], 10) - 1 };
       }
 
-      /** Value of one cell: a number when the raw text is numeric, otherwise text or a formula result. */
       function valueOf(cells, ref, stack) {
         const raw = cells[ref];
         if (raw === undefined || raw === null || raw === '') return '';
         const text = String(raw).trim();
         if (text.startsWith('=')) return compute(cells, text, ref, stack);
-        const asNumber = Number(text);
-        return text !== '' && !Number.isNaN(asNumber) ? asNumber : text;
+        const n = Number(text);
+        return text !== '' && !Number.isNaN(n) ? n : text;
       }
 
       function compute(cells, source, ref, stack) {
         if (stack.includes(ref)) return '#CIRC';
         const chain = [...stack, ref];
-
         let expr = source.slice(1).toUpperCase();
-        expr = expr.replace(/([A-Z]+\d+)(?::([A-Z]+\d+))?/g, (match, a, b) =>
-          b ? `RANGE("${a}","${b}")` : `REF("${a}")`);
-
-        // Only operators, digits, parentheses and the helper names may remain.
-        const residue = expr.replace(/"[A-Z]+\d+"/g, '0').replace(FUNCTION_NAMES, '');
+        expr = expr.replace(/([A-Z]+\d+)(?::([A-Z]+\d+))?/g, (_, a, b) => b ? `RANGE("${a}","${b}")` : `REF("${a}")`);
+        const residue = expr.replace(/"[A-Z]+\d+"/g, '0').replace(FN_NAMES, '');
         if (!/^[0-9+\-*/().,\s]*$/.test(residue)) return '#ERR';
 
         const flatten = (args) => args.flat(Infinity);
         const numbers = (args) => flatten(args).filter((x) => typeof x === 'number');
-        const SUM = (...args) => numbers(args).reduce((a, b) => a + b, 0);
-        const AVERAGE = (...args) => {
-          const list = numbers(args);
-          return list.length ? list.reduce((a, b) => a + b, 0) / list.length : '#DIV/0';
-        };
-        const MIN = (...args) => { const list = numbers(args); return list.length ? Math.min(...list) : 0; };
-        const MAX = (...args) => { const list = numbers(args); return list.length ? Math.max(...list) : 0; };
-        const COUNT = (...args) => numbers(args).length;
-        const REF = (target) => valueOf(cells, target, chain);
-        const RANGE = (from, to) => {
-          const a = parseRef(from);
-          const b = parseRef(to);
-          const out = [];
-          for (let r = Math.min(a.row, b.row); r <= Math.max(a.row, b.row); r++) {
-            for (let c = Math.min(a.col, b.col); c <= Math.max(a.col, b.col); c++) {
+        const SUM     = (...a) => numbers(a).reduce((s, n) => s + n, 0);
+        const AVERAGE = (...a) => { const l = numbers(a); return l.length ? l.reduce((s, n) => s + n, 0) / l.length : '#DIV/0'; };
+        const MIN     = (...a) => { const l = numbers(a); return l.length ? Math.min(...l) : 0; };
+        const MAX     = (...a) => { const l = numbers(a); return l.length ? Math.max(...l) : 0; };
+        const COUNT   = (...a) => numbers(a).length;
+        const REF     = (target) => valueOf(cells, target, chain);
+        const RANGE   = (from, to) => {
+          const a = parseRef(from); const b = parseRef(to); const out = [];
+          for (let r = Math.min(a.row, b.row); r <= Math.max(a.row, b.row); r++)
+            for (let c = Math.min(a.col, b.col); c <= Math.max(a.col, b.col); c++)
               out.push(valueOf(cells, refOf(r, c), chain));
-            }
-          }
           return out;
         };
-
         try {
-          const fn = new Function('SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'REF', 'RANGE',
-            `return (${expr});`);
+          const fn = new Function('SUM','AVERAGE','MIN','MAX','COUNT','REF','RANGE', `return (${expr});`);
           const result = fn(SUM, AVERAGE, MIN, MAX, COUNT, REF, RANGE);
           if (typeof result === 'number' && !Number.isFinite(result)) return '#ERR';
           return result === undefined ? '' : result;
-        } catch (err) {
-          return '#ERR';
-        }
+        } catch { return '#ERR'; }
       }
 
-      /** Text shown in a grid cell. */
       function display(cells, ref) {
-        const value = valueOf(cells, ref, []);
-        if (value === '' || value === null) return '';
-        if (typeof value === 'number') return String(Number.isInteger(value) ? value : +value.toFixed(4));
-        return String(value);
+        const v = valueOf(cells, ref, []);
+        if (v === '' || v === null) return '';
+        if (typeof v === 'number') return String(Number.isInteger(v) ? v : +v.toFixed(4));
+        return String(v);
       }
 
       return { colName, refOf, display };
     })();
 
-    /* ---------- Views ----------
-       Each view takes the current document and renders into dom.view. */
+    /* =========================================================================
+       MODULE: freePadLayers
+       Pure functions for creating and transforming FreePad layer arrays.
+       Does not touch the DOM. Does not call store.
+       ======================================================================= */
+
+    const freePadLayers = (() => {
+      function _makeId() { return 'lyr_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+      function _defaultContent(type) {
+        switch (type) {
+          case 'draw':    return { strokes: [] };
+          case 'image':   return { dataUrl: null };
+          case 'doc':     return { text: '' };
+          case 'pdf':     return { dataUrl: null, fileName: '' };
+          case 'sheet':   return { grid: [] };
+          case 'xlsx':    return { dataUrl: null, fileName: '' };
+          case 'model3d': return { dataUrl: null, fileName: '' };
+          case 'dxf':     return { dataUrl: null, fileName: '' };
+          case 'audio':   return { dataUrl: null, fileName: '' };
+          case 'video':   return { dataUrl: null, fileName: '' };
+          case 'json':    return { text: '' };
+          case 'xml':     return { text: '' };
+          case 'fpad':    return { docId: null };
+          default:        return {};
+        }
+      }
+
+      function createLayer(type, name) {
+        const typeDef = FREEPAD_LAYER_TYPES.find(t => t.type === type);
+        if (!typeDef) throw new Error(`createLayer: unknown type "${type}"`);
+        return {
+          id: _makeId(), type,
+          name: name || typeDef.label,
+          isVisible: true, isLocked: false,
+          content: _defaultContent(type), order: 0,
+        };
+      }
+
+      function setLayerVisibility(layers, id, isVisible) {
+        return layers.map(l => l.id === id ? Object.assign({}, l, { isVisible }) : l);
+      }
+      function setLayerLocked(layers, id, isLocked) {
+        return layers.map(l => l.id === id ? Object.assign({}, l, { isLocked }) : l);
+      }
+      function updateLayerContent(layers, id, content) {
+        return layers.map(l => l.id === id ? Object.assign({}, l, { content }) : l);
+      }
+      function removeLayer(layers, id) { return layers.filter(l => l.id !== id); }
+      function getActiveLayer(layers, activeId) { return layers.find(l => l.id === activeId) || null; }
+
+      return { createLayer, setLayerVisibility, setLayerLocked, updateLayerContent, removeLayer, getActiveLayer };
+    })();
+
+    /* =========================================================================
+       MODULE: penInput
+       Pointer event handler for the draw canvas.
+       pen, mouse, touch paths are explicit and separate.
+       ======================================================================= */
+
+    const penInput = (() => {
+      function mount(canvas, callbacks) {
+        const { onStrokeStart, onStrokePoint, onStrokeEnd } = callbacks;
+        let _isDrawing = false;
+        let _drawingPointerId = null;
+
+        function _pressureToWidth(pressure) {
+          if (!pressure) return FREEPAD_DEFAULT_STROKE_WIDTH;
+          return FREEPAD_MIN_STROKE_WIDTH + (FREEPAD_MAX_STROKE_WIDTH - FREEPAD_MIN_STROKE_WIDTH) * Math.max(0, Math.min(1, pressure));
+        }
+        function _makePoint(event) {
+          const rect = canvas.getBoundingClientRect();
+          return { x: event.clientX - rect.left, y: event.clientY - rect.top, pressure: event.pressure || 0, strokeWidth: _pressureToWidth(event.pressure), pointerType: event.pointerType };
+        }
+        function _shouldDraw(event) {
+          if (event.pointerType === 'pen') return true;
+          if (event.pointerType === 'mouse' && event.buttons === 1) return true;
+          return false;
+        }
+
+        function _onPointerDown(event) {
+          if (event.pointerType === 'touch') { touchLock.handlePointerDown(event); return; }
+          if (!_shouldDraw(event)) return;
+          canvas.setPointerCapture(event.pointerId);
+          _isDrawing = true; _drawingPointerId = event.pointerId;
+          if (onStrokeStart) onStrokeStart(_makePoint(event));
+        }
+        function _onPointerMove(event) {
+          if (event.pointerType === 'touch') { if (touchLock.isTouchBlocked(event)) event.preventDefault(); return; }
+          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
+          if (onStrokePoint) onStrokePoint(_makePoint(event));
+        }
+        function _onPointerUp(event) {
+          if (event.pointerType === 'touch') { touchLock.handlePointerUp(event); return; }
+          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
+          _isDrawing = false; _drawingPointerId = null;
+          if (onStrokeEnd) onStrokeEnd();
+        }
+        function _onPointerCancel(event) {
+          if (event.pointerType === 'touch') { touchLock.handlePointerCancel(event); return; }
+          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
+          _isDrawing = false; _drawingPointerId = null;
+          if (onStrokeEnd) onStrokeEnd();
+        }
+
+        canvas.addEventListener('pointerdown',   _onPointerDown);
+        canvas.addEventListener('pointermove',   _onPointerMove);
+        canvas.addEventListener('pointerup',     _onPointerUp);
+        canvas.addEventListener('pointercancel', _onPointerCancel);
+        canvas.addEventListener('contextmenu',   e => e.preventDefault());
+
+        return { unmount() {
+          canvas.removeEventListener('pointerdown',   _onPointerDown);
+          canvas.removeEventListener('pointermove',   _onPointerMove);
+          canvas.removeEventListener('pointerup',     _onPointerUp);
+          canvas.removeEventListener('pointercancel', _onPointerCancel);
+        }};
+      }
+      return { mount };
+    })();
+
+    /* =========================================================================
+       MODULE: drawCanvas
+       SVG-based stroke renderer. Smooth Bézier curves. Undo by stroke.
+       ======================================================================= */
+
+    const drawCanvas = (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function _svgEl(tag, attrs) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+        return node;
+      }
+      function _makeStrokeId() { return 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+      function _pointsToPath(points) {
+        if (!points.length) return '';
+        if (points.length === 1) return `M ${points[0].x} ${points[0].y} L ${points[0].x} ${points[0].y}`;
+        let d = `M ${points[0].x} ${points[0].y}`;
+        for (let i = 1; i < points.length - 1; i++) {
+          const mx = (points[i].x + points[i + 1].x) / 2;
+          const my = (points[i].y + points[i + 1].y) / 2;
+          d += ` Q ${points[i].x} ${points[i].y} ${mx} ${my}`;
+        }
+        const last = points[points.length - 1];
+        d += ` L ${last.x} ${last.y}`;
+        return d;
+      }
+
+      function mount(container, { strokes: initialStrokes, color, onStrokesChange }) {
+        let _strokes = (initialStrokes || []).slice();
+        let _currentStroke = null;
+        let _currentPathEl = null;
+        let _currentColor  = color || '#000000';
+
+        const svg = _svgEl('svg', { class: 'freepad-draw-canvas', 'touch-action': 'none' });
+        container.appendChild(svg);
+
+        // Render existing strokes
+        _strokes.forEach(stroke => _renderStroke(stroke));
+
+        function _renderStroke(stroke) {
+          if (!stroke.points || !stroke.points.length) return;
+          const meanW = stroke.points.reduce((s, p) => s + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / stroke.points.length;
+          const path = _svgEl('path', {
+            d: _pointsToPath(stroke.points), fill: 'none',
+            stroke: stroke.color || '#000000', 'stroke-width': meanW,
+            'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+            'data-stroke-id': stroke.id,
+          });
+          svg.appendChild(path);
+        }
+
+        const input = penInput.mount(svg, {
+          onStrokeStart(point) {
+            _currentStroke = { id: _makeStrokeId(), color: _currentColor, points: [point] };
+            _currentPathEl = _svgEl('path', { fill: 'none', stroke: _currentColor, 'stroke-width': point.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+            svg.appendChild(_currentPathEl);
+          },
+          onStrokePoint(point) {
+            if (!_currentStroke || !_currentPathEl) return;
+            _currentStroke.points.push(point);
+            _currentPathEl.setAttribute('d', _pointsToPath(_currentStroke.points));
+            const mean = _currentStroke.points.reduce((s, p) => s + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / _currentStroke.points.length;
+            _currentPathEl.setAttribute('stroke-width', mean);
+          },
+          onStrokeEnd() {
+            if (!_currentStroke) return;
+            if (_currentStroke.points.length > 1) {
+              _strokes = _strokes.concat([_currentStroke]);
+              if (onStrokesChange) onStrokesChange(_strokes);
+            } else {
+              svg.removeChild(_currentPathEl);
+            }
+            _currentStroke = null; _currentPathEl = null;
+          },
+        });
+
+        return {
+          undo() {
+            if (!_strokes.length) return;
+            const removed = _strokes[_strokes.length - 1];
+            _strokes = _strokes.slice(0, -1);
+            const pathEl = svg.querySelector(`[data-stroke-id="${removed.id}"]`);
+            if (pathEl) svg.removeChild(pathEl);
+            if (onStrokesChange) onStrokesChange(_strokes);
+          },
+          setColor(c) { _currentColor = c; },
+          unmount() { input.unmount(); if (svg.parentNode) svg.parentNode.removeChild(svg); },
+        };
+      }
+
+      return { mount };
+    })();
+
+    /* =========================================================================
+       MODULE: freePadView
+       Main render function for FreePad documents.
+       Returns a full-screen DOM node. Mounts drawCanvas on the active layer.
+       ======================================================================= */
+
+    const freePadView = (() => {
+      function _getTools(layerType) {
+        const common = [
+          { id: 'lock',  icon: '🔒', label: 'Touch Lock', action: 'toggleLock' },
+          { id: 'undo',  icon: '↩️',  label: 'Undo',       action: 'undo'       },
+        ];
+        const specific = {
+          draw:  [{ id: 'pen', icon: '✏️', label: 'Pen', action: 'toolPen' }, { id: 'eraser', icon: '⬜', label: 'Eraser', action: 'toolEraser' }, { id: 'color', icon: null, label: 'Color', action: 'pickColor', isColorSwatch: true }],
+          image: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          doc:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          pdf:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          sheet: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          xlsx:  [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          model3d:[{id:'import',icon:'📁',label:'Import',action:'importFile'}],
+          dxf:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          audio: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          video: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          json:  [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          xml:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          fpad:  [],
+        };
+        return (specific[layerType] || []).concat(common);
+      }
+
+      function render(doc, onBack) {
+        let _layers     = (doc.data.layers || []).slice();
+        let _activeId   = _layers.length ? _layers[_layers.length - 1].id : null;
+        let _isPanelOpen = true;
+        let _activeColor = '#000000';
+        let _activeTool  = 'pen';
+        let _activeDrawCanvas = null;
+
+        function _persistLayers(newLayers) {
+          _layers = newLayers;
+          doc.data.layers = newLayers;
+          doc.updated = Date.now();
+          store.schedule();
+        }
+
+        function _undo() { if (_activeDrawCanvas) _activeDrawCanvas.undo(); }
+        touchLock.setUndoCallback(_undo);
+
+        const root = el('div', { class: 'freepad freepad--panel-open' });
+
+        // ── Layer item factory ────────────────────────────────────────────────
+        function _makeLayerItem(layer) {
+          const typeDef = FREEPAD_LAYER_TYPES.find(t => t.type === layer.type);
+          const icon    = typeDef ? typeDef.icon : '📄';
+          const isActive = layer.id === _activeId;
+
+          const visBtn = el('button', {
+            class: 'freepad__layer-ctrl-btn' + (layer.isVisible ? ' freepad__layer-ctrl-btn--on' : ''),
+            title: layer.isVisible ? 'Hide' : 'Show',
+            onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerVisibility(_layers, layer.id, !layer.isVisible)); _rerenderLayers(); },
+          }, layer.isVisible ? '👁' : '');
+
+          const lockBtn = el('button', {
+            class: 'freepad__layer-ctrl-btn' + (layer.isLocked ? ' freepad__layer-ctrl-btn--on' : ''),
+            title: layer.isLocked ? 'Unlock' : 'Lock',
+            onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerLocked(_layers, layer.id, !layer.isLocked)); _rerenderLayers(); },
+          }, layer.isLocked ? '🔒' : '🔓');
+
+          return el('div', {
+            class: 'freepad__layer-item' + (isActive ? ' freepad__layer-item--active' : ''),
+            onclick: () => { _activeId = layer.id; _rerenderAll(); },
+          },
+            el('span', { class: 'freepad__layer-icon' }, icon),
+            el('span', { class: 'freepad__layer-name', text: layer.name }),
+            el('div',  { class: 'freepad__layer-controls' }, visBtn, lockBtn),
+          );
+        }
+
+        // ── Re-render helpers ─────────────────────────────────────────────────
+        function _rerenderLayers() {
+          const list = root.querySelector('.freepad__layer-list');
+          if (!list) return;
+          while (list.firstChild) list.removeChild(list.firstChild);
+          _layers.slice().reverse().forEach(layer => list.appendChild(_makeLayerItem(layer)));
+        }
+
+        function _rerenderToolbar() {
+          const toolsEl = root.querySelector('.freepad__toolbar-tools');
+          if (!toolsEl) return;
+          while (toolsEl.firstChild) toolsEl.removeChild(toolsEl.firstChild);
+          const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
+          const tools = activeLayer ? _getTools(activeLayer.type) : [];
+          for (const tool of tools) {
+            if (tool.isColorSwatch) {
+              toolsEl.appendChild(el('input', {
+                type: 'color', class: 'freepad__tool-color', value: _activeColor, title: 'Pen color',
+                oninput: (e) => { _activeColor = e.target.value; if (_activeDrawCanvas) _activeDrawCanvas.setColor(_activeColor); },
+              }));
+            } else {
+              toolsEl.appendChild(el('button', {
+                class: 'freepad__tool-btn' + (_activeTool === tool.id ? ' freepad__tool-btn--active' : ''),
+                title: tool.label,
+                onclick: () => _handleToolAction(tool.action),
+              }, tool.icon || tool.label));
+            }
+          }
+        }
+
+        function _handleToolAction(action) {
+          if (action === 'toggleLock')  { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
+          else if (action === 'undo')   { _undo(); }
+          else if (action === 'toolPen')    { _activeTool = 'pen';    _rerenderToolbar(); }
+          else if (action === 'toolEraser') { _activeTool = 'eraser'; _rerenderToolbar(); }
+          else if (action === 'importFile') { _openFileImport(); }
+        }
+
+        function _rerenderLockIndicator() {
+          const ind = root.querySelector('.freepad__lock-indicator');
+          if (!ind) return;
+          ind.classList.toggle('freepad__lock-indicator--visible', touchLock.isLocked());
+          while (ind.firstChild) ind.removeChild(ind.firstChild);
+          if (touchLock.isLocked()) ind.appendChild(document.createTextNode('🔒 Touch locked — pen active'));
+        }
+
+        function _rerenderCanvas() {
+          const area = root.querySelector('.freepad__canvas-area');
+          if (!area) return;
+          if (_activeDrawCanvas) { _activeDrawCanvas.unmount(); _activeDrawCanvas = null; }
+          // Remove all canvas children except the lock indicator
+          const indicator = area.querySelector('.freepad__lock-indicator');
+          while (area.firstChild) area.removeChild(area.firstChild);
+          if (indicator) area.appendChild(indicator);
+
+          const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
+          if (!activeLayer) return;
+
+          if (activeLayer.type === 'draw') {
+            _activeDrawCanvas = drawCanvas.mount(area, {
+              strokes: activeLayer.content.strokes || [],
+              color:   _activeColor,
+              onStrokesChange: (newStrokes) => {
+                _persistLayers(freePadLayers.updateLayerContent(_layers, activeLayer.id, { strokes: newStrokes }));
+              },
+            });
+          }
+          // TODO: other layer types wired in as modules are added
+        }
+
+        function _rerenderAll() {
+          _rerenderLayers();
+          _rerenderToolbar();
+          _rerenderCanvas();
+          _rerenderLockIndicator();
+          root.classList.toggle('freepad--panel-open', _isPanelOpen);
+        }
+
+        // ── File import ───────────────────────────────────────────────────────
+        function _openFileImport() {
+          const exts = FREEPAD_LAYER_TYPES.flatMap(t => t.extensions).map(e => '.' + e).join(',');
+          const input = el('input', { type: 'file', accept: exts, style: 'display:none',
+            onchange: (e) => {
+              const file = e.target.files[0];
+              if (file) _importFile(file);
+              document.body.removeChild(input);
+            },
+          });
+          document.body.appendChild(input);
+          input.click();
+        }
+
+        function _importFile(file) {
+          const ext = file.name.split('.').pop().toLowerCase();
+          const typeDef = FREEPAD_LAYER_TYPES.find(t => t.extensions.includes(ext));
+          if (!typeDef) { console.warn('[FreePad] Unsupported file type:', ext); return; }
+          const newLayer = freePadLayers.createLayer(typeDef.type, file.name);
+          const isText = ['txt','html','md','csv','tsv','json','xml'].includes(ext);
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const content = isText ? { text: e.target.result } : { dataUrl: e.target.result, fileName: file.name };
+            const updated = freePadLayers.updateLayerContent([newLayer], newLayer.id, content)[0];
+            const newLayers = _layers.concat([updated]);
+            _activeId = updated.id;
+            _persistLayers(newLayers);
+            _rerenderAll();
+          };
+          isText ? reader.readAsText(file) : reader.readAsDataURL(file);
+        }
+
+        // ── Build DOM ─────────────────────────────────────────────────────────
+        const addLayer = () => {
+          const layer = freePadLayers.createLayer('draw');
+          _activeId = layer.id;
+          _persistLayers(_layers.concat([layer]));
+          _rerenderAll();
+        };
+
+        const topbar = el('header', { class: 'freepad__topbar' },
+          el('button', { class: 'freepad__topbar-btn', title: 'Back', onclick: onBack }, '←'),
+          el('span',   { class: 'freepad__topbar-title', text: doc.title || 'Untitled FreePad' }),
+          el('button', { class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, '+'),
+        );
+
+        const toolbar = el('div', { class: 'freepad__toolbar' },
+          el('div', { class: 'freepad__toolbar-tools' }),
+        );
+
+        const lockIndicator = el('div', { class: 'freepad__lock-indicator' });
+        const canvasArea = el('div', { class: 'freepad__canvas-area' }, lockIndicator);
+
+        const layerList = el('div', { class: 'freepad__layer-list' });
+        const layerPanel = el('aside', { class: 'freepad__layer-panel' },
+          el('div', { class: 'freepad__layer-panel-header' },
+            el('span', { text: 'Layers' }),
+            el('button', { class: 'freepad__layer-add-btn', title: 'Add draw layer', onclick: addLayer }, '+'),
+          ),
+          layerList,
+        );
+
+        const panelTab = el('button', { class: 'freepad__layer-tab', title: 'Toggle layers', onclick: () => {
+          _isPanelOpen = !_isPanelOpen;
+          root.classList.toggle('freepad--panel-open', _isPanelOpen);
+          while (panelTab.firstChild) panelTab.removeChild(panelTab.firstChild);
+          panelTab.appendChild(document.createTextNode(_isPanelOpen ? '›' : '‹'));
+        }}, '›');
+
+        root.appendChild(topbar);
+        root.appendChild(toolbar);
+        root.appendChild(canvasArea);
+        root.appendChild(layerPanel);
+        root.appendChild(panelTab);
+
+        // Create initial draw layer if doc is empty
+        if (_layers.length === 0) {
+          const initial = freePadLayers.createLayer('draw', 'Drawing');
+          _layers = [initial];
+          _activeId = initial.id;
+          _persistLayers(_layers);
+        }
+
+        _rerenderAll();
+        return root;
+      }
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODULE: views
+       Start page and doc/sheet/slides/todo editors.
+       Each view renders into dom.view (or replaces it for FreePad).
+       ======================================================================= */
+
+    const dom = {
+      get view()       { return document.getElementById('view'); },
+      get topbar()     { return document.getElementById('app-topbar'); },
+      get homeButton() { return document.getElementById('home-button'); },
+      get titleInput() { return document.getElementById('title-input'); },
+      get lockButton() { return document.getElementById('lock-button'); },
+      get player()     { return document.getElementById('player'); },
+    };
 
     const views = {};
 
-    /** Start page: template picker and recent documents. */
     views.start = () => {
-      const cards = Object.entries(TEMPLATES).map(([key, template]) =>
-        el('button', { class: 'template-card', type: 'button', onclick: () => router.createDocument(key) }, [
-          el('span', { class: 'template-name', text: template.label }),
-          el('span', { class: 'template-desc', text: template.description }),
-          el('span', { class: 'template-cta', text: 'NEW →' }),
-        ]));
+      const cards = Object.entries(TEMPLATES).map(([key, tmpl]) =>
+        el('button', {
+          class: 'template-card' + (tmpl.isFreepad ? ' template-card--freepad' : ''),
+          type: 'button',
+          onclick: () => router.createDocument(key),
+        }, [
+          el('span', { class: 'template-icon', text: tmpl.icon || '' }),
+          el('span', { class: 'template-name', text: tmpl.label }),
+          el('span', { class: 'template-desc', text: tmpl.description }),
+          el('span', { class: 'template-cta',  text: 'NEW →' }),
+        ])
+      );
 
       const recent = store.data.docs.length
-        ? store.data.docs.map((doc) => el('div', { class: 'recent-row' }, [
-            el('span', { class: 'recent-type', text: TEMPLATES[doc.type].label.toUpperCase() }),
+        ? store.data.docs.map(doc => el('div', { class: 'recent-row' }, [
+            el('span', { class: 'recent-type',  text: (TEMPLATES[doc.type] || { label: doc.type }).label.toUpperCase() }),
             el('span', { class: 'recent-title', text: doc.title }),
-            el('span', { class: 'recent-date', text: formatDate(doc.updated) }),
-            el('button', { type: 'button', text: 'Open', onclick: () => router.openDocument(doc.id) }),
+            el('span', { class: 'recent-date',  text: formatDate(doc.updated) }),
+            el('button', { type: 'button', text: 'Open',   onclick: () => router.openDocument(doc.id) }),
             el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => router.deleteDocument(doc.id) }),
           ]))
         : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
 
       dom.view.replaceChildren(
-        el('section', { class: 'hero' }, [
-          el('h1', { text: 'START' }),
-          el('p', { text: 'Choose a template to open its tools.' }),
-        ]),
-        el('div', { class: 'template-grid' }, cards),
-        el('h2', { class: 'section-title', text: 'RECENT' }),
-        recent,
+        el('section', { class: 'view' }, [
+          el('div', { class: 'hero' }, [
+            el('h1', { text: 'PROTOPAD' }),
+            el('p',  { text: 'The one pad for everything.' }),
+          ]),
+          el('div', { class: 'template-grid' }, cards),
+          el('h2',  { class: 'section-title', text: 'RECENT' }),
+          ...([].concat(recent)),
+        ])
       );
     };
 
-    /** Document editor: rich-text toolbar and a paper-like page. */
     views.doc = (doc) => {
       const page = el('div', { class: 'page', contenteditable: 'true', spellcheck: true });
       page.innerHTML = doc.data.html;
 
-      const cmd = (label, name, inner) => el('button', { type: 'button', onclick: () => runCommand(name) }, inner || label);
+      const cmd   = (label, name, inner) => el('button', { type: 'button', onclick: () => runCommand(name) }, inner || label);
       const block = (label, tag) => el('button', { type: 'button', onclick: () => runBlock(tag) }, label);
 
-      const fontSelect = el('select', { onchange: (e) => runCommand('fontName', e.target.value) }, [
-        ['Georgia', 'Georgia'], ['Segoe UI', 'Segoe UI'], ['Courier New', 'Courier New'],
-        ['Rajdhani', 'Rajdhani'], ['Orbitron', 'Orbitron'],
-      ].map(([value, label]) => el('option', { value, text: label })));
-
-      const sizeSelect = el('select', { onchange: (e) => runCommand('fontSize', e.target.value) }, [
-        ['2', 'Small'], ['3', 'Normal'], ['4', 'Large'], ['5', 'Big'], ['6', 'Huge'],
-      ].map(([value, label]) => el('option', { value, text: label, selected: value === '3' })));
+      const fontSelect = el('select', { onchange: e => runCommand('fontName', e.target.value) },
+        [['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Courier New','Courier New']].map(([v,l]) => el('option', { value: v, text: l })));
+      const sizeSelect = el('select', { onchange: e => runCommand('fontSize', e.target.value) },
+        [['2','Small'],['3','Normal'],['4','Large'],['5','Big'],['6','Huge']].map(([v,l]) => el('option', { value: v, text: l, selected: v === '3' })));
 
       const toolbar = el('div', { class: 'toolbar' }, [
-        fontSelect, sizeSelect,
+        fontSelect, sizeSelect, el('span', { class: 'sep' }),
+        cmd('B', 'bold', el('b', { text: 'B' })), cmd('I', 'italic', el('i', { text: 'I' })), cmd('U', 'underline', el('u', { text: 'U' })),
         el('span', { class: 'sep' }),
-        cmd('B', 'bold', el('b', { text: 'B' })),
-        cmd('I', 'italic', el('i', { text: 'I' })),
-        cmd('U', 'underline', el('u', { text: 'U' })),
+        block('H1','H1'), block('H2','H2'), block('P','P'),
         el('span', { class: 'sep' }),
-        block('H1', 'H1'), block('H2', 'H2'), block('Text', 'P'),
+        cmd('Bullets','insertUnorderedList'), cmd('Numbers','insertOrderedList'),
         el('span', { class: 'sep' }),
-        cmd('Bullets', 'insertUnorderedList'), cmd('Numbers', 'insertOrderedList'),
+        cmd('Left','justifyLeft'), cmd('Center','justifyCenter'), cmd('Right','justifyRight'),
         el('span', { class: 'sep' }),
-        cmd('Left', 'justifyLeft'), cmd('Center', 'justifyCenter'), cmd('Right', 'justifyRight'),
-        el('span', { class: 'sep' }),
-        cmd('Undo', 'undo'), cmd('Redo', 'redo'),
+        cmd('Undo','undo'), cmd('Redo','redo'),
       ]);
-
       const counter = el('div', { class: 'caption' });
 
-      function runCommand(name, value = null) {
-        page.focus();
-        document.execCommand(name, false, value);
-        sync();
-      }
-      function runBlock(tag) {
-        page.focus();
-        document.execCommand('formatBlock', false, tag);
-        sync();
-      }
+      function runCommand(name, value = null) { page.focus(); document.execCommand(name, false, value); sync(); }
+      function runBlock(tag) { page.focus(); document.execCommand('formatBlock', false, tag); sync(); }
       function sync() {
         doc.data.html = page.innerHTML;
-        const text = page.innerText.trim();
+        const text  = page.innerText.trim();
         const words = text ? text.split(/\s+/).length : 0;
         counter.textContent = `${words} WORDS  ·  ${text.length} CHARACTERS`;
         router.touch();
       }
-
-      // Keep the text selection when a toolbar button is pressed.
-      toolbar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+      toolbar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
       page.addEventListener('input', sync);
 
-      dom.view.replaceChildren(toolbar, el('div', { class: 'page-wrap' }, page), counter);
+      dom.view.replaceChildren(
+        el('div', { class: 'view' }, [toolbar, el('div', { class: 'page-wrap' }, page), counter])
+      );
       sync();
     };
 
-    /** Spreadsheet: grid of inputs plus a formula bar. */
     views.sheet = (doc) => {
       const data = doc.data;
-      const formulaRef = el('span', { class: 'formula-ref', text: 'A1' });
+      const formulaRef   = el('span',  { class: 'formula-ref',   text: 'A1' });
       const formulaInput = el('input', { type: 'text', class: 'formula-input', placeholder: 'value or =SUM(A1:A5)', autocomplete: 'off' });
       let selected = null;
 
-      const header = el('tr', {}, [
-        el('th'),
-        ...Array.from({ length: data.cols }, (_, c) => el('th', { text: formulas.colName(c) })),
-      ]);
-
-      const body = Array.from({ length: data.rows }, (_, r) => el('tr', {}, [
+      const header = el('tr', {}, [el('th'), ...Array.from({ length: data.cols }, (_, c) => el('th', { text: formulas.colName(c) }))]);
+      const body   = Array.from({ length: data.rows }, (_, r) => el('tr', {}, [
         el('th', { text: String(r + 1) }),
         ...Array.from({ length: data.cols }, (_, c) => {
           const ref = formulas.refOf(r, c);
           return el('td', {}, el('input', { type: 'text', autocomplete: 'off', dataset: { ref } }));
         }),
       ]));
-
       const grid = el('table', { class: 'grid' }, [el('thead', {}, header), el('tbody', {}, body)]);
 
-      function cellInputs() {
-        return grid.querySelectorAll('input[data-ref]');
-      }
-      function refreshDisplay() {
-        cellInputs().forEach((input) => {
-          if (input !== document.activeElement) input.value = formulas.display(data.cells, input.dataset.ref);
-        });
-      }
+      function cellInputs()     { return grid.querySelectorAll('input[data-ref]'); }
+      function refreshDisplay() { cellInputs().forEach(i => { if (i !== document.activeElement) i.value = formulas.display(data.cells, i.dataset.ref); }); }
 
-      grid.addEventListener('focusin', (e) => {
-        const input = e.target;
-        if (!input.dataset.ref) return;
-        selected = input.dataset.ref;
+      grid.addEventListener('focusin', e => {
+        if (!e.target.dataset.ref) return;
+        selected = e.target.dataset.ref;
         formulaRef.textContent = selected;
         const raw = data.cells[selected] || '';
-        formulaInput.value = raw;
-        input.value = raw;
+        formulaInput.value = raw; e.target.value = raw;
       });
-      grid.addEventListener('focusout', (e) => {
-        if (e.target.dataset.ref) setTimeout(refreshDisplay, 0);
+      grid.addEventListener('focusout', e => { if (e.target.dataset.ref) setTimeout(refreshDisplay, 0); });
+      grid.addEventListener('input',    e => {
+        const ref = e.target.dataset.ref; if (!ref) return;
+        data.cells[ref] = e.target.value; formulaInput.value = e.target.value; router.touch();
       });
-      grid.addEventListener('input', (e) => {
-        const ref = e.target.dataset.ref;
-        if (!ref) return;
-        data.cells[ref] = e.target.value;
-        formulaInput.value = e.target.value;
-        router.touch();
-      });
-      grid.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target.dataset.ref) {
-          e.preventDefault();
-          e.target.blur();
-        }
-      });
-
-      formulaInput.addEventListener('input', () => {
+      grid.addEventListener('keydown',  e => { if (e.key === 'Enter' && e.target.dataset.ref) { e.preventDefault(); e.target.blur(); } });
+      formulaInput.addEventListener('input',  () => {
         if (!selected) return;
         data.cells[selected] = formulaInput.value;
-        const input = grid.querySelector(`[data-ref="${selected}"]`);
-        if (input) input.value = formulaInput.value;
-        router.touch();
+        const inp = grid.querySelector(`[data-ref="${selected}"]`);
+        if (inp) inp.value = formulaInput.value; router.touch();
       });
-      formulaInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); refreshDisplay(); }
-      });
+      formulaInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); refreshDisplay(); } });
       formulaInput.addEventListener('blur', refreshDisplay);
 
-      const addRow = el('button', { type: 'button', text: '+ Row', onclick: () => { data.rows++; router.touch(); views.sheet(doc); } });
+      const addRow    = el('button', { type: 'button', text: '+ Row',    onclick: () => { data.rows++; router.touch(); views.sheet(doc); } });
       const addColumn = el('button', { type: 'button', text: '+ Column', onclick: () => { data.cols++; router.touch(); views.sheet(doc); } });
 
       dom.view.replaceChildren(
-        el('div', { class: 'toolbar' }, [formulaRef, formulaInput, el('span', { class: 'sep' }), addRow, addColumn]),
-        el('div', { class: 'grid-scroll' }, grid),
-        el('div', { class: 'caption', text: 'FUNCTIONS: SUM · AVERAGE · MIN · MAX · COUNT  ·  RANGES LIKE A1:B4' }),
+        el('div', { class: 'view' }, [
+          el('div', { class: 'toolbar' }, [formulaRef, formulaInput, el('span', { class: 'sep' }), addRow, addColumn]),
+          el('div', { class: 'grid-scroll' }, grid),
+          el('div', { class: 'caption', text: 'FUNCTIONS: SUM · AVERAGE · MIN · MAX · COUNT  ·  RANGES LIKE A1:B4' }),
+        ])
       );
-      // Fill in stored values.
-      cellInputs().forEach((input) => { input.value = formulas.display(data.cells, input.dataset.ref); });
+      cellInputs().forEach(i => { i.value = formulas.display(data.cells, i.dataset.ref); });
     };
 
-    /** Presentation editor: thumbnails, slide editor, and play button. */
     views.slides = (doc) => {
       const slides = doc.data.slides;
       let index = 0;
-
-      const thumbs = el('div', { class: 'thumbs' });
-      const titleInput = el('input', { type: 'text', class: 'slide-title', placeholder: 'Slide title' });
-      const bodyInput = el('textarea', { class: 'slide-body', placeholder: 'Slide text' });
-      const counter = el('div', { class: 'caption' });
+      const thumbs     = el('div', { class: 'thumbs' });
+      const titleInput = el('input',    { type: 'text', class: 'slide-title', placeholder: 'Slide title' });
+      const bodyInput  = el('textarea', { class: 'slide-body', placeholder: 'Slide text' });
+      const counter    = el('div', { class: 'caption' });
 
       function drawThumbs() {
         thumbs.replaceChildren(...slides.map((slide, i) => el('button', {
@@ -861,267 +1518,214 @@
           onclick: () => { index = i; showSlide(); drawThumbs(); },
         }, [
           el('span', { class: 'thumb-number', text: String(i + 1) }),
-          el('span', { class: 'thumb-title', text: slide.title || 'Untitled' }),
+          el('span', { class: 'thumb-title',  text: slide.title || 'Untitled' }),
         ])));
       }
-
       function showSlide() {
         titleInput.value = slides[index].title;
-        bodyInput.value = slides[index].body;
+        bodyInput.value  = slides[index].body;
         counter.textContent = `SLIDE ${index + 1} OF ${slides.length}`;
       }
+      function changed(nextIndex) { index = nextIndex; router.touch(); showSlide(); drawThumbs(); }
 
-      titleInput.addEventListener('input', () => {
-        slides[index].title = titleInput.value;
-        router.touch();
-        const label = thumbs.querySelectorAll('.thumb-title')[index];
-        if (label) label.textContent = titleInput.value || 'Untitled';
-      });
-      bodyInput.addEventListener('input', () => {
-        slides[index].body = bodyInput.value;
-        router.touch();
-      });
-
-      function changed(nextIndex) {
-        index = nextIndex;
-        router.touch();
-        showSlide();
-        drawThumbs();
-      }
+      titleInput.addEventListener('input', () => { slides[index].title = titleInput.value; router.touch(); const lbl = thumbs.querySelectorAll('.thumb-title')[index]; if (lbl) lbl.textContent = titleInput.value || 'Untitled'; });
+      bodyInput.addEventListener('input',  () => { slides[index].body  = bodyInput.value;  router.touch(); });
 
       const actions = el('div', { class: 'toolbar' }, [
-        el('button', { type: 'button', text: '+ Slide', onclick: () => { slides.splice(index + 1, 0, { title: 'New slide', body: '' }); changed(index + 1); } }),
-        el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => {
-          if (slides.length < 2) return;
-          slides.splice(index, 1);
-          changed(Math.max(0, index - 1));
-        } }),
-        el('button', { type: 'button', text: 'Move up', onclick: () => {
-          if (index < 1) return;
-          [slides[index - 1], slides[index]] = [slides[index], slides[index - 1]];
-          changed(index - 1);
-        } }),
-        el('button', { type: 'button', text: 'Move down', onclick: () => {
-          if (index >= slides.length - 1) return;
-          [slides[index + 1], slides[index]] = [slides[index], slides[index + 1]];
-          changed(index + 1);
-        } }),
+        el('button', { type: 'button', text: '+ Slide',    onclick: () => { slides.splice(index + 1, 0, { title: 'New slide', body: '' }); changed(index + 1); } }),
+        el('button', { type: 'button', class: 'is-danger', text: 'Delete',    onclick: () => { if (slides.length < 2) return; slides.splice(index, 1); changed(Math.max(0, index - 1)); } }),
+        el('button', { type: 'button', text: 'Move up',    onclick: () => { if (index < 1) return; [slides[index-1],slides[index]]=[slides[index],slides[index-1]]; changed(index-1); } }),
+        el('button', { type: 'button', text: 'Move down',  onclick: () => { if (index >= slides.length-1) return; [slides[index+1],slides[index]]=[slides[index],slides[index+1]]; changed(index+1); } }),
         el('span', { class: 'sep' }),
         el('button', { type: 'button', class: 'is-on', text: 'Play', onclick: () => player.open(index) }),
       ]);
 
       dom.view.replaceChildren(
-        actions,
-        el('div', { class: 'deck' }, [
-          thumbs,
-          el('div', {}, [el('div', { class: 'slide' }, [titleInput, bodyInput]), counter]),
-        ]),
+        el('div', { class: 'view' }, [actions, el('div', { class: 'deck' }, [thumbs, el('div', {}, [el('div', { class: 'slide' }, [titleInput, bodyInput]), counter])])])
       );
-      showSlide();
-      drawThumbs();
+      showSlide(); drawThumbs();
     };
 
-    /** To-do list: add form, filters and a row per task. */
     views.todo = (doc) => {
-      const data = doc.data;
+      const data  = doc.data;
       const today = new Date().toISOString().slice(0, 10);
-
-      const newText = el('input', { type: 'text', placeholder: 'new task', style: 'flex:1 1 220px' });
-      const newPriority = el('select', {}, [2, 1, 0].map((v) => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === 1 })));
-      const newDue = el('input', { type: 'date' });
-      const list = el('ul', { class: 'todo-list' });
-      const counter = el('div', { class: 'caption' });
-      const filterButtons = ['all', 'active', 'done'].map((f) =>
+      const newText     = el('input',  { type: 'text', placeholder: 'new task', style: 'flex:1 1 220px' });
+      const newPriority = el('select', {}, [2,1,0].map(v => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === 1 })));
+      const newDue      = el('input',  { type: 'date' });
+      const list        = el('ul',     { class: 'todo-list' });
+      const counter     = el('div',    { class: 'caption' });
+      const filterBtns  = ['all','active','done'].map(f =>
         el('button', { type: 'button', dataset: { filter: f }, text: f[0].toUpperCase() + f.slice(1), onclick: () => { data.filter = f; router.touch(); draw(); } }));
 
-      function visibleItems() {
-        return data.items.filter((item) =>
-          data.filter === 'all' || (data.filter === 'done' ? item.done : !item.done));
-      }
-
+      function visibleItems() { return data.items.filter(item => data.filter === 'all' || (data.filter === 'done' ? item.done : !item.done)); }
       function itemRow(item) {
-        const checkbox = el('input', { type: 'checkbox', checked: item.done, onchange: (e) => { item.done = e.target.checked; router.touch(); draw(); } });
-        const text = el('input', { type: 'text', class: 'todo-text', value: item.text, oninput: (e) => { item.text = e.target.value; router.touch(); } });
-        const priority = el('select', { class: `todo-priority priority-${item.pri}`, onchange: (e) => { item.pri = Number(e.target.value); router.touch(); draw(); } },
-          [2, 1, 0].map((v) => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === item.pri })));
-        const overdue = item.due && item.due < today && !item.done;
-        const due = el('input', { type: 'date', class: 'todo-due' + (overdue ? ' is-overdue' : ''), value: item.due || '', onchange: (e) => { item.due = e.target.value; router.touch(); draw(); } });
-        const remove = el('button', { type: 'button', class: 'todo-delete', text: '×', onclick: () => {
-          data.items = data.items.filter((x) => x !== item);
-          router.touch();
-          draw();
-        } });
+        const checkbox = el('input', { type: 'checkbox', checked: item.done, onchange: e => { item.done = e.target.checked; router.touch(); draw(); } });
+        const text     = el('input', { type: 'text', class: 'todo-text', value: item.text, oninput: e => { item.text = e.target.value; router.touch(); } });
+        const priority = el('select', { class: `todo-priority priority-${item.pri}`, onchange: e => { item.pri = Number(e.target.value); router.touch(); draw(); } },
+          [2,1,0].map(v => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === item.pri })));
+        const overdue  = item.due && item.due < today && !item.done;
+        const due      = el('input', { type: 'date', class: 'todo-due' + (overdue ? ' is-overdue' : ''), value: item.due || '', onchange: e => { item.due = e.target.value; router.touch(); draw(); } });
+        const remove   = el('button', { type: 'button', class: 'todo-delete', text: '×', onclick: () => { data.items = data.items.filter(x => x !== item); router.touch(); draw(); } });
         return el('li', { class: 'todo-item' + (item.done ? ' is-done' : '') }, [checkbox, text, priority, due, remove]);
       }
-
       function draw() {
-        filterButtons.forEach((b) => b.classList.toggle('is-on', b.textContent.toLowerCase() === data.filter));
-        const rows = visibleItems()
-          .slice()
-          .sort((a, b) => (Number(a.done) - Number(b.done)) || (b.pri - a.pri))
-          .map(itemRow);
+        filterBtns.forEach(b => b.classList.toggle('is-on', b.textContent.toLowerCase() === data.filter));
+        const rows = visibleItems().slice().sort((a, b) => (Number(a.done) - Number(b.done)) || (b.pri - a.pri)).map(itemRow);
         list.replaceChildren(...rows);
-        const left = data.items.filter((i) => !i.done).length;
+        const left = data.items.filter(i => !i.done).length;
         counter.textContent = `${left} LEFT  ·  ${data.items.length - left} DONE`;
       }
-
       function add() {
-        const text = newText.value.trim();
-        if (!text) return;
-        data.items.push({
-          id: Date.now() + Math.random(),
-          text,
-          done: false,
-          pri: Number(newPriority.value),
-          due: newDue.value,
-        });
-        newText.value = '';
-        router.touch();
-        draw();
+        const text = newText.value.trim(); if (!text) return;
+        data.items.push({ id: Date.now() + Math.random(), text, done: false, pri: Number(newPriority.value), due: newDue.value });
+        newText.value = ''; router.touch(); draw();
       }
-      newText.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+      newText.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
 
       dom.view.replaceChildren(
-        el('div', { class: 'toolbar' }, [newText, newPriority, newDue, el('button', { type: 'button', text: 'Add', onclick: add })]),
-        el('div', { class: 'toolbar' }, [
-          ...filterButtons,
-          el('span', { class: 'sep' }),
-          el('button', { type: 'button', class: 'is-danger', text: 'Clear done', onclick: () => {
-            data.items = data.items.filter((i) => !i.done);
-            router.touch();
-            draw();
-          } }),
-        ]),
-        list,
-        counter,
+        el('div', { class: 'view' }, [
+          el('div', { class: 'toolbar' }, [newText, newPriority, newDue, el('button', { type: 'button', text: 'Add', onclick: add })]),
+          el('div', { class: 'toolbar' }, [...filterBtns, el('span', { class: 'sep' }), el('button', { type: 'button', class: 'is-danger', text: 'Clear done', onclick: () => { data.items = data.items.filter(i => !i.done); router.touch(); draw(); } })]),
+          list, counter,
+        ])
       );
       draw();
     };
 
-    /* ---------- Router ---------- */
+    /* =========================================================================
+       MODULE: router
+       Controls which view is active. Views do not navigate directly.
+       ======================================================================= */
 
     const router = (() => {
-      let current = null;
+      let _current = null;
+      let _freePadNode = null; // mounted FreePad DOM node
 
-      function render() {
-        dom.homeButton.hidden = !current;
-        dom.titleInput.hidden = !current;
-        touchLock.apply();
-        if (!current) {
-          views.start();
-          return;
+      function _renderApp() {
+        const isFreepad = _current && _current.type === 'freepad';
+
+        // Hide/show the shell topbar (FreePad has its own)
+        dom.topbar.hidden      = isFreepad;
+        dom.homeButton.hidden  = !_current || isFreepad;
+        dom.titleInput.hidden  = !_current || isFreepad;
+
+        // Remove any previous FreePad node
+        if (_freePadNode && _freePadNode.parentNode) {
+          _freePadNode.parentNode.removeChild(_freePadNode);
+          _freePadNode = null;
         }
-        dom.titleInput.value = current.title;
-        views[current.type](current);
+
+        if (!_current) { views.start(); return; }
+
+        dom.titleInput.value = _current.title;
+
+        if (isFreepad) {
+          _freePadNode = freePadView.render(_current, () => closeDocument());
+          document.getElementById('app').appendChild(_freePadNode);
+        } else {
+          views[_current.type](_current);
+        }
       }
 
       function touch() {
-        if (!current) return;
-        current.updated = Date.now();
+        if (!_current) return;
+        _current.updated = Date.now();
         store.schedule();
       }
 
-      function open(doc) {
-        if (current) store.flush();
-        current = doc;
-        render();
+      function _open(doc) {
+        if (_current) store.flush();
+        _current = doc;
+        _renderApp();
       }
 
       function createDocument(type) {
         const doc = {
-          id: Date.now().toString(36),
+          id:      Date.now().toString(36),
           type,
-          title: `Untitled ${TEMPLATES[type].label}`,
+          title:   `Untitled ${TEMPLATES[type].label}`,
           updated: Date.now(),
-          data: TEMPLATES[type].create(),
+          data:    TEMPLATES[type].create(),
         };
         store.data.docs.unshift(doc);
         store.flush();
-        open(doc);
+        _open(doc);
       }
 
       function openDocument(id) {
-        open(store.data.docs.find((d) => d.id === id) || null);
+        _open(store.data.docs.find(d => d.id === id) || null);
       }
 
       function closeDocument() {
-        if (current) store.flush();
-        current = null;
-        render();
+        if (_current) store.flush();
+        _current = null;
+        _renderApp();
       }
 
       function deleteDocument(id) {
-        const doc = store.data.docs.find((d) => d.id === id);
+        const doc = store.data.docs.find(d => d.id === id);
         if (!doc || !confirm(`Delete "${doc.title}"?`)) return;
-        store.data.docs = store.data.docs.filter((d) => d !== doc);
-        if (current === doc) current = null;
+        store.data.docs = store.data.docs.filter(d => d !== doc);
+        if (_current === doc) _current = null;
         store.flush();
-        render();
+        _renderApp();
       }
 
       dom.homeButton.addEventListener('click', closeDocument);
-      dom.titleInput.addEventListener('input', (e) => {
-        if (!current) return;
-        current.title = e.target.value;
+      dom.titleInput.addEventListener('input', e => {
+        if (!_current) return;
+        _current.title = e.target.value;
         touch();
       });
 
-      return { render, touch, createDocument, openDocument, deleteDocument, current: () => current };
+      return { render: _renderApp, touch, createDocument, openDocument, deleteDocument, current: () => _current };
     })();
 
-    /* ---------- Player (full-screen slideshow) ---------- */
+    /* =========================================================================
+       MODULE: player (full-screen slideshow)
+       ======================================================================= */
 
     const player = (() => {
-      let slides = [];
-      let index = 0;
-      let active = false;
+      let _slides = [];
+      let _index  = 0;
+      let _active = false;
 
       function draw() {
-        const slide = slides[index];
-        $('player-title').textContent = slide.title;
-        $('player-body').textContent = slide.body;
-        $('player-count').textContent = `${index + 1} / ${slides.length}`;
+        document.getElementById('player-title').textContent = _slides[_index].title;
+        document.getElementById('player-body').textContent  = _slides[_index].body;
+        document.getElementById('player-count').textContent = `${_index + 1} / ${_slides.length}`;
       }
-
-      function step(delta) {
-        index = Math.min(slides.length - 1, Math.max(0, index + delta));
-        draw();
-      }
-
+      function step(delta) { _index = Math.min(_slides.length - 1, Math.max(0, _index + delta)); draw(); }
       function open(start) {
-        slides = router.current().data.slides;
-        index = start;
-        active = true;
-        dom.player.hidden = false;
-        draw();
+        _slides = router.current().data.slides;
+        _index  = start; _active = true;
+        dom.player.hidden = false; draw();
         if (dom.player.requestFullscreen) dom.player.requestFullscreen().catch(() => {});
       }
-
       function close() {
-        active = false;
-        dom.player.hidden = true;
+        _active = false; dom.player.hidden = true;
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       }
 
-      dom.player.addEventListener('click', (e) => {
-        if (e.target.id === 'player-exit') return;
-        step(1);
-      });
-      $('player-exit').addEventListener('click', (e) => { e.stopPropagation(); close(); });
-      document.addEventListener('keydown', (e) => {
-        if (!active) return;
-        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
-        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+      dom.player.addEventListener('click', e => { if (e.target.id === 'player-exit') return; step(1); });
+      document.getElementById('player-exit').addEventListener('click', e => { e.stopPropagation(); close(); });
+      document.addEventListener('keydown', e => {
+        if (!_active) return;
+        if      (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
+        else if (e.key === 'ArrowLeft'  || e.key === 'PageUp')                    { e.preventDefault(); step(-1); }
         else if (e.key === 'Escape') close();
       });
 
       return { open };
     })();
 
-    /* ---------- Boot ---------- */
+    /* =========================================================================
+       Boot
+       ======================================================================= */
 
     touchLock.install();
     router.render();
+
   })();
   </script>
 </body>
