@@ -1544,7 +1544,7 @@
   }
   .notes__toolbar::-webkit-scrollbar { display: none; }
   .notes__tag-select, .notes__paper-select { height: 32px; flex-shrink: 0; }
-  .notes__scroller { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-3) var(--space-6); -webkit-touch-callout: none; }
+  .notes__scroller { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-3) var(--space-6); }
   .note-page-sizer { position: relative; margin: 0 auto; }
   .note-page {
     --note-scale: 1;
@@ -1560,6 +1560,14 @@
     box-shadow: var(--glass-shadow), var(--glass-highlight);
     transition: box-shadow var(--transition-fast);
   }
+  .note-page-edges { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .note-page-edges__grip { position: absolute; pointer-events: auto; touch-action: pan-x pan-y; -webkit-touch-callout: none; user-select: none; }
+  .note-page-edges__grip[data-side="top"], .note-page-edges__grip[data-side="bottom"] { left: 0; right: 0; height: var(--note-edge-grab); cursor: copy; }
+  .note-page-edges__grip[data-side="left"], .note-page-edges__grip[data-side="right"] { top: 0; bottom: 0; width: var(--note-edge-grab); cursor: copy; }
+  .note-page-edges__grip[data-side="top"]    { top: calc(var(--note-edge-grab) / -2); }
+  .note-page-edges__grip[data-side="bottom"] { bottom: calc(var(--note-edge-grab) / -2); }
+  .note-page-edges__grip[data-side="left"]   { left: calc(var(--note-edge-grab) / -2); }
+  .note-page-edges__grip[data-side="right"]  { right: calc(var(--note-edge-grab) / -2); }
   .note-page.is-edge-held { box-shadow: 0 0 0 4px var(--color-accent-glow), var(--glass-shadow); }
   /* Paper pattern starts below the page header. */
   .note-page::before { content: ""; position: absolute; inset: var(--note-header-height) 0 0; border-radius: 0 0 var(--radius-md) var(--radius-md); pointer-events: none; }
@@ -1775,7 +1783,7 @@
     const NOTES_PAPER_TONES = Object.freeze([['theme', 'Glass paper'], ['white', 'White paper'], ['cream', 'Cream paper'], ['dark', 'Dark paper']]);
     const NOTES_GRID_SIZE = 24;         // grid and dot spacing, page units
     const NOTES_CORNELL_MARGIN = 240;   // Cornell cue-column width, page units
-    const NOTES_EDGE_GRAB_PX = 28;      // how close to the page edge a hold counts as grabbing the border (screen px)
+    const NOTES_EDGE_GRAB_PX = 16;      // width of the grip laid over the page border (screen px)
     const NOTES_EDGE_HOLD_MS = 600;     // hold this long on the border to save the page as an image
     const NOTES_IMAGE_PIXEL_RATIO = 2;  // saved page image resolution per page unit
     const NOTES_IMAGE_BORDER_WIDTH = 6; // border thickness in the saved image, page units
@@ -7607,7 +7615,7 @@
       function createSession(doc) {
         const notebook = doc.data;
         const saved = notebook.ui || {};
-        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.zoomVersion === NOTES_ZOOM_VERSION ? saved.scale || null : null, edgeHold: null, didEdgeHold: false };
+        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.zoomVersion === NOTES_ZOOM_VERSION ? saved.scale || null : null, edgeHold: null };
         const ink = {
           tool: saved.tool || 'pen', shapeKind: saved.shapeKind || 'line', size: saved.size || 2,
           color: saved.color || getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
@@ -7652,7 +7660,9 @@
           const sidebar = el('aside', { class: 'notes__sidebar' });
           const toolbar = el('div', { class: 'notes__toolbar' });
           const page = el('div', { class: 'note-page' });
-          const sizer = el('div', { class: 'note-page-sizer' }, page);
+          const edges = el('div', { class: 'note-page-edges', 'aria-hidden': 'true' },
+            ['top', 'right', 'bottom', 'left'].map(side => el('div', { class: 'note-page-edges__grip', dataset: { side } })));
+          const sizer = el('div', { class: 'note-page-sizer' }, page, edges);
           const scroller = el('div', { class: 'notes__scroller' }, sizer);
           const scrim = el('div', { class: 'notes__scrim', 'aria-hidden': 'true' });
           scrim.addEventListener('pointerdown', () => setSidebarOpen(false));
@@ -7663,11 +7673,10 @@
           root.style.setProperty('--note-header-height', `${NOTES_HEADER_HEIGHT}px`);
           root.style.setProperty('--note-grid', `${NOTES_GRID_SIZE}px`);
           root.style.setProperty('--note-cornell-margin', `${NOTES_CORNELL_MARGIN}px`);
-          scroller.addEventListener('pointerdown', onEdgePointerDown, true);
-          scroller.addEventListener('pointermove', onEdgePointerMove, true);
-          scroller.addEventListener('pointerup', cancelEdgeHold, true);
-          scroller.addEventListener('pointercancel', cancelEdgeHold, true);
-          scroller.addEventListener('click', swallowClickAfterEdgeHold, true);
+          root.style.setProperty('--note-edge-grab', `${NOTES_EDGE_GRAB_PX}px`);
+          edges.addEventListener('pointerdown', onEdgePointerDown);
+          edges.addEventListener('pointermove', onEdgePointerMove);
+          ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => edges.addEventListener(type, cancelEdgeHold));
           root.addEventListener('pointerover', onPenPresence);
           root.addEventListener('pointermove', onPenPresence);
           root.addEventListener('pointerleave', (event) => { if (penInput.kindOf(event) === 'pen') setPenNear(false); });
@@ -7677,20 +7686,12 @@
           return { root, sidebar, toolbar, scroller, sizer, page };
         }
 
-        /* ---- hold the page border to save the page as an image ---- */
+        /* ---- hold the page border to save the page as an image ----
+           Only the thin grips laid over the border listen, so nothing else on the screen is affected. */
 
-        const isNearPageEdge = (event) => {
-          const rect = ui.page.getBoundingClientRect();
-          const isInside = (pad) => event.clientX >= rect.left - pad && event.clientX <= rect.right + pad &&
-            event.clientY >= rect.top - pad && event.clientY <= rect.bottom + pad;
-          return isInside(NOTES_EDGE_GRAB_PX) && !isInside(-NOTES_EDGE_GRAB_PX);
-        };
-
-        /** Finger or mouse only: a pen on the edge keeps drawing. */
         function onEdgePointerDown(event) {
           cancelEdgeHold();
-          const kind = penInput.kindOf(event);
-          if (kind === 'pen' || (kind === 'touch' && touchLock.isLocked()) || !isNearPageEdge(event)) return;
+          if (penInput.kindOf(event) === 'touch' && touchLock.isLocked()) return;
           state.edgeHold = { x: event.clientX, y: event.clientY, timer: setTimeout(onEdgeHeld, NOTES_EDGE_HOLD_MS) };
         }
 
@@ -7704,17 +7705,9 @@
           state.edgeHold = null;
         }
 
-        function swallowClickAfterEdgeHold(event) {
-          if (!state.didEdgeHold) return;
-          state.didEdgeHold = false;
-          event.stopPropagation();
-          event.preventDefault();
-        }
-
         /** Saves the page with its border in the color it shows right now (the accent keeps cycling). */
         async function onEdgeHeld() {
           state.edgeHold = null;
-          state.didEdgeHold = true;
           const borderColor = getComputedStyle(ui.page).borderTopColor;
           ui.page.classList.add('is-edge-held');
           try {
