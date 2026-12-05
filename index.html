@@ -111,6 +111,50 @@
     --z-cursor: 1000;
   }
 
+  /* 1b. Light theme: same tokens, light values. Set by MODULE: appearance. */
+  :root[data-theme="light"] {
+    --ui-lightness: 0.55;
+    --ui-chroma:    0.17;
+    --color-bg:              #eef0f5;
+    --color-bg-hover:        rgba(0, 0, 0, 0.06);
+    --color-border-subtle:   rgba(0, 0, 0, 0.08);
+    --color-text-primary:    #15151c;
+    --color-text-secondary:  #4f5163;
+    --color-text-disabled:   #9597a8;
+    --color-text-inverse:    #ffffff;
+    --color-danger:          #c4283a;
+    --glass-bg:              rgba(255, 255, 255, 0.62);
+    --glass-bg-strong:       rgba(255, 255, 255, 0.80);
+    --glass-bg-solid:        rgba(250, 250, 253, 0.97);
+    --glass-bg-control:      rgba(0, 0, 0, 0.04);
+    --glass-tint-canvas:     rgba(255, 255, 255, 0.55);
+    --glass-border:          rgba(0, 0, 0, 0.12);
+    --glass-highlight:       inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --glass-shadow:          0 8px 28px rgba(20, 22, 40, 0.12);
+  }
+
+  /* 1c. E-ink mode: black on white, opaque, no blur, shadows or motion. */
+  :root.is-eink {
+    --ui-lightness: 0.12;
+    --ui-chroma:    0;
+    --color-bg:              #ffffff;
+    --color-text-primary:    #000000;
+    --color-text-secondary:  #222222;
+    --color-text-disabled:   #666666;
+    --glass-bg:              #ffffff;
+    --glass-bg-strong:       #ffffff;
+    --glass-bg-solid:        #ffffff;
+    --glass-bg-control:      #ffffff;
+    --glass-tint-canvas:     #ffffff;
+    --glass-border:          #000000;
+    --glass-highlight:       none;
+    --glass-shadow:          none;
+    --glass-blur:            none;
+    --color-accent-subtle:   #e6e6e6;
+    --color-accent-glow:     transparent;
+  }
+  :root.is-eink *, :root.is-eink *::before, :root.is-eink *::after { animation: none !important; transition: none !important; }
+
   /* 2. Base */
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -1005,6 +1049,95 @@
     background: transparent;
   }
 
+  /* 14. Ink tools (shared by FreePad and Notes) */
+  .ink-size {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+  }
+  .ink-size__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-secondary); flex-shrink: 0; }
+  .ink-size input { width: 80px; }
+  .ink-overlay { pointer-events: none; }
+  .ink-lasso { fill: var(--color-accent-subtle); stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .ink-selection-box { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ink-selection-handle { fill: var(--color-accent); stroke: var(--color-text-inverse); stroke-width: 2; }
+  .ink-selection-bar {
+    position: absolute;
+    z-index: var(--z-toolbar);
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: var(--glass-bg-strong);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--color-accent-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--glass-shadow);
+    pointer-events: auto;
+  }
+  .ink-selection-bar button { height: 30px; width: 30px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .ink-selection-bar .icon { font-size: 16px; }
+  .ink-selection-bar__color { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); background: transparent; }
+
+  /* 15. Settings dialog */
+  .settings-dialog {
+    width: min(560px, calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
+    padding: 0;
+    border: 1px solid var(--color-accent-border);
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg-solid);
+    color: var(--color-text-primary);
+    box-shadow: var(--glass-shadow);
+  }
+  .settings-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+  :root.is-eink .settings-dialog::backdrop { background: transparent; }
+  .settings-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .settings-dialog__header h2 { margin: 0; font-family: var(--font-display); font-size: 14px; letter-spacing: 0.14em; color: var(--color-accent); }
+  .settings-dialog__header button { width: var(--control-height); padding: 0; display: flex; align-items: center; justify-content: center; }
+  .settings-dialog__header .icon { font-size: var(--icon-size-md); }
+  .settings-dialog__body { padding: var(--space-2) var(--space-4) var(--space-4); overflow: auto; }
+  .settings-section {
+    margin: var(--space-4) 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--color-accent);
+  }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+  .settings-row__text { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-sm); }
+  .settings-row__text small { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .settings-row input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; }
+  .pen-test {
+    position: relative;
+    height: 140px;
+    margin: var(--space-3) 0 var(--space-1);
+    overflow: hidden;
+    border: 1px dashed var(--color-accent-border);
+    border-radius: var(--radius-md);
+    background: var(--glass-bg-control);
+    touch-action: none;
+  }
+  .pen-test__readout { position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-2); font-family: var(--font-mono); font-size: var(--font-size-xs); color: var(--color-text-secondary); pointer-events: none; }
+  .pen-test__dot { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); pointer-events: none; }
+  .pen-test__dot[data-action="erase"] { background: var(--color-danger); }
+  .pen-test__dot[data-action="lasso"] { background: transparent; border: 2px dashed var(--color-accent); }
+  #settings-button { width: var(--control-height); padding: 0; justify-content: center; }
+
   /* 12. Motion */
   @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
   @media (prefers-reduced-motion: reduce) {
@@ -1037,6 +1170,7 @@
       <button id="save-button" class="topbar-btn" type="button" title="Save as .fpad" hidden></button>
       <span class="saved-label" id="saved-label" hidden>Saved <span class="saved-time" id="saved-time"></span></span>
       <button id="lock-button" class="topbar-btn" type="button" title="Touch lock"></button>
+      <button id="settings-button" class="topbar-btn is-ghost" type="button" title="Settings"></button>
     </header>
 
     <main id="view"></main>
@@ -1075,8 +1209,6 @@
     // FreePad constants
     const FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX = 8;
     const FREEPAD_DEFAULT_STROKE_WIDTH         = 2;
-    const FREEPAD_MAX_STROKE_WIDTH             = 20;
-    const FREEPAD_MIN_STROKE_WIDTH             = 0.5;
 
     const APP_NAME = 'ProtoPad';
 
@@ -1205,6 +1337,14 @@
       import:   ['M12 15V3', 'M7 8l5-5 5 5', 'M4 15v5h16v-5'],
       open:     ['M3 19V5h6l2 2h10v4', 'M3 19l3-8h17l-3 8z'],
       check:    ['M5 12.5l4.5 4.5L19 7'],
+      highlighter: ['M15 4l5 5-8.5 8.5H7v-4.5z', 'M7 13l4 4', 'M4 21h9'],
+      lasso:    ['M5 9c0-3 3.1-5 7-5s7 2 7 5-3.1 5-7 5c-1.4 0-2.7-.3-3.8-.7', 'M6.5 12.5c-1 1-1.5 2.2-1 3.5.6 1.6 2.6 1.7 3 3.5'],
+      line:     ['M5 19L19 5'],
+      arrow:    ['M5 19L19 5', 'M11 5h8v8'],
+      rect:     ['M4 6h16v12H4z'],
+      ellipse:  ['M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z'],
+      gear:     ['M12 9a3 3 0 110 6 3 3 0 010-6z', 'M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3', 'M4.9 4.9L7 7', 'M17 17l2.1 2.1', 'M4.9 19.1L7 17', 'M17 7l2.1-2.1'],
+      close:    ['M6 6l12 12', 'M18 6L6 18'],
       'chevron-up':   ['M6 15l6-6 6 6'],
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
@@ -1418,6 +1558,50 @@
       }
 
       return { colName, refOf, display };
+    })();
+
+    /* =========================================================================
+       MODULE: settings
+       User preferences, persisted in store. Pen button mapping, touch-as-pen
+       for browsers that report pens as touch, theme and e-ink mode.
+       ======================================================================= */
+
+    const settings = (() => {
+      const PEN_ACTIONS = ['lasso', 'erase', 'draw'];
+      const SCHEMA = Object.freeze({
+        barrelButton:       { fallback: 'lasso', choices: PEN_ACTIONS },
+        secondBarrelButton: { fallback: 'erase', choices: PEN_ACTIONS },
+        eraserEnd:          { fallback: 'erase', choices: PEN_ACTIONS },
+        treatTouchAsPen:    { fallback: false,   choices: [true, false] },
+        theme:              { fallback: 'dark',  choices: ['dark', 'light', 'system'] },
+        isEinkMode:         { fallback: false,   choices: [true, false] },
+      });
+      const _listeners = new Set();
+
+      function get(key) {
+        const saved = store.data.settings || {};
+        return SCHEMA[key].choices.includes(saved[key]) ? saved[key] : SCHEMA[key].fallback;
+      }
+
+      /** Validates, saves and notifies listeners. */
+      function set(key, value) {
+        if (!SCHEMA[key] || !SCHEMA[key].choices.includes(value)) {
+          console.warn(`[settings] Rejected ${key} = ${value}`);
+          return;
+        }
+        store.data.settings = Object.assign({}, store.data.settings, { [key]: value });
+        store.flush();
+        _listeners.forEach(listener => listener(key, value));
+      }
+
+      function onChange(listener) { _listeners.add(listener); }
+
+      /** True when animation should stop: OS reduced-motion setting or e-ink mode. */
+      function isMotionReduced() {
+        return get('isEinkMode') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      return { get, set, onChange, isMotionReduced, PEN_ACTIONS };
     })();
 
     /* =========================================================================
@@ -1877,39 +2061,54 @@
 
     /* =========================================================================
        MODULE: penInput
-       Pointer event handler for the draw canvas.
-       pen, mouse, touch paths are explicit and separate. A pen's eraser end
-       (or barrel eraser button) is reported as isEraser on every point.
+       Pointer event handler for ink surfaces. pen, mouse and touch paths are
+       explicit and separate. Every point carries the action the pen asked for:
+         eraser end touching (buttons 32 / button 5)   → settings.eraserEnd
+         barrel button held at contact (buttons 2)     → settings.barrelButton
+         second barrel button held (buttons 4)          → settings.secondBarrelButton
+         otherwise                                      → draw
+       Works for Surface Pen, S Pen, Wacom/EMR and e-ink pens: they all report
+       through these Pointer Events button bits. Mouse right-drag is lasso.
        ======================================================================= */
 
     const penInput = (() => {
-      const PEN_ERASER_BUTTONS = 32;   // PointerEvent.buttons bit for the pen eraser
-      const PEN_ERASER_BUTTON  = 5;    // PointerEvent.button value for the pen eraser
+      const BUTTONS = { eraser: 32, barrel: 2, secondBarrel: 4, primary: 1 };
+      const ERASER_BUTTON = 5;
+
+      /** 'pen' | 'mouse' | 'touch'; touch counts as pen when the user turned that on. */
+      function kindOf(event) {
+        if (event.pointerType === 'touch' && settings.get('treatTouchAsPen')) return 'pen';
+        return event.pointerType === 'pen' || event.pointerType === 'mouse' ? event.pointerType : 'touch';
+      }
+
+      /** The action a pen or mouse press asks for: 'draw' | 'erase' | 'lasso'. */
+      function actionFor(event) {
+        if (kindOf(event) === 'mouse') return (event.buttons & BUTTONS.barrel) ? 'lasso' : 'draw';
+        if ((event.buttons & BUTTONS.eraser) || event.button === ERASER_BUTTON) return settings.get('eraserEnd');
+        if (event.buttons & BUTTONS.barrel) return settings.get('barrelButton');
+        if (event.buttons & BUTTONS.secondBarrel) return settings.get('secondBarrelButton');
+        return 'draw';
+      }
 
       function mount(canvas, callbacks) {
         const { onStrokeStart, onStrokePoint, onStrokeEnd } = callbacks;
         let _isDrawing = false;
         let _drawingPointerId = null;
 
-        function _pressureToWidth(pressure) {
-          if (!pressure) return FREEPAD_DEFAULT_STROKE_WIDTH;
-          return FREEPAD_MIN_STROKE_WIDTH + (FREEPAD_MAX_STROKE_WIDTH - FREEPAD_MIN_STROKE_WIDTH) * Math.max(0, Math.min(1, pressure));
-        }
-        function _isPenEraser(event) {
-          return event.pointerType === 'pen' && ((event.buttons & PEN_ERASER_BUTTONS) !== 0 || event.button === PEN_ERASER_BUTTON);
-        }
+        /** Canvas-local coordinates; divides out any zoom applied to the surface. */
         function _makePoint(event) {
           const rect = canvas.getBoundingClientRect();
+          const scale = (canvas.clientWidth || rect.width) / (rect.width || 1);
           return {
-            x: event.clientX - rect.left, y: event.clientY - rect.top,
-            pressure: event.pressure || 0, strokeWidth: _pressureToWidth(event.pressure),
-            pointerType: event.pointerType, isEraser: _isPenEraser(event),
+            x: (event.clientX - rect.left) * scale, y: (event.clientY - rect.top) * scale,
+            pressure: event.pressure || 0,
+            pointerType: kindOf(event), action: actionFor(event),
           };
         }
         function _shouldDraw(event) {
-          if (event.pointerType === 'pen') return true;
-          if (event.pointerType === 'mouse' && event.buttons === 1) return true;
-          return false;
+          const kind = kindOf(event);
+          if (kind === 'pen') return true;
+          return kind === 'mouse' && (event.buttons & (BUTTONS.primary | BUTTONS.barrel)) !== 0;
         }
         function _endStroke(event) {
           if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
@@ -1918,23 +2117,23 @@
         }
 
         function _onPointerDown(event) {
-          if (event.pointerType === 'touch') { touchLock.handlePointerDown(event); return; }
+          if (kindOf(event) === 'touch') { touchLock.handlePointerDown(event); return; }
           if (!_shouldDraw(event)) return;
-          canvas.setPointerCapture(event.pointerId);
+          try { canvas.setPointerCapture(event.pointerId); } catch (err) { console.warn('[penInput] Pointer capture unavailable:', err.message); }
           _isDrawing = true; _drawingPointerId = event.pointerId;
           if (onStrokeStart) onStrokeStart(_makePoint(event));
         }
         function _onPointerMove(event) {
-          if (event.pointerType === 'touch') { if (touchLock.isTouchBlocked(event)) event.preventDefault(); return; }
+          if (kindOf(event) === 'touch') { if (touchLock.isTouchBlocked(event)) event.preventDefault(); return; }
           if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
           if (onStrokePoint) onStrokePoint(_makePoint(event));
         }
         function _onPointerUp(event) {
-          if (event.pointerType === 'touch') { touchLock.handlePointerUp(event); return; }
+          if (kindOf(event) === 'touch') { touchLock.handlePointerUp(event); return; }
           _endStroke(event);
         }
         function _onPointerCancel(event) {
-          if (event.pointerType === 'touch') { touchLock.handlePointerCancel(event); return; }
+          if (kindOf(event) === 'touch') { touchLock.handlePointerCancel(event); return; }
           _endStroke(event);
         }
         function _onContextMenu(event) { event.preventDefault(); }
@@ -1953,158 +2152,365 @@
           canvas.removeEventListener('contextmenu',   _onContextMenu);
         }};
       }
-      return { mount };
+      return { mount, kindOf, actionFor };
+    })();
+
+    /* =========================================================================
+       MODULE: inkGeometry
+       Pure geometry for ink: stroke paths, widths, shapes, hit tests, lasso
+       containment and transforms. No DOM, no state.
+       ======================================================================= */
+
+    const inkGeometry = (() => {
+      const HIGHLIGHTER_SCALE = 4;
+      const LINE_SNAP_DEGREES = 15;
+      const LINE_SNAP_TOLERANCE = 5;
+      const LASSO_INSIDE_SHARE = 0.6;   // share of a stroke's points that must be inside the lasso
+
+      /** Width at one point: pressure scales the stroke's size; old strokes keep their saved width. */
+      function pointWidth(stroke, point) {
+        if (!stroke.size) return point.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH;
+        const base = stroke.tool === 'highlighter' ? stroke.size * HIGHLIGHTER_SCALE : stroke.size;
+        return point.pressure ? base * (0.4 + 1.2 * point.pressure) : base;
+      }
+
+      const meanWidth = (stroke) => stroke.points.reduce((sum, point) => sum + pointWidth(stroke, point), 0) / Math.max(1, stroke.points.length);
+
+      function smoothPath(points) {
+        if (!points.length) return '';
+        if (points.length === 1) return `M ${points[0].x} ${points[0].y} L ${points[0].x} ${points[0].y}`;
+        let d = `M ${points[0].x} ${points[0].y}`;
+        for (let i = 1; i < points.length - 1; i++) {
+          d += ` Q ${points[i].x} ${points[i].y} ${(points[i].x + points[i + 1].x) / 2} ${(points[i].y + points[i + 1].y) / 2}`;
+        }
+        const last = points[points.length - 1];
+        return d + ` L ${last.x} ${last.y}`;
+      }
+
+      /** Snaps a line's end to the nearest 15° when it is within a few degrees. */
+      function snapLineEnd(from, to) {
+        const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+        const snapped = Math.round(angle / LINE_SNAP_DEGREES) * LINE_SNAP_DEGREES;
+        if (Math.abs(angle - snapped) > LINE_SNAP_TOLERANCE) return to;
+        const length = Math.hypot(to.x - from.x, to.y - from.y);
+        return { x: from.x + length * Math.cos(snapped * Math.PI / 180), y: from.y + length * Math.sin(snapped * Math.PI / 180) };
+      }
+
+      /** Points that outline a shape; shapes are stored as point lists so every tool treats them alike. */
+      function shapePoints(kind, from, to) {
+        if (kind === 'line') return [from, to];
+        if (kind === 'arrow') {
+          const angle = Math.atan2(to.y - from.y, to.x - from.x);
+          const head = Math.min(18, Math.hypot(to.x - from.x, to.y - from.y) * 0.35);
+          const wing = (offset) => ({ x: to.x - head * Math.cos(angle + offset), y: to.y - head * Math.sin(angle + offset) });
+          return [from, to, wing(0.45), to, wing(-0.45)];
+        }
+        if (kind === 'rect') return [from, { x: to.x, y: from.y }, to, { x: from.x, y: to.y }, from];
+        const center = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        const radius = { x: Math.abs(to.x - from.x) / 2, y: Math.abs(to.y - from.y) / 2 };
+        return Array.from({ length: 49 }, (_, i) => ({
+          x: center.x + radius.x * Math.cos(i / 48 * Math.PI * 2),
+          y: center.y + radius.y * Math.sin(i / 48 * Math.PI * 2),
+        }));
+      }
+
+      /** Straight segments for shapes, smoothed curves for handwriting. */
+      function strokePath(stroke) {
+        if (stroke.tool === 'shape') return 'M' + stroke.points.map(point => `${point.x} ${point.y}`).join('L');
+        return smoothPath(stroke.points);
+      }
+
+      function isPointNearStroke(stroke, x, y, radius) {
+        const reach = radius + meanWidth(stroke) / 2;
+        const points = stroke.points;
+        for (let i = 0; i < points.length; i++) {
+          const a = points[i];
+          const b = points[Math.min(i + 1, points.length - 1)];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+          if (Math.hypot(a.x + dx * t - x, a.y + dy * t - y) <= reach) return true;
+        }
+        return false;
+      }
+
+      function isPointInPolygon(point, polygon) {
+        let isInside = false;
+        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+          const a = polygon[i];
+          const b = polygon[j];
+          if ((a.y > point.y) !== (b.y > point.y) && point.x < a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y)) isInside = !isInside;
+        }
+        return isInside;
+      }
+
+      function isStrokeInLasso(stroke, lasso) {
+        const inside = stroke.points.filter(point => isPointInPolygon(point, lasso)).length;
+        return inside >= Math.max(1, stroke.points.length * LASSO_INSIDE_SHARE);
+      }
+
+      function boundsOf(strokes) {
+        const points = strokes.flatMap(stroke => stroke.points);
+        if (!points.length) return null;
+        const pad = Math.max(...strokes.map(meanWidth)) / 2;
+        const xs = points.map(point => point.x);
+        const ys = points.map(point => point.y);
+        return { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, width: Math.max(...xs) - Math.min(...xs) + pad * 2, height: Math.max(...ys) - Math.min(...ys) + pad * 2 };
+      }
+
+      /** New stroke with every point mapped; the original stroke is never mutated. */
+      function mapStroke(stroke, mapPoint, fields = {}) {
+        return Object.assign({}, stroke, fields, { points: stroke.points.map(point => Object.assign({}, point, mapPoint(point))) });
+      }
+
+      const translate = (stroke, dx, dy) => mapStroke(stroke, point => ({ x: point.x + dx, y: point.y + dy }));
+      const scaleAbout = (stroke, origin, factor) => mapStroke(stroke, point => ({
+        x: origin.x + (point.x - origin.x) * factor, y: origin.y + (point.y - origin.y) * factor,
+      }), stroke.size ? { size: stroke.size * factor } : {});
+
+      return { pointWidth, meanWidth, strokePath, smoothPath, snapLineEnd, shapePoints, isPointNearStroke, isPointInPolygon, isStrokeInLasso, boundsOf, translate, scaleAbout };
     })();
 
     /* =========================================================================
        MODULE: drawCanvas
-       SVG-based stroke renderer. Smooth Bézier curves. Pen and eraser tools;
-       undo reverts the last action (a stroke added or strokes erased).
+       SVG ink surface shared by FreePad and Notes. Tools: pen, highlighter,
+       eraser, shape (line, arrow, rect, ellipse) and lasso. The pen's own
+       buttons override the tool (penInput: eraser end, barrel button).
+       Lasso selection can be moved, resized, recolored, duplicated and
+       deleted. Undo reverts the last action of any kind.
        ======================================================================= */
 
     const drawCanvas = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const ERASER_RADIUS_PX = 10;
+      const HIGHLIGHTER_OPACITY = 0.35;
+      const MIN_SELECTION_SCALE = 0.1;
 
       function _svgEl(tag, attrs) {
         const node = document.createElementNS(SVG_NS, tag);
         for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
         return node;
       }
-      function _makeStrokeId() { return 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
-      const _meanWidth = (points) => points.reduce((sum, p) => sum + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / points.length;
-
-      function _pointsToPath(points) {
-        if (!points.length) return '';
-        if (points.length === 1) return `M ${points[0].x} ${points[0].y} L ${points[0].x} ${points[0].y}`;
-        let d = `M ${points[0].x} ${points[0].y}`;
-        for (let i = 1; i < points.length - 1; i++) {
-          const mx = (points[i].x + points[i + 1].x) / 2;
-          const my = (points[i].y + points[i + 1].y) / 2;
-          d += ` Q ${points[i].x} ${points[i].y} ${mx} ${my}`;
-        }
-        const last = points[points.length - 1];
-        d += ` L ${last.x} ${last.y}`;
-        return d;
-      }
+      const _makeStrokeId = () => 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
 
       function _strokePath(stroke) {
         return _svgEl('path', {
-          d: _pointsToPath(stroke.points), fill: 'none',
-          stroke: stroke.color || '#ffffff', 'stroke-width': _meanWidth(stroke.points),
+          d: inkGeometry.strokePath(stroke), fill: 'none',
+          stroke: stroke.color || '#ffffff', 'stroke-width': inkGeometry.meanWidth(stroke),
           'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+          'stroke-opacity': stroke.tool === 'highlighter' ? HIGHLIGHTER_OPACITY : 1,
           'data-stroke-id': stroke.id,
         });
       }
 
-      /** Pure: true if the eraser at (x, y) touches the stroke. */
-      function isStrokeHit(stroke, x, y) {
-        const reach = ERASER_RADIUS_PX + _meanWidth(stroke.points) / 2;
-        return stroke.points.some(point => Math.hypot(point.x - x, point.y - y) <= reach);
-      }
+      const _drawable = (strokes) => (strokes || []).filter(stroke => stroke.points && stroke.points.length);
 
-      /** Read-only rendering for layers that are not being edited. */
+      /** Read-only rendering for layers and pages that are not being edited. */
       function renderStatic(container, strokes) {
         const svg = _svgEl('svg', { class: 'freepad-draw-canvas freepad-draw-canvas--static' });
-        (strokes || []).filter(stroke => stroke.points && stroke.points.length).forEach(stroke => svg.appendChild(_strokePath(stroke)));
+        _drawable(strokes).forEach(stroke => svg.appendChild(_strokePath(stroke)));
         container.appendChild(svg);
         return { dispose() { svg.remove(); } };
       }
 
-      function mount(container, { strokes: initialStrokes, color, tool, onStrokesChange }) {
-        let _strokes = (initialStrokes || []).slice();
-        const _history = [];
-        let _current = null;          // stroke being drawn
-        let _currentPathEl = null;
-        let _erasing = null;          // { before: strokes snapshot, count } while erasing
-        let _color = color || '#ffffff';
-        let _tool = tool || 'pen';
-
+      function mount(container, options) {
+        const state = {
+          strokes: (options.strokes || []).slice(),
+          history: [],
+          tool: options.tool || 'pen',
+          color: options.color || '#ffffff',
+          size: options.size || FREEPAD_DEFAULT_STROKE_WIDTH,
+          shapeKind: options.shapeKind || 'line',
+          gesture: null,      // { type: 'pen'|'erase'|'shape'|'lasso'|'move'|'scale', ... }
+          selection: [],      // ids of lasso-selected strokes
+        };
         const svg = _svgEl('svg', { class: 'freepad-draw-canvas', 'touch-action': 'none' });
-        container.appendChild(svg);
+        const inkGroup = _svgEl('g');
+        const overlayGroup = _svgEl('g', { class: 'ink-overlay' });
+        svg.append(inkGroup, overlayGroup);
+        const selectionBar = _buildSelectionBar();
+        container.append(svg, selectionBar);
         _redraw();
 
-        function _redraw() {
-          while (svg.firstChild) svg.removeChild(svg.firstChild);
-          _strokes.filter(stroke => stroke.points && stroke.points.length).forEach(stroke => svg.appendChild(_strokePath(stroke)));
+        /* ---- state changes ---- */
+
+        function _commit() { if (options.onStrokesChange) options.onStrokesChange(state.strokes); }
+        function _remember() { state.history.push(state.strokes); }
+        function _selected() { return state.strokes.filter(stroke => state.selection.includes(stroke.id)); }
+
+        function _replaceSelected(transform) {
+          _remember();
+          state.strokes = state.strokes.map(stroke => (state.selection.includes(stroke.id) ? transform(stroke) : stroke));
+          _commit();
+          _redraw();
         }
 
-        function _commit() { if (onStrokesChange) onStrokesChange(_strokes); }
+        /* ---- rendering ---- */
+
+        function _redraw() {
+          inkGroup.replaceChildren(..._drawable(state.strokes).map(_strokePath));
+          _renderSelection();
+        }
+
+        function _renderSelection() {
+          overlayGroup.replaceChildren();
+          const bounds = inkGeometry.boundsOf(_selected());
+          selectionBar.hidden = !bounds;
+          if (!bounds) return;
+          overlayGroup.append(
+            _svgEl('rect', { class: 'ink-selection-box', x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }),
+            _svgEl('circle', { class: 'ink-selection-handle', cx: bounds.x + bounds.width, cy: bounds.y + bounds.height, r: 7 }),
+          );
+          selectionBar.style.left = `${bounds.x}px`;
+          selectionBar.style.top = `${Math.max(0, bounds.y - 44)}px`;
+        }
+
+        function _buildSelectionBar() {
+          const recolor = el('input', { type: 'color', class: 'ink-selection-bar__color', title: 'Recolor selection',
+            oninput: (event) => _replaceSelected(stroke => Object.assign({}, stroke, { color: event.target.value })) });
+          return el('div', { class: 'ink-selection-bar', hidden: true },
+            recolor,
+            el('button', { type: 'button', title: 'Duplicate selection', onclick: _duplicateSelection }, svgIcon('copy')),
+            el('button', { type: 'button', class: 'is-danger', title: 'Delete selection', onclick: _deleteSelection }, svgIcon('trash')));
+        }
+
+        function _duplicateSelection() {
+          _remember();
+          const copies = _selected().map(stroke => Object.assign(inkGeometry.translate(stroke, 16, 16), { id: _makeStrokeId() }));
+          state.strokes = state.strokes.concat(copies);
+          state.selection = copies.map(stroke => stroke.id);
+          _commit();
+          _redraw();
+        }
+
+        function _deleteSelection() {
+          _remember();
+          state.strokes = state.strokes.filter(stroke => !state.selection.includes(stroke.id));
+          state.selection = [];
+          _commit();
+          _redraw();
+        }
+
+        /* ---- gestures ---- */
+
+        function _previewPath(points, className) {
+          overlayGroup.querySelectorAll('.' + className).forEach(node => node.remove());
+          overlayGroup.appendChild(_svgEl('path', { class: className, d: inkGeometry.smoothPath(points) }));
+        }
 
         function _eraseAt(point) {
-          _strokes = _strokes.filter(stroke => {
-            if (!isStrokeHit(stroke, point.x, point.y)) return true;
-            _erasing.count++;
-            const pathEl = svg.querySelector(`[data-stroke-id="${stroke.id}"]`);
-            if (pathEl) pathEl.remove();
-            return false;
-          });
+          const before = state.strokes.length;
+          state.strokes = state.strokes.filter(stroke => !inkGeometry.isPointNearStroke(stroke, point.x, point.y, ERASER_RADIUS_PX));
+          if (state.strokes.length !== before) { state.gesture.didErase = true; _redraw(); }
         }
 
-        function _startPen(point) {
-          _current = { id: _makeStrokeId(), color: _color, points: [point] };
-          _currentPathEl = _svgEl('path', { fill: 'none', stroke: _color, 'stroke-width': point.strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-          svg.appendChild(_currentPathEl);
+        function _selectionHit(point) {
+          const bounds = inkGeometry.boundsOf(_selected());
+          if (!bounds) return null;
+          const corner = { x: bounds.x + bounds.width, y: bounds.y + bounds.height };
+          if (Math.hypot(point.x - corner.x, point.y - corner.y) <= 14) return { type: 'scale', origin: { x: bounds.x, y: bounds.y }, startSpan: Math.hypot(bounds.width, bounds.height) };
+          const isInside = point.x >= bounds.x && point.x <= corner.x && point.y >= bounds.y && point.y <= corner.y;
+          return isInside ? { type: 'move' } : null;
         }
 
-        function _finishPen() {
-          if (_current.points.length > 1) {
-            _currentPathEl.setAttribute('data-stroke-id', _current.id);
-            _strokes = _strokes.concat([_current]);
-            _history.push({ type: 'add', stroke: _current });
-            _commit();
-          } else {
-            _currentPathEl.remove();
+        function _startGesture(point) {
+          const selectionGesture = _selectionHit(point);
+          if (selectionGesture) {
+            _remember();
+            return Object.assign(selectionGesture, { start: point, base: _selected() });
           }
-          _current = null; _currentPathEl = null;
+          state.selection = [];
+          _renderSelection();
+          const action = point.action === 'draw' ? state.tool : point.action;
+          if (action === 'erase' || action === 'eraser') { _remember(); return { type: 'erase', didErase: false }; }
+          if (action === 'lasso') return { type: 'lasso', points: [point] };
+          if (action === 'shape') return { type: 'shape', from: point, to: point };
+          return { type: 'pen', stroke: { id: _makeStrokeId(), tool: action === 'highlighter' ? 'highlighter' : 'pen', color: state.color, size: state.size, points: [point] } };
+        }
+
+        function _transformedBase(gesture, point) {
+          if (gesture.type === 'move') return gesture.base.map(stroke => inkGeometry.translate(stroke, point.x - gesture.start.x, point.y - gesture.start.y));
+          const span = Math.hypot(point.x - gesture.origin.x, point.y - gesture.origin.y);
+          const factor = Math.max(MIN_SELECTION_SCALE, span / (gesture.startSpan || 1));
+          return gesture.base.map(stroke => inkGeometry.scaleAbout(stroke, gesture.origin, factor));
+        }
+
+        function _continueGesture(gesture, point) {
+          if (gesture.type === 'erase') { _eraseAt(point); return; }
+          if (gesture.type === 'lasso') { gesture.points.push(point); _previewPath(gesture.points.concat([gesture.points[0]]), 'ink-lasso'); return; }
+          if (gesture.type === 'shape') {
+            gesture.to = state.shapeKind === 'line' || state.shapeKind === 'arrow' ? inkGeometry.snapLineEnd(gesture.from, point) : point;
+            overlayGroup.querySelectorAll('.ink-shape-preview').forEach(node => node.remove());
+            overlayGroup.appendChild(_strokePath({ tool: 'shape', color: state.color, size: state.size, points: inkGeometry.shapePoints(state.shapeKind, gesture.from, gesture.to) })).classList.add('ink-shape-preview');
+            return;
+          }
+          if (gesture.type === 'pen') {
+            gesture.stroke.points.push(point);
+            if (!gesture.pathEl) { gesture.pathEl = _strokePath(gesture.stroke); inkGroup.appendChild(gesture.pathEl); }
+            gesture.pathEl.setAttribute('d', inkGeometry.strokePath(gesture.stroke));
+            gesture.pathEl.setAttribute('stroke-width', inkGeometry.meanWidth(gesture.stroke));
+            return;
+          }
+          const moved = _transformedBase(gesture, point);
+          state.strokes = state.strokes.map(stroke => moved.find(item => item.id === stroke.id) || stroke);
+          _redraw();
+        }
+
+        function _finishGesture(gesture) {
+          if (gesture.type === 'erase') { if (gesture.didErase) _commit(); else state.history.pop(); return; }
+          if (gesture.type === 'lasso') {
+            const lasso = gesture.points;
+            state.selection = lasso.length > 2 ? state.strokes.filter(stroke => inkGeometry.isStrokeInLasso(stroke, lasso)).map(stroke => stroke.id) : [];
+            _redraw();
+            return;
+          }
+          if (gesture.type === 'shape') {
+            const isTooSmall = Math.hypot(gesture.to.x - gesture.from.x, gesture.to.y - gesture.from.y) < 4;
+            if (!isTooSmall) _addStroke({ id: _makeStrokeId(), tool: 'shape', color: state.color, size: state.size, points: inkGeometry.shapePoints(state.shapeKind, gesture.from, gesture.to) });
+            _redraw();
+            return;
+          }
+          if (gesture.type === 'pen') { if (gesture.stroke.points.length > 1) _addStroke(gesture.stroke); else _redraw(); return; }
+          _commit();
+        }
+
+        function _addStroke(stroke) {
+          _remember();
+          state.strokes = state.strokes.concat([stroke]);
+          _commit();
+          _redraw();
         }
 
         const input = penInput.mount(svg, {
-          onStrokeStart(point) {
-            if (_tool === 'eraser' || point.isEraser) { _erasing = { before: _strokes.slice(), count: 0 }; _eraseAt(point); return; }
-            _startPen(point);
-          },
-          onStrokePoint(point) {
-            if (_erasing) { _eraseAt(point); return; }
-            if (!_current) return;
-            _current.points.push(point);
-            _currentPathEl.setAttribute('d', _pointsToPath(_current.points));
-            _currentPathEl.setAttribute('stroke-width', _meanWidth(_current.points));
-          },
-          onStrokeEnd() {
-            if (_erasing) {
-              if (_erasing.count) { _history.push({ type: 'erase', before: _erasing.before }); _commit(); }
-              _erasing = null;
-              return;
-            }
-            if (_current) _finishPen();
-          },
+          onStrokeStart(point) { state.gesture = _startGesture(point); },
+          onStrokePoint(point) { if (state.gesture) _continueGesture(state.gesture, point); },
+          onStrokeEnd() { if (state.gesture) { const gesture = state.gesture; state.gesture = null; _finishGesture(gesture); } },
         });
 
         /** Reverts the last action; with no history (fresh mount) removes the newest stroke. */
         function undo() {
-          const action = _history.pop();
-          if (!action) {
-            if (!_strokes.length) return;
-            _strokes = _strokes.slice(0, -1);
-          } else if (action.type === 'add') {
-            _strokes = _strokes.filter(stroke => stroke !== action.stroke);
-          } else {
-            _strokes = action.before;
-          }
-          _redraw();
+          const previous = state.history.pop();
+          state.strokes = previous || state.strokes.slice(0, -1);
+          state.selection = [];
           _commit();
+          _redraw();
         }
 
         return {
           undo,
-          setColor(next) { _color = next; },
-          setTool(next) { _tool = next; svg.classList.toggle('is-erasing', next === 'eraser'); },
-          unmount() { input.unmount(); svg.remove(); },
+          setColor(next) { state.color = next; },
+          setSize(next) { state.size = next; },
+          setShapeKind(next) { state.shapeKind = next; },
+          setTool(next) {
+            state.tool = next;
+            if (next !== 'lasso') { state.selection = []; _renderSelection(); }
+            svg.dataset.tool = next;
+          },
+          unmount() { input.unmount(); svg.remove(); selectionBar.remove(); },
         };
       }
 
-      return { mount, renderStatic, isStrokeHit };
+      return { mount, renderStatic };
     })();
 
     /* =========================================================================
@@ -2358,21 +2764,11 @@
        ======================================================================= */
 
     const freePadView = (() => {
-      function _getTools(layerType) {
-        const common = [
-          { id: 'import', icon: 'import', label: 'Import a file as a layer', action: 'importFile' },
-          { id: 'lock',   icon: 'lock',   label: 'Touch Lock',               action: 'toggleLock' },
-          { id: 'undo',   icon: 'undo',   label: 'Undo',                     action: 'undo'       },
-        ];
-        const specific = {
-          draw: [
-            { id: 'pen',    icon: 'pen',    label: 'Pen',    action: 'toolPen' },
-            { id: 'eraser', icon: 'eraser', label: 'Eraser (the pen eraser end also works)', action: 'toolEraser' },
-            { id: 'color',  icon: null,     label: 'Color',  action: 'pickColor', isColorSwatch: true },
-          ],
-        };
-        return (specific[layerType] || []).concat(common);
-      }
+      const COMMON_TOOLS = [
+        { id: 'import', icon: 'import', label: 'Import a file as a layer', action: 'importFile' },
+        { id: 'lock',   icon: 'lock',   label: 'Touch Lock',               action: 'toggleLock' },
+        { id: 'undo',   icon: 'undo',   label: 'Undo',                     action: 'undo'       },
+      ];
 
       const importExtensions = () => FREEPAD_LAYER_TYPES.flatMap(type => type.extensions || []);
 
@@ -2380,8 +2776,10 @@
         let _layers     = (doc.data.layers || []).slice();
         let _activeId   = _layers.length ? _layers[_layers.length - 1].id : null;
         let _isPanelOpen = true;
-        let _activeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim();
-        let _activeTool  = 'pen';
+        const _ink = {
+          tool: 'pen', shapeKind: 'line', size: FREEPAD_DEFAULT_STROKE_WIDTH,
+          color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
+        };
         let _activeDrawCanvas = null;
         let _renderToken = 0;
         let _disposers = [];
@@ -2460,34 +2858,34 @@
         }
 
         function _toolButtonClass(tool) {
-          const isOn = (tool.id === 'lock' && touchLock.isLocked()) || tool.id === _activeTool;
+          const isOn = tool.id === 'lock' && touchLock.isLocked();
           return 'freepad__tool-btn' + (isOn ? ' freepad__tool-btn--active' : '');
+        }
+
+        /** Applies ink changes to the live canvas; tool changes also redraw the toolbar. */
+        function _onInkChange(change) {
+          Object.assign(_ink, change);
+          if (_activeDrawCanvas) {
+            _activeDrawCanvas.setColor(_ink.color);
+            _activeDrawCanvas.setSize(_ink.size);
+            _activeDrawCanvas.setShapeKind(_ink.shapeKind);
+            _activeDrawCanvas.setTool(_ink.tool);
+          }
+          if ('tool' in change) _rerenderToolbar();
         }
 
         function _rerenderToolbar() {
           const toolsEl = root.querySelector('.freepad__toolbar-tools');
           if (!toolsEl) return;
           const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
-          const tools = _getTools(activeLayer ? activeLayer.type : null);
-          toolsEl.replaceChildren(...tools.map(tool => (tool.isColorSwatch
-            ? el('input', {
-              type: 'color', class: 'freepad__tool-color', value: _activeColor, title: 'Pen color',
-              oninput: (e) => { _activeColor = e.target.value; if (_activeDrawCanvas) _activeDrawCanvas.setColor(_activeColor); },
-            })
-            : el('button', { type: 'button', class: _toolButtonClass(tool), title: tool.label, onclick: () => _handleToolAction(tool.action) }, svgIcon(tool.icon)))));
-        }
-
-        function _setTool(tool) {
-          _activeTool = tool;
-          if (_activeDrawCanvas) _activeDrawCanvas.setTool(tool);
-          _rerenderToolbar();
+          const inkTools = activeLayer && activeLayer.type === 'draw' ? [...inkToolbar.render(_ink, _onInkChange), el('span', { class: 'sep' })] : [];
+          toolsEl.replaceChildren(...inkTools, ...COMMON_TOOLS.map(tool =>
+            el('button', { type: 'button', class: _toolButtonClass(tool), title: tool.label, onclick: () => _handleToolAction(tool.action) }, svgIcon(tool.icon))));
         }
 
         function _handleToolAction(action) {
           if (action === 'toggleLock')      { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
           else if (action === 'undo')       { _undo(); }
-          else if (action === 'toolPen')    { _setTool('pen'); }
-          else if (action === 'toolEraser') { _setTool('eraser'); }
           else if (action === 'importFile') { _importFile(); }
         }
 
@@ -2508,13 +2906,11 @@
         }
 
         function _mountActiveDraw(layer, host) {
-          _activeDrawCanvas = drawCanvas.mount(host, {
+          _activeDrawCanvas = drawCanvas.mount(host, Object.assign({}, _ink, {
             strokes: layer.content.strokes || [],
-            color: _activeColor,
-            tool: _activeTool,
             onStrokesChange: (newStrokes) => _persistLayers(freePadLayers.updateLayerContent(_layers, layer.id, { strokes: newStrokes })),
-          });
-          _activeDrawCanvas.setTool(_activeTool);
+          }));
+          _activeDrawCanvas.setTool(_ink.tool);
         }
 
         /** Draws every visible layer bottom to top; the active unlocked layer is interactive. */
@@ -2576,6 +2972,7 @@
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Back', onclick: () => { _disposeLayers(); onBack(); } }, svgIcon('back')),
           el('span',   { class: 'freepad__topbar-title', text: doc.title }),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Save as .fpad', onclick: _saveFpad }, svgIcon('download')),
+          el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Settings', onclick: settingsDialog.open }, svgIcon('gear')),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
         );
 
@@ -4564,6 +4961,154 @@
     })();
 
     /* =========================================================================
+       MODULE: inkToolbar
+       The ink tool row shared by FreePad and Notes: pen, highlighter, eraser,
+       lasso, four shapes, size and color. Pure render from `ink` state;
+       changes go through onChange(partialState).
+       ======================================================================= */
+
+    const inkToolbar = (() => {
+      const TOOLS = [
+        { tool: 'pen',         icon: 'pen',         label: 'Pen' },
+        { tool: 'highlighter', icon: 'highlighter', label: 'Highlighter' },
+        { tool: 'eraser',      icon: 'eraser',      label: 'Eraser (the pen eraser end also works)' },
+        { tool: 'lasso',       icon: 'lasso',       label: 'Lasso select (or hold the pen button while you draw)' },
+        { tool: 'shape', shapeKind: 'line',    icon: 'line',    label: 'Line (snaps to 15°)' },
+        { tool: 'shape', shapeKind: 'arrow',   icon: 'arrow',   label: 'Arrow' },
+        { tool: 'shape', shapeKind: 'rect',    icon: 'rect',    label: 'Rectangle' },
+        { tool: 'shape', shapeKind: 'ellipse', icon: 'ellipse', label: 'Ellipse' },
+      ];
+      const SIZE_RANGE = { min: 1, max: 16, step: 0.5 };
+
+      const isActive = (entry, ink) => entry.tool === ink.tool && (!entry.shapeKind || entry.shapeKind === ink.shapeKind);
+
+      /** Returns DOM nodes for the tool row. */
+      function render(ink, onChange) {
+        const toolButtons = TOOLS.map(entry => el('button', {
+          type: 'button',
+          class: 'freepad__tool-btn' + (isActive(entry, ink) ? ' freepad__tool-btn--active' : ''),
+          title: entry.label,
+          'aria-pressed': String(isActive(entry, ink)),
+          onclick: () => onChange(entry.shapeKind ? { tool: entry.tool, shapeKind: entry.shapeKind } : { tool: entry.tool }),
+        }, svgIcon(entry.icon)));
+        const size = el('label', { class: 'ink-size', title: 'Stroke size' },
+          el('span', { class: 'ink-size__dot' }),
+          el('input', { type: 'range', min: SIZE_RANGE.min, max: SIZE_RANGE.max, step: SIZE_RANGE.step, value: ink.size,
+            oninput: (event) => onChange({ size: Number(event.target.value) }) }));
+        const color = el('input', { type: 'color', class: 'freepad__tool-color', value: ink.color, title: 'Ink color',
+          oninput: (event) => onChange({ color: event.target.value }) });
+        return [...toolButtons, size, color];
+      }
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODULE: appearance
+       Applies theme and e-ink mode: sets data attributes on <html> and starts
+       or stops the moving parts (color clock, starfield). E-ink mode is light,
+       high contrast, opaque and still, so e-paper screens don't ghost.
+       ======================================================================= */
+
+    const appearance = (() => {
+      const systemPrefersLight = () => window.matchMedia('(prefers-color-scheme: light)').matches;
+
+      function resolvedTheme() {
+        if (settings.get('isEinkMode')) return 'light';
+        const theme = settings.get('theme');
+        return theme === 'system' ? (systemPrefersLight() ? 'light' : 'dark') : theme;
+      }
+
+      function apply() {
+        const root = document.documentElement;
+        const theme = resolvedTheme();
+        root.dataset.theme = theme;
+        root.classList.toggle('is-eink', settings.get('isEinkMode'));
+        if (settings.isMotionReduced()) colorClock.stop(); else colorClock.start();
+        starfield.setVisible(theme === 'dark' && !settings.get('isEinkMode'));
+      }
+
+      settings.onChange(apply);
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', apply);
+      return { apply };
+    })();
+
+    /* =========================================================================
+       MODULE: settingsDialog
+       Settings: pen button mapping with a live test pad, touch-as-pen,
+       theme, e-ink mode, offline readers.
+       ======================================================================= */
+
+    const settingsDialog = (() => {
+      const ACTION_LABELS = { lasso: 'Lasso select', erase: 'Erase', draw: 'Draw (no special action)' };
+
+      function _select(key, choices, labels) {
+        return el('select', { onchange: (event) => settings.set(key, event.target.value) },
+          choices.map(choice => el('option', { value: choice, text: labels[choice], selected: settings.get(key) === choice })));
+      }
+
+      function _toggle(key) {
+        return el('input', { type: 'checkbox', checked: settings.get(key), onchange: (event) => settings.set(key, event.target.checked) });
+      }
+
+      function _row(label, control, hint) {
+        return el('label', { class: 'settings-row' },
+          el('span', { class: 'settings-row__text' }, el('span', { text: label }), hint ? el('small', { text: hint }) : null),
+          control);
+      }
+
+      /** Live readout of what the pen reports, so button mapping can be verified on real hardware. */
+      function _penTestPad() {
+        const readout = el('div', { class: 'pen-test__readout', text: 'Touch here with your pen. Try the barrel button and the eraser end.' });
+        const dot = el('span', { class: 'pen-test__dot', hidden: true });
+        const pad = el('div', { class: 'pen-test' }, dot, readout);
+        const show = (event) => {
+          const rect = pad.getBoundingClientRect();
+          const action = penInput.kindOf(event) === 'touch' ? 'touch (scroll)' : penInput.actionFor(event);
+          readout.textContent = `type: ${event.pointerType}${penInput.kindOf(event) !== event.pointerType ? ` → treated as ${penInput.kindOf(event)}` : ''} · buttons: ${event.buttons} · button: ${event.button} · pressure: ${event.pressure.toFixed(2)} · tilt: ${event.tiltX}°/${event.tiltY}° → ${action}`;
+          dot.hidden = false;
+          dot.dataset.action = action;
+          dot.style.transform = `translate(${event.clientX - rect.left}px, ${event.clientY - rect.top}px)`;
+        };
+        pad.addEventListener('pointerdown', show);
+        pad.addEventListener('pointermove', (event) => { if (event.buttons) show(event); });
+        pad.addEventListener('contextmenu', (event) => event.preventDefault());
+        return pad;
+      }
+
+      function _content() {
+        const penChoices = settings.PEN_ACTIONS;
+        return [
+          el('h3', { class: 'settings-section', text: 'Pen' }),
+          _row('Barrel button', _select('barrelButton', penChoices, ACTION_LABELS), 'Surface Pen side button, S Pen button, EMR pen lower button. Hold it as the pen touches down.'),
+          _row('Second barrel button', _select('secondBarrelButton', penChoices, ACTION_LABELS), 'Upper side button on pens that have two.'),
+          _row('Eraser end', _select('eraserEnd', penChoices, ACTION_LABELS), 'Back of the Surface Pen and other pens with a tail eraser.'),
+          _row('Treat touch as pen', _toggle('treatTouchAsPen'), 'For browsers that report a pen as touch (some e-ink tablets in Firefox). Fingers will draw too.'),
+          _penTestPad(),
+          el('h3', { class: 'settings-section', text: 'Display' }),
+          _row('Theme', _select('theme', ['dark', 'light', 'system'], { dark: 'Dark', light: 'Light', system: 'Match system' })),
+          _row('E-ink mode', _toggle('isEinkMode'), 'High contrast, no animation or transparency. For e-paper screens.'),
+          el('h3', { class: 'settings-section', text: 'Offline' }),
+          _row('PDF, Excel and 3D readers', offlineReadersButton()),
+        ];
+      }
+
+      function open() {
+        const dialog = el('dialog', { class: 'settings-dialog', 'aria-label': 'Settings' },
+          el('header', { class: 'settings-dialog__header' },
+            el('h2', { text: 'Settings' }),
+            el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+          el('div', { class: 'settings-dialog__body' }, _content()));
+        dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        cursor.refreshHost();
+      }
+
+      return { open };
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -4959,6 +5504,8 @@
       }
 
       dom.homeButton.replaceChildren(...iconLabel('back', 'Start'));
+      document.getElementById('settings-button').replaceChildren(svgIcon('gear'));
+      document.getElementById('settings-button').addEventListener('click', settingsDialog.open);
       dom.saveButton.replaceChildren(...iconLabel('download', 'Save .fpad'));
       dom.saveButton.addEventListener('click', () => {
         if (!_current) return;
@@ -5076,7 +5623,6 @@ Font Name "Marcellus"
       let _isMorphing = false;
       const _pairCache = {};    // "from-to" -> [letterIndex] -> contour pairs
 
-      const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const easeInOutCubic  = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
       /* ---- geometry helpers (pure) ---- */
@@ -5294,7 +5840,7 @@ Font Name "Marcellus"
 
       function _scheduleNext() {
         clearTimeout(_timer);
-        if (isReducedMotion()) return;
+        if (settings.isMotionReduced()) return;
         setTimeout(_warmNextPairs, 0);
         _timer = setTimeout(_step, HOLD_MS);
       }
@@ -5410,14 +5956,15 @@ Font Name "Marcellus"
         _raf = requestAnimationFrame(_draw);
       }
 
-      function show() {
-        _resize(); _seed();
-        canvas.classList.add('is-visible');
-        if (!_raf) _raf = requestAnimationFrame(_draw);
+      /** Animates on dark themes; stops entirely (no frames) when hidden. */
+      function setVisible(isVisible) {
+        canvas.classList.toggle('is-visible', isVisible);
+        if (isVisible && !_raf) { _resize(); _seed(); _raf = requestAnimationFrame(_draw); }
+        if (!isVisible && _raf) { cancelAnimationFrame(_raf); _raf = null; }
       }
 
       window.addEventListener('resize', () => { if (_raf) _resize(); });
-      return { show };
+      return { setVisible };
     })();
 
     /* =========================================================================
@@ -5439,12 +5986,17 @@ Font Name "Marcellus"
       }
 
       function start() {
-        if (_timer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (_timer) return;
         _tick();
         _timer = setInterval(_tick, TICK_MS);
       }
 
-      return { start };
+      function stop() {
+        clearInterval(_timer);
+        _timer = null;
+      }
+
+      return { start, stop };
     })();
 
     /* =========================================================================
@@ -5526,9 +6078,14 @@ Font Name "Marcellus"
         if (!event.relatedTarget) _el.classList.remove('is-visible');
       }
 
-      /** Fullscreen shows only the fullscreen element's subtree, so the cursor moves with it. */
-      function _onFullscreenChange() {
-        (document.fullscreenElement || document.body).appendChild(_el);
+      /** Fullscreen shows only its own subtree, so the cursor moves into it. Modal dialogs use the system cursor. */
+      function refreshHost() {
+        if (!_el) return;
+        const isDialogOpen = Boolean(document.querySelector('dialog[open]'));
+        document.documentElement.classList.toggle('has-custom-cursor', !isDialogOpen);
+        _el.hidden = isDialogOpen;
+        const host = document.fullscreenElement || document.body;
+        if (_el.parentNode !== host) host.appendChild(_el);
       }
 
       function install() {
@@ -5540,11 +6097,11 @@ Font Name "Marcellus"
         document.addEventListener('pointerdown', _onPointerDown, { capture: true, passive: true });
         document.addEventListener('pointerup',   _onPointerUp,   { capture: true, passive: true });
         document.addEventListener('mouseout',    _onLeaveWindow, { passive: true });
-        document.addEventListener('fullscreenchange', _onFullscreenChange);
+        document.addEventListener('fullscreenchange', refreshHost);
         document.documentElement.classList.add('has-custom-cursor');
       }
 
-      return { install };
+      return { install, refreshHost };
     })();
 
     /* =========================================================================
@@ -5552,8 +6109,7 @@ Font Name "Marcellus"
        ======================================================================= */
 
     touchLock.install();
-    colorClock.start();
-    starfield.show();
+    appearance.apply();
     cursor.install();
     router.render();
 
