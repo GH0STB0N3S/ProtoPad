@@ -2063,7 +2063,9 @@
 
       /** The lock guards the page you write on; buttons, menus and dialogs keep working under a finger. */
       const TOUCH_LOCK_EXEMPT = 'button, select, input:not([type="range"]), a, label, summary, dialog, [role="menu"], [role="tab"]';
-      const _isOnControl = (event) => event.target instanceof Element && Boolean(event.target.closest(TOUCH_LOCK_EXEMPT));
+      /** Safari can report a touch on a button's label text as the text node itself, so climb to its element. */
+      const _elementOf = (event) => (event.target instanceof Element ? event.target : event.target && event.target.parentElement) || null;
+      const _isOnControl = (event) => Boolean(_elementOf(event) && _elementOf(event).closest(TOUCH_LOCK_EXEMPT));
       const _isBlockedTouch = (event) => isLocked() && event.pointerType === 'touch' && !_isOnControl(event);
 
       /** Locked touches never reach a view: no taps, no drawing, no drags. */

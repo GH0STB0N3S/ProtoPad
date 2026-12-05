@@ -1,8 +1,10 @@
 /* ProtoPad service worker: keeps the app shell available offline.
-   Same-origin GET requests are served from the cache and refreshed in the
-   background (stale-while-revalidate). Heavy libraries are cached by the
+   The page itself is fetched from the network first so an update shows on
+   the next open; the cache is only its offline fallback. Other same-origin
+   GET requests are served from the cache and refreshed in the background
+   (stale-while-revalidate). Heavy libraries are cached by the
    app itself in IndexedDB, so CDN requests pass straight through. */
-const CACHE_NAME = 'protopad-shell-v1';
+const CACHE_NAME = 'protopad-shell-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,6 +20,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.mode === 'navigate') { event.respondWith(networkFirst(request)); return; }
   event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
     const cached = await cache.match(request, { ignoreSearch: true });
     const refresh = fetch(request).then((response) => {
@@ -30,3 +33,15 @@ self.addEventListener('fetch', (event) => {
     return cached || refresh;
   }));
 });
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request);
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  } catch (err) {
+    console.warn('[sw] Offline, using the saved page:', err.message);
+    return (await cache.match(request, { ignoreSearch: true })) || cache.match('./index.html');
+  }
+}
