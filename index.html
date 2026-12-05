@@ -542,7 +542,66 @@
   .page h1 { margin: 0 0 0.4em; font-family: var(--font-display); font-size: 30px; letter-spacing: 0.04em; }
   .page h2 { margin: 0.6em 0 0.3em; font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; }
   .page p  { margin: 0 0 0.6em; }
-  @media (max-width: 700px) { .page { padding: 28px 22px; } }
+  .page h3 { margin: 0.6em 0 0.3em; font-size: 18px; color: var(--color-accent); }
+  .page blockquote { margin: 0 0 0.6em; padding-left: var(--space-3); border-left: 3px solid var(--color-accent-border); color: var(--color-text-secondary); }
+  .page img { display: block; max-width: 100%; height: auto; margin: var(--space-2) 0; border-radius: var(--radius-sm); }
+  .page table { width: 100%; margin: 0 0 0.8em; border-collapse: collapse; }
+  .page th, .page td { padding: var(--space-1) var(--space-2); border: 1px solid var(--glass-border); vertical-align: top; text-align: left; }
+  .page th { background: var(--color-accent-subtle); }
+  .page hr { border: 0; border-top: 1px solid var(--glass-border); margin: 1em 0; }
+  .page a { color: var(--color-accent); }
+  .page ul[data-checklist="true"] { list-style: none; padding-left: 0; }
+  .page li[data-checked] { position: relative; padding-left: 28px; }
+  .page li[data-checked]::before {
+    content: ""; position: absolute; left: 2px; top: 0.35em;
+    width: 16px; height: 16px; box-sizing: border-box;
+    border: 1.5px solid var(--color-accent); border-radius: 4px; cursor: pointer;
+  }
+  .page li[data-checked="true"] { color: var(--color-text-secondary); text-decoration: line-through; }
+  .page li[data-checked="true"]::before { background: var(--color-accent); box-shadow: inset 0 0 0 3px var(--glass-bg-strong); }
+  .page [data-field] {
+    padding: 0 4px; border-radius: 4px; cursor: text;
+    background: var(--color-accent-subtle); outline: 1px dashed var(--color-accent-border);
+    color: var(--color-accent);
+  }
+  ::highlight(doc-find)         { background-color: var(--color-accent-subtle); }
+  ::highlight(doc-find-current) { background-color: var(--color-accent); color: var(--color-text-inverse); }
+  .doc-view .toolbar button .icon { font-size: 16px; }
+  .doc-body { display: grid; grid-template-columns: 0 1fr; gap: 0; transition: grid-template-columns var(--transition-normal); }
+  .doc-view.is-outline-open .doc-body { grid-template-columns: 200px 1fr; gap: var(--space-4); }
+  .doc-outline { overflow: hidden; align-self: start; position: sticky; top: var(--space-3); max-height: 80vh; overflow-y: auto; }
+  .doc-view:not(.is-outline-open) .doc-outline { visibility: hidden; }
+  .doc-outline__title { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--color-accent); }
+  .doc-outline__item {
+    display: block; width: 100%; height: auto; padding: var(--space-1) var(--space-2);
+    border-color: transparent; background: transparent; box-shadow: none;
+    text-align: left; font-family: var(--font-ui); font-size: var(--font-size-sm); letter-spacing: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc-outline__item--h2 { padding-left: var(--space-4); }
+  .doc-outline__item--h3 { padding-left: var(--space-6); color: var(--color-text-secondary); }
+  .doc-outline__empty { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .doc-find {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+    margin: 0 0 var(--space-3); padding: var(--space-2);
+    background: var(--glass-bg-strong); border: 1px solid var(--color-accent-border); border-radius: var(--radius-md);
+  }
+  .doc-find[hidden] { display: none; }
+  .doc-find__input { width: 180px; height: 32px; }
+  .doc-find__case { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-size-sm); }
+  .doc-find__count { min-width: 56px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .doc-stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
+  .doc-stats__bar { width: 120px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--color-border-subtle); }
+  .doc-stats__fill { display: block; height: 100%; background: var(--color-accent); }
+  .doc-stats__goal { height: 26px; font-size: var(--font-size-xs); }
+  .fields-dialog { width: min(480px, calc(100vw - 2 * var(--space-4))); }
+  .fields-dialog__form { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+  .fields-dialog__row { display: grid; grid-template-columns: 40% 1fr; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); }
+  @media (max-width: 700px) {
+    .page { padding: 28px 22px; }
+    .doc-view.is-outline-open .doc-body { grid-template-columns: 1fr; }
+    .doc-view.is-outline-open .doc-outline { position: static; max-height: none; }
+  }
 
   /* 6. Spreadsheet */
   .formula-ref   { min-width: 56px; font-family: var(--font-display); font-size: 11px; color: var(--color-accent); }
@@ -1459,6 +1518,8 @@
     const FREEPAD_GRID_UNITS         = 24;      // grid square, canvas units
     const FREEPAD_RULER_MAJOR_UNITS  = 100;     // labelled ruler tick spacing, canvas units
     const FREEPAD_EXPORT_JPEG_QUALITY = 0.92;
+    const DOC_READING_WPM   = 238;     // average adult silent reading speed
+    const DOC_MAX_WORD_GOAL = 1000000;
 
     const APP_NAME = 'ProtoPad';
     const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
@@ -1501,7 +1562,8 @@
         label:       'Document',
         icon:        'doc',
         formats:     ['html', 'txt', 'md', 'docx', 'pdf', 'fpad'],
-        create:      () => ({ html: '<p><br></p>' }),
+        exports:     ['docx', 'pdf', 'md', 'html', 'txt'],
+        create:      () => ({ html: '<p><br></p>', images: [], wordGoal: 0 }),
       },
       sheet: {
         label:       'Spreadsheet',
@@ -1617,6 +1679,7 @@
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
       plus:    ['M12 5v14', 'M5 12h14'],
+      search:   ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20'],
       'zoom-in':  ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M10.5 7.5v6', 'M7.5 10.5h6'],
       'zoom-out': ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M7.5 10.5h6'],
       grid:     ['M4 4h16v16H4z', 'M4 9.3h16', 'M4 14.7h16', 'M9.3 4v16', 'M14.7 4v16'],
@@ -4910,7 +4973,9 @@
       const ALLOWED_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 's',
         'ul', 'ol', 'li', 'br', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'a', 'hr']);
       const DROPPED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
-        'noscript', 'form', 'input', 'button', 'select', 'textarea', 'link', 'meta', 'head', 'title', 'canvas', 'video', 'audio', 'img']);
+        'noscript', 'form', 'input', 'button', 'select', 'textarea', 'link', 'meta', 'head', 'title', 'canvas', 'video', 'audio']);
+      const SAFE_ID = /^[\w-]{1,64}$/;
+      const FIELD_NAME = /^[\w ,.'()\/-]{1,40}$/;
       const isSafeUrl = (url) => /^(https?:|mailto:)/i.test(url.trim()) || /^#page:[\w-]+$/.test(url.trim());
       const NOTE_TAGS = new Set(['todo', 'important', 'question', 'idea', 'followup']);
 
@@ -4922,7 +4987,13 @@
         if (tag === 'span' && NOTE_TAGS.has(node.getAttribute('data-tag'))) {
           return el('span', { dataset: { tag: node.getAttribute('data-tag'), done: node.getAttribute('data-done') === 'true' ? 'true' : 'false' } });
         }
+        if (tag === 'img') {
+          const imageId = node.getAttribute('data-image-id') || '';
+          return SAFE_ID.test(imageId) ? el('img', { dataset: { imageId }, alt: node.getAttribute('alt') || '' }) : null;
+        }
         const children = [...node.childNodes].map(_cleanNode).filter(Boolean);
+        const special = _cleanMarkedElement(node, tag, children);
+        if (special) return special;
         if (!ALLOWED_TAGS.has(tag)) return children;
         const href = tag === 'a' ? node.getAttribute('href') : null;
         const isInternal = href && href.startsWith('#page:');
@@ -4930,7 +5001,16 @@
         return el(tag, props, children);
       }
 
-      /** Rebuilds HTML from an allow-list of tags; drops all attributes except safe link targets. */
+      /** Fill-in fields, checklists and checklist items keep their one data attribute. */
+      function _cleanMarkedElement(node, tag, children) {
+        const fieldName = node.getAttribute('data-field');
+        if (tag === 'span' && fieldName && FIELD_NAME.test(fieldName)) return el('span', { dataset: { field: fieldName } }, children);
+        if (tag === 'ul' && node.getAttribute('data-checklist') === 'true') return el('ul', { dataset: { checklist: 'true' } }, children);
+        if (tag === 'li' && node.hasAttribute('data-checked')) return el('li', { dataset: { checked: node.getAttribute('data-checked') === 'true' ? 'true' : 'false' } }, children);
+        return null;
+      }
+
+      /** Rebuilds HTML from an allow-list of tags; drops all attributes except safe link targets and marked data attributes. */
       function sanitizeHtml(html) {
         const parsed = new DOMParser().parseFromString(html, 'text/html');
         const fragment = document.createDocumentFragment();
@@ -5534,7 +5614,12 @@
       }
 
       const NORMALIZERS = {
-        doc:     (raw) => ({ html: sanitizedHtml(raw.html) }),
+        doc:     (raw) => ({
+          html: sanitizedHtml(raw.html),
+          images: asArray(raw.images).filter(isPlainObject).filter(image => asString(image.id) && asString(image.assetId))
+            .map(image => ({ id: asString(image.id), assetId: asString(image.assetId), mime: asString(image.mime) || 'image/png' })),
+          wordGoal: Math.max(0, Math.min(DOC_MAX_WORD_GOAL, Math.round(asNumber(raw.wordGoal, 0)))),
+        }),
         sheet:   _sheet,
         slides:  (raw) => {
           const slides = asArray(raw.slides).filter(isPlainObject).map(slide => ({ title: asString(slide.title), body: asString(slide.body) }));
@@ -6845,6 +6930,690 @@
     })();
 
     /* =========================================================================
+       MODULE: docTemplates
+       Fill-in document templates (data only). `field(name)` marks a fill-in
+       field; the Fill fields dialog or a click on a field replaces it.
+       ======================================================================= */
+
+    const docTemplates = (() => {
+      const field = (name) => `<span data-field="${name}">${name}</span>`;
+      const row = (cells, tag = 'td') => `<tr>${cells.map(cell => `<${tag}>${cell || '<br>'}</${tag}>`).join('')}</tr>`;
+      const table = (head, rows) => `<table><tbody>${row(head, 'th')}${rows.map(cells => row(cells)).join('')}</tbody></table>`;
+      const checklist = (items) => `<ul data-checklist="true">${items.map(item => `<li data-checked="false">${item}</li>`).join('')}</ul>`;
+
+      const TEMPLATES = Object.freeze([
+        { id: 'blank', label: 'Blank', html: '<p><br></p>' },
+        { id: 'meeting', label: 'Meeting minutes', html:
+          `<h1>${field('Meeting topic')}</h1><p><strong>Date:</strong> ${field('Date')} · <strong>Attendees:</strong> ${field('Attendees')}</p>` +
+          `<h2>Agenda</h2><ol><li><br></li></ol><h2>Notes</h2><p><br></p><h2>Decisions</h2><ul><li><br></li></ul>` +
+          `<h2>Action items</h2>${checklist([`${field('Owner')} — <br>`])}` },
+        { id: 'service', label: 'Service report', html:
+          `<h1>Service report — ${field('Client')}</h1>` +
+          `<p><strong>Site:</strong> ${field('Site address')}<br><strong>Technician:</strong> ${field('Technician')}<br><strong>Date:</strong> ${field('Date')} · <strong>Time on site:</strong> ${field('Hours')}</p>` +
+          `<h2>Issue reported</h2><p>${field('Issue')}</p><h2>Work performed</h2><ul><li><br></li></ul>` +
+          `<h2>Parts and equipment</h2>${table(['Item', 'Qty', 'Notes'], [['', '', ''], ['', '', '']])}` +
+          `<h2>Follow-up</h2>${checklist(['<br>'])}` },
+        { id: 'incident', label: 'Incident report', html:
+          `<h1>Incident — ${field('Short title')}</h1>` +
+          `<p><strong>Detected:</strong> ${field('Date and time')}<br><strong>Severity:</strong> ${field('Severity')}<br><strong>Affected:</strong> ${field('Systems or users')}</p>` +
+          `<h2>Timeline</h2>${table(['Time', 'Event'], [['', ''], ['', '']])}<h2>Root cause</h2><p><br></p>` +
+          `<h2>Resolution</h2><p><br></p><h2>Prevention</h2>${checklist(['<br>'])}` },
+        { id: 'proposal', label: 'Proposal / quote', html:
+          `<h1>Proposal for ${field('Client')}</h1><p><strong>Prepared by:</strong> ${field('Your name')} · <strong>Date:</strong> ${field('Date')}</p>` +
+          `<h2>Overview</h2><p>${field('What the client needs')}</p><h2>Scope of work</h2><ul><li><br></li></ul>` +
+          `<h2>Pricing</h2>${table(['Item', 'Qty', 'Unit price', 'Total'], [['', '', '', ''], ['', '', '', '']])}` +
+          `<h2>Terms</h2><p>${field('Payment terms')}</p>` },
+        { id: 'letter', label: 'Letter', html:
+          `<p>${field('Your name')}<br>${field('Your address')}</p><p>${field('Date')}</p><p>${field('Recipient name')}<br>${field('Recipient address')}</p>` +
+          `<p>Dear ${field('Recipient name')},</p><p><br></p><p>Sincerely,</p><p>${field('Your name')}</p>` },
+        { id: 'howto', label: 'How-to / SOP', html:
+          `<h1>How to ${field('task')}</h1><p><strong>Applies to:</strong> ${field('Systems or sites')} · <strong>Last checked:</strong> ${field('Date')}</p>` +
+          `<h2>Before you start</h2>${checklist(['<br>'])}<h2>Steps</h2><ol><li><br></li></ol><h2>Verify</h2><ul><li><br></li></ul>` },
+      ]);
+
+      return Object.freeze({ TEMPLATES });
+    })();
+
+    /* =========================================================================
+       MODULE: textSearch
+       Finds text matches inside an element as DOM Ranges (within single text
+       nodes). Used by the document find/replace bar.
+       ======================================================================= */
+
+    const textSearch = (() => {
+      function findRanges(root, query, isCaseSensitive) {
+        if (!query) return [];
+        const needle = isCaseSensitive ? query : query.toLowerCase();
+        const ranges = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const haystack = isCaseSensitive ? node.data : node.data.toLowerCase();
+          for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + needle.length)) {
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + needle.length);
+            ranges.push(range);
+          }
+        }
+        return ranges;
+      }
+
+      return Object.freeze({ findRanges });
+    })();
+
+    /* =========================================================================
+       MODULE: docExport
+       Our own exporters for documents: Word (.docx), Markdown, standalone
+       HTML and plain text. They read the sanitized, rendered page DOM.
+       ======================================================================= */
+
+    const docExport = (() => {
+      const EMU_PER_PX = 9525;
+      const MAX_IMAGE_WIDTH_PX = 600;
+      const NS = {
+        w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+        r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+        wp: 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+        a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+        pic: 'http://schemas.openxmlformats.org/drawingml/2006/picture',
+      };
+      const HEADING_STYLES = { h1: 'Heading1', h2: 'Heading2', h3: 'Heading3', h4: 'Heading3', h5: 'Heading3', h6: 'Heading3' };
+      const escapeXml = (text) => String(text).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      const isChecklist = (list) => list.dataset.checklist === 'true';
+      const listMarker = (list, item, index) => (isChecklist(list) ? (item.dataset.checked === 'true' ? '☒ ' : '☐ ') : list.localName === 'ol' ? `${index + 1}. ` : '• ');
+
+      /* ---- Word ---- */
+
+      /** Runs for inline content; `context` collects images and hyperlinks as relationships. */
+      function _runs(node, format, context) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (!node.data) return '';
+          const props = ['b', 'i', 'strike'].filter(key => format[key]).map(key => `<w:${key}/>`).join('') + (format.u ? '<w:u w:val="single"/>' : '');
+          return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${escapeXml(node.data)}</w:t></w:r>`;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.localName;
+        if (tag === 'br') return '<w:r><w:br/></w:r>';
+        if (tag === 'img') return _imageRun(node, context);
+        if (tag === 'span' && node.dataset.tag) return '';
+        const next = Object.assign({}, format, {
+          b: format.b || tag === 'strong' || tag === 'b', i: format.i || tag === 'em' || tag === 'i',
+          u: format.u || tag === 'u' || tag === 'a', strike: format.strike || tag === 's',
+        });
+        const inner = [...node.childNodes].map(child => _runs(child, next, context)).join('');
+        if (tag === 'a' && /^(https?:|mailto:)/i.test(node.getAttribute('href') || '')) {
+          const id = context.addRelationship('hyperlink', node.getAttribute('href'), true);
+          return `<w:hyperlink r:id="${id}">${inner}</w:hyperlink>`;
+        }
+        return inner;
+      }
+
+      function _imageRun(image, context) {
+        const source = context.images.get(image);
+        if (!source) return '';
+        const scale = Math.min(1, MAX_IMAGE_WIDTH_PX / source.width);
+        const cx = Math.round(source.width * scale * EMU_PER_PX);
+        const cy = Math.round(source.height * scale * EMU_PER_PX);
+        const id = context.addRelationship('image', `media/${source.name}`);
+        const number = context.nextDrawingId();
+        return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${number}" name="Picture ${number}"/>` +
+          `<a:graphic><a:graphicData uri="${NS.pic}"><pic:pic><pic:nvPicPr><pic:cNvPr id="${number}" name="${source.name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+          `<pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+          `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      }
+
+      function _paragraph(runs, { style = '', indentLevel = 0, prefix = '', hasRule = false } = {}) {
+        const props = (style ? `<w:pStyle w:val="${style}"/>` : '') +
+          (hasRule ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr>' : '') +
+          (indentLevel ? `<w:ind w:left="${360 + indentLevel * 360}" w:hanging="360"/>` : '');
+        const marker = prefix ? `<w:r><w:t xml:space="preserve">${escapeXml(prefix)}</w:t></w:r>` : '';
+        return `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${marker}${runs}</w:p>`;
+      }
+
+      function _listXml(list, level, context) {
+        return [...list.children].filter(item => item.localName === 'li').map((item, index) => {
+          const nested = [...item.children].filter(child => child.localName === 'ul' || child.localName === 'ol');
+          const inline = [...item.childNodes].filter(child => !nested.includes(child)).map(child => _runs(child, {}, context)).join('');
+          return _paragraph(inline, { indentLevel: level + 1, prefix: listMarker(list, item, index) }) + nested.map(sub => _listXml(sub, level + 1, context)).join('');
+        }).join('');
+      }
+
+      function _tableXml(table, context) {
+        const border = '<w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/>';
+        const rows = [...table.querySelectorAll('tr')].map(tableRow => `<w:tr>${[...tableRow.children].map(cell =>
+          `<w:tc>${_paragraph([...cell.childNodes].map(child => _runs(child, { b: cell.localName === 'th' }, context)).join(''))}</w:tc>`).join('')}</w:tr>`);
+        return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${border}</w:tblBorders></w:tblPr>${rows.join('')}</w:tbl>${_paragraph('')}`;
+      }
+
+      function _blockXml(node, context) {
+        if (node.nodeType === Node.TEXT_NODE) return node.data.trim() ? _paragraph(_runs(node, {}, context)) : '';
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.localName;
+        const inline = () => [...node.childNodes].map(child => _runs(child, {}, context)).join('');
+        if (HEADING_STYLES[tag]) return _paragraph(inline(), { style: HEADING_STYLES[tag] });
+        if (tag === 'ul' || tag === 'ol') return _listXml(node, 0, context);
+        if (tag === 'table') return _tableXml(node, context);
+        if (tag === 'hr') return _paragraph('', { hasRule: true });
+        if (tag === 'img') return _paragraph(_imageRun(node, context));
+        if (tag === 'blockquote') return _paragraph(inline(), { style: 'Quote' });
+        if (tag === 'pre') return node.textContent.split('\n').map(line => _paragraph(_runs(document.createTextNode(line), {}, context), { style: 'Code' })).join('');
+        if (tag === 'div' && node.querySelector('p, h1, h2, h3, ul, ol, table')) return [...node.childNodes].map(child => _blockXml(child, context)).join('');
+        return _paragraph(inline());
+      }
+
+      const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${NS.w}">` +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault>' +
+        '<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+        [['Heading1', 'heading 1', 36, 0], ['Heading2', 'heading 2', 30, 1], ['Heading3', 'heading 3', 26, 2]].map(([id, name, size, level]) =>
+          `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="${level}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`).join('') +
+        '<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style>' +
+        '</w:styles>';
+
+      /** Every image in the page as PNG bytes with its size (Word does not read WebP). */
+      async function _pngImages(page) {
+        const images = new Map();
+        let index = 0;
+        for (const image of page.querySelectorAll('img')) {
+          if (!image.complete || !image.naturalWidth) continue;
+          const canvas = el('canvas', { width: image.naturalWidth, height: image.naturalHeight });
+          canvas.getContext('2d').drawImage(image, 0, 0);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          images.set(image, { name: `image${++index}.png`, width: image.naturalWidth, height: image.naturalHeight, bytes: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        return images;
+      }
+
+      function _relationshipContext(images) {
+        const relationships = [{ id: 'rIdStyles', type: 'styles', target: 'styles.xml', isExternal: false }];
+        let drawingId = 0;
+        return {
+          images, relationships,
+          nextDrawingId: () => ++drawingId,
+          addRelationship(type, target, isExternal = false) {
+            const id = `rId${relationships.length + 1}`;
+            relationships.push({ id, type, target, isExternal });
+            return id;
+          },
+        };
+      }
+
+      async function toDocx(page) {
+        const encoder = new TextEncoder();
+        const context = _relationshipContext(await _pngImages(page));
+        const body = [...page.childNodes].map(node => _blockXml(node, context)).join('') || _paragraph('');
+        const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${Object.entries(NS).map(([key, uri]) => `xmlns:${key}="${uri}"`).join(' ')}><w:body>${body}` +
+          '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
+        const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${context.relationships.map(rel =>
+          `<Relationship Id="${rel.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${rel.type}" Target="${escapeXml(rel.target)}"${rel.isExternal ? ' TargetMode="External"' : ''}/>`).join('')}</Relationships>`;
+        const entries = [
+          { name: '[Content_Types].xml', bytes: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>') },
+          { name: '_rels/.rels', bytes: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+          { name: 'word/document.xml', bytes: encoder.encode(documentXml) },
+          { name: 'word/styles.xml', bytes: encoder.encode(STYLES_XML) },
+          { name: 'word/_rels/document.xml.rels', bytes: encoder.encode(rels) },
+          ...[...context.images.values()].map(image => ({ name: `word/media/${image.name}`, bytes: image.bytes })),
+        ];
+        return new Blob([await zipArchive.write(entries)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      }
+
+      /* ---- Markdown ---- */
+
+      function _markdownInline(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.data.replace(/([*_`\[\]])/g, '\\$1');
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const inner = [...node.childNodes].map(_markdownInline).join('');
+        const wraps = { strong: '**', b: '**', em: '*', i: '*', s: '~~', code: '`' };
+        const tag = node.localName;
+        if (wraps[tag]) return inner.trim() ? `${wraps[tag]}${inner}${wraps[tag]}` : inner;
+        if (tag === 'br') return '  \n';
+        if (tag === 'a') return `[${inner}](${node.getAttribute('href') || ''})`;
+        if (tag === 'img') return `![${node.getAttribute('alt') || 'image'}]()`;
+        if (tag === 'span' && node.dataset.tag) return '';
+        return inner;
+      }
+
+      function _markdownList(list, depth) {
+        return [...list.children].filter(item => item.localName === 'li').map((item, index) => {
+          const nested = [...item.children].filter(child => child.localName === 'ul' || child.localName === 'ol');
+          const text = [...item.childNodes].filter(child => !nested.includes(child)).map(_markdownInline).join('').trim();
+          const marker = isChecklist(list) ? `- [${item.dataset.checked === 'true' ? 'x' : ' '}] ` : list.localName === 'ol' ? `${index + 1}. ` : '- ';
+          return `${'  '.repeat(depth)}${marker}${text}` + nested.map(sub => '\n' + _markdownList(sub, depth + 1)).join('');
+        }).join('\n');
+      }
+
+      function _markdownTable(table) {
+        const rows = [...table.querySelectorAll('tr')].map(tableRow => `| ${[...tableRow.children].map(cell => _markdownInline(cell).trim().replace(/\|/g, '\\|')).join(' | ')} |`);
+        if (!rows.length) return '';
+        const columns = table.querySelector('tr').children.length;
+        rows.splice(1, 0, `|${' --- |'.repeat(columns)}`);
+        return rows.join('\n');
+      }
+
+      function _markdownBlock(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.data.trim();
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.localName;
+        if (/^h[1-6]$/.test(tag)) return `${'#'.repeat(Number(tag[1]))} ${_markdownInline(node).trim()}`;
+        if (tag === 'ul' || tag === 'ol') return _markdownList(node, 0);
+        if (tag === 'table') return _markdownTable(node);
+        if (tag === 'hr') return '---';
+        if (tag === 'pre') return '```\n' + node.textContent + '\n```';
+        if (tag === 'blockquote') return _markdownInline(node).trim().split('\n').map(line => `> ${line}`).join('\n');
+        return _markdownInline(node).trim();
+      }
+
+      function toMarkdown(page) {
+        return [...page.childNodes].map(_markdownBlock).filter(Boolean).join('\n\n') + '\n';
+      }
+
+      /* ---- HTML and text ---- */
+
+      const _dataUrl = (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+
+      /** A standalone, styled HTML file with images embedded. */
+      async function toHtml(page, title) {
+        const clone = page.cloneNode(true);
+        clone.removeAttribute('contenteditable');
+        const originals = [...page.querySelectorAll('img')];
+        const copies = [...clone.querySelectorAll('img')];
+        for (let i = 0; i < copies.length; i++) {
+          const blob = originals[i].src ? await (await fetch(originals[i].src)).blob() : null;
+          if (blob) copies[i].src = await _dataUrl(blob);
+        }
+        const head = el('head', {}, el('meta', { charset: 'utf-8' }), el('title', { text: title }),
+          el('style', { text: 'body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}ul[data-checklist]{list-style:none;padding-left:0}li[data-checked]::before{content:"☐ "}li[data-checked="true"]::before{content:"☒ "}span[data-tag]{display:none}' }));
+        const html = el('html', {}, head, el('body', {}, [...clone.childNodes]));
+        return new Blob(['<!DOCTYPE html>\n' + html.outerHTML], { type: 'text/html' });
+      }
+
+      const toText = (page) => new Blob([page.innerText], { type: 'text/plain' });
+
+      /** Prints the standalone HTML from a hidden frame; the print dialog offers Save as PDF. */
+      async function printAsPdf(page, title) {
+        const url = URL.createObjectURL(await toHtml(page, title));
+        const frame = el('iframe', { class: 'visually-hidden', src: url, title: 'Print preview' });
+        frame.addEventListener('load', () => {
+          frame.contentWindow.print();
+          setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 1000);
+        }, { once: true });
+        document.body.appendChild(frame);
+      }
+
+      return Object.freeze({ toDocx, toMarkdown, toHtml, toText, printAsPdf });
+    })();
+
+    /* =========================================================================
+       MODULE: documentView
+       Rich-text editor: formatting, checklists, tables, images (stored as
+       assets), links, fill-in templates, find/replace, outline sidebar,
+       word goal and reading time, and export to Word, PDF, Markdown, HTML
+       and text. Document data: { html, images: [{ id, assetId, mime }], wordGoal }.
+       ======================================================================= */
+
+    const documentView = (() => {
+      const FONT_CHOICES = [['Exo 2', 'Exo 2'], ['Georgia', 'Georgia'], ['Segoe UI', 'Segoe UI'], ['Courier New', 'Courier New']];
+      const SIZE_CHOICES = [['2', 'Small'], ['3', 'Normal'], ['4', 'Large'], ['5', 'Big'], ['6', 'Huge']];
+      const TABLE_SIZES = [[2, 2], [3, 3], [4, 3], [5, 4]];
+      const CHECKBOX_HIT_PX = 26;
+      const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+      const EXPORTS = [
+        { value: 'docx', label: 'Word (.docx)' }, { value: 'pdf', label: 'PDF (print)' },
+        { value: 'md', label: 'Markdown' }, { value: 'html', label: 'Web page (.html)' }, { value: 'txt', label: 'Plain text' },
+      ];
+      const SEARCH_HIGHLIGHT = 'doc-find';
+      const CURRENT_HIGHLIGHT = 'doc-find-current';
+
+      const hasHighlightApi = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight === 'function';
+      const countWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+      const makeId = () => 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+      function render(doc) {
+        doc.data.images = doc.data.images || [];
+        const session = createSession(doc);
+        dom.view.replaceChildren(session.root);
+        session.refresh();
+      }
+
+      function createSession(doc) {
+        const objectUrls = [];
+        const page = el('div', { class: 'page', contenteditable: 'true', spellcheck: true });
+        page.append(fileFormats.sanitizeHtml(doc.data.html));
+        const stats = el('div', { class: 'caption doc-stats' });
+        const outline = el('nav', { class: 'doc-outline', 'aria-label': 'Outline' });
+        const findBar = buildFindBar();
+        const root = el('div', { class: 'view doc-view' }, buildToolbar(), findBar.element,
+          el('div', { class: 'doc-body' }, outline, el('div', { class: 'page-wrap' }, page)), stats);
+
+        hydrateImages();
+        page.addEventListener('input', sync);
+        page.addEventListener('click', onPageClick);
+        page.addEventListener('paste', onPaste);
+        page.addEventListener('keydown', onPageKeydown);
+
+        /* ---- state sync ---- */
+
+        function sync() {
+          doc.data.html = fileFormats.editableToHtml(page);
+          refresh();
+          router.touch();
+        }
+
+        function refresh() {
+          renderStats();
+          renderOutline();
+          if (findBar.isOpen()) findBar.search();
+        }
+
+        function renderStats() {
+          const words = countWords(page.innerText);
+          const minutes = Math.max(1, Math.round(words / DOC_READING_WPM));
+          const goal = doc.data.wordGoal;
+          const parts = [`${words} WORDS`, `${page.innerText.trim().length} CHARACTERS`, `${minutes} MIN READ`];
+          if (goal) parts.push(`GOAL ${Math.min(100, Math.round(words / goal * 100))}% OF ${goal}`);
+          const progress = goal ? [el('span', { class: 'doc-stats__bar' }, el('span', { class: 'doc-stats__fill', style: `width:${Math.min(100, words / goal * 100)}%` }))] : [];
+          stats.replaceChildren(el('span', { text: parts.join('  ·  ') }), ...progress,
+            el('button', { type: 'button', class: 'is-ghost doc-stats__goal', text: goal ? 'Change goal' : 'Set word goal', onclick: setWordGoal }));
+        }
+
+        function renderOutline() {
+          const headings = [...page.querySelectorAll('h1, h2, h3')];
+          const items = headings.map(heading => el('button', { type: 'button', class: `doc-outline__item doc-outline__item--${heading.localName}`, text: heading.textContent.trim() || '—',
+            onclick: () => heading.scrollIntoView({ behavior: 'smooth', block: 'start' }) }));
+          outline.replaceChildren(el('div', { class: 'doc-outline__title', text: 'OUTLINE' }),
+            ...(items.length ? items : [el('p', { class: 'doc-outline__empty', text: 'Headings you add show up here.' })]));
+        }
+
+        /* ---- toolbar ---- */
+
+        function buildToolbar() {
+          const command = (label, name, content) => el('button', { type: 'button', title: label, onclick: () => runCommand(name) }, content || label);
+          const block = (label, tag) => el('button', { type: 'button', title: `Format as ${label}`, onclick: () => runCommand('formatBlock', tag) }, label);
+          const action = (icon, label, onClick) => el('button', { type: 'button', title: label, onclick: onClick }, svgIcon(icon));
+          const select = (choices, onChange, selected) => el('select', { onchange: (event) => onChange(event.target.value) },
+            choices.map(([value, label]) => el('option', { value, text: label, selected: value === selected })));
+          const separator = () => el('span', { class: 'sep' });
+          const toolbar = el('div', { class: 'toolbar' }, [
+            action('doc', 'Templates', openTemplates), action('menu', 'Outline', () => root.classList.toggle('is-outline-open')), separator(),
+            select(FONT_CHOICES, value => runCommand('fontName', value), 'Exo 2'), select(SIZE_CHOICES, value => runCommand('fontSize', value), '3'), separator(),
+            command('Bold', 'bold', el('b', { text: 'B' })), command('Italic', 'italic', el('i', { text: 'I' })),
+            command('Underline', 'underline', el('u', { text: 'U' })), command('Strikethrough', 'strikeThrough', el('s', { text: 'S' })), separator(),
+            block('H1', 'H1'), block('H2', 'H2'), block('H3', 'H3'), block('P', 'P'), block('Quote', 'BLOCKQUOTE'), separator(),
+            command('Bulleted list', 'insertUnorderedList', 'Bullets'), command('Numbered list', 'insertOrderedList', 'Numbers'),
+            action('check', 'Checklist', insertChecklist), action('sheet', 'Insert table', openTableSizes), action('image', 'Insert image', pickImage),
+            action('link', 'Link', insertLink), command('Divider', 'insertHorizontalRule', '—'), separator(),
+            command('Align left', 'justifyLeft', 'Left'), command('Center', 'justifyCenter', 'Center'), command('Align right', 'justifyRight', 'Right'), separator(),
+            action('search', 'Find and replace (Ctrl+F)', () => findBar.open()), action('type', 'Fill in fields', openFieldsDialog),
+            action('export', 'Export', () => openChoiceDialog('Export document', EXPORTS, exportAs)), separator(),
+            command('Undo', 'undo'), command('Redo', 'redo'),
+          ]);
+          toolbar.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); });
+          return toolbar;
+        }
+
+        function runCommand(name, value = null) {
+          page.focus();
+          document.execCommand(name, false, value);
+          sync();
+        }
+
+        /** Inserts a node at the caret (or the end of the page when the caret is elsewhere). */
+        function insertNode(node) {
+          const selection = window.getSelection();
+          const isInPage = selection.rangeCount && page.contains(selection.anchorNode);
+          if (!isInPage) { page.appendChild(node); sync(); return; }
+          const range = selection.getRangeAt(0);
+          range.deleteContents();
+          const isBlockNode = /^(UL|OL|TABLE|IMG|HR)$/.test(node.nodeName);
+          const topBlock = topLevelBlockOf(range.startContainer);
+          if (isBlockNode && topBlock) topBlock.after(node);
+          else range.insertNode(node);
+          range.setStartAfter(node);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          sync();
+        }
+
+        /** The page's direct child that contains `node` (null for the page itself). */
+        function topLevelBlockOf(node) {
+          let current = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+          while (current && current.parentElement !== page) current = current.parentElement;
+          return current && current !== page ? current : null;
+        }
+
+        /* ---- checklists, tables, links ---- */
+
+        function insertChecklist() {
+          const item = el('li', { dataset: { checked: 'false' } }, el('br'));
+          insertNode(el('ul', { dataset: { checklist: 'true' } }, item));
+          window.getSelection().collapse(item, 0);
+        }
+
+        function openTableSizes() {
+          openChoiceDialog('Insert table', TABLE_SIZES.map(([columns, rows]) => ({ value: [columns, rows], label: `${columns} × ${rows}` })), ([columns, rows]) => {
+            const cells = (tag) => Array.from({ length: columns }, () => el(tag, {}, el('br')));
+            insertNode(el('table', {}, el('tbody', {}, el('tr', {}, cells('th')), Array.from({ length: rows - 1 }, () => el('tr', {}, cells('td'))))));
+          });
+        }
+
+        function insertLink() {
+          const url = (prompt('Link address (https://…)') || '').trim();
+          if (!url) return;
+          if (!/^(https?:\/\/|mailto:)/i.test(url)) { notify.show('Links must start with https://, http:// or mailto:'); return; }
+          runCommand('createLink', url);
+        }
+
+        /** Checklist boxes toggle; fields select their text so typing replaces them. */
+        function onPageClick(event) {
+          const item = event.target.closest('ul[data-checklist="true"] > li');
+          if (item && event.target === item && event.offsetX < CHECKBOX_HIT_PX) {
+            item.dataset.checked = item.dataset.checked === 'true' ? 'false' : 'true';
+            sync();
+            return;
+          }
+          const fieldEl = event.target.closest('[data-field]');
+          if (fieldEl) {
+            const range = document.createRange();
+            range.selectNodeContents(fieldEl);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+          }
+        }
+
+        function onPageKeydown(event) {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); findBar.open(); }
+        }
+
+        /* ---- images ---- */
+
+        async function addImage(blob) {
+          const image = { id: makeId(), assetId: await assetStore.put(blob), mime: blob.type || 'image/png' };
+          doc.data.images.push(image);
+          const element = el('img', { dataset: { imageId: image.id }, alt: '' });
+          showImage(element, blob);
+          insertNode(element);
+        }
+
+        function showImage(element, blob) {
+          const url = URL.createObjectURL(blob);
+          objectUrls.push(url);
+          element.src = url;
+        }
+
+        function hydrateImages() {
+          for (const element of page.querySelectorAll('img[data-image-id]')) {
+            const image = doc.data.images.find(item => item.id === element.dataset.imageId);
+            if (!image) { element.alt = 'Missing image'; continue; }
+            assetStore.get(image.assetId, image.mime).then(blob => showImage(element, blob))
+              .catch(err => { element.alt = 'Missing image'; console.warn('[document] Image unavailable:', err.message); });
+          }
+        }
+
+        async function pickImage() {
+          const file = await fileAccess.pick(IMAGE_EXTENSIONS);
+          if (file) addImage(file).catch(err => notify.show(`Couldn't add the image: ${err.message}`, { isError: true }));
+        }
+
+        function onPaste(event) {
+          const file = [...(event.clipboardData ? event.clipboardData.files : [])].find(item => item.type.startsWith('image/'));
+          if (!file) return;
+          event.preventDefault();
+          addImage(file).catch(err => notify.show(`Couldn't paste the image: ${err.message}`, { isError: true }));
+        }
+
+        /* ---- templates and fields ---- */
+
+        function openTemplates() {
+          openChoiceDialog('Document templates', docTemplates.TEMPLATES.map(template => ({ value: template.id, label: template.label })), (id) => {
+            const template = docTemplates.TEMPLATES.find(item => item.id === id);
+            const isEmpty = !page.innerText.trim() && !page.querySelector('img, table');
+            if (!isEmpty && !confirm('Replace the current document with this template?')) return;
+            page.replaceChildren(fileFormats.sanitizeHtml(template.html));
+            sync();
+            if (page.querySelector('[data-field]')) openFieldsDialog();
+          });
+        }
+
+        function openFieldsDialog() {
+          const names = [...new Set([...page.querySelectorAll('[data-field]')].map(fieldEl => fieldEl.dataset.field))];
+          if (!names.length) { notify.show('This document has no fill-in fields'); return; }
+          const inputs = names.map(name => el('input', { type: 'text', 'aria-label': name, autocomplete: 'off' }));
+          const dialog = el('dialog', { class: 'settings-dialog fields-dialog', 'aria-label': 'Fill in fields' },
+            el('header', { class: 'settings-dialog__header' }, el('h2', { text: 'Fill in fields' }),
+              el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+            el('form', { class: 'fields-dialog__form', method: 'dialog', onsubmit: () => fillFields(names, inputs) },
+              names.map((name, i) => el('label', { class: 'fields-dialog__row' }, el('span', { text: name }), inputs[i])),
+              el('button', { type: 'submit', class: 'is-on', text: 'Fill in' })));
+          dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
+          document.body.appendChild(dialog);
+          dialog.showModal();
+          cursor.refreshHost();
+        }
+
+        /** Replaces each filled field with plain text; empty inputs leave the field in place. */
+        function fillFields(names, inputs) {
+          names.forEach((name, i) => {
+            const value = inputs[i].value.trim();
+            if (!value) return;
+            page.querySelectorAll('[data-field]').forEach(fieldEl => { if (fieldEl.dataset.field === name) fieldEl.replaceWith(document.createTextNode(value)); });
+          });
+          sync();
+        }
+
+        function setWordGoal() {
+          const answer = prompt('Word goal (0 to turn off)', String(doc.data.wordGoal || 500));
+          if (answer === null) return;
+          const goal = Math.round(Number(answer));
+          if (!Number.isFinite(goal) || goal < 0) { notify.show('Enter a whole number of words'); return; }
+          doc.data.wordGoal = Math.min(DOC_MAX_WORD_GOAL, goal);
+          router.touch();
+          renderStats();
+        }
+
+        /* ---- export ---- */
+
+        async function exportAs(format) {
+          const name = fileAccess.safeFileName(doc.title || 'Document');
+          try {
+            if (format === 'pdf') { await docExport.printAsPdf(page, doc.title || name); return; }
+            const makers = { docx: () => docExport.toDocx(page), md: () => new Blob([docExport.toMarkdown(page)], { type: 'text/markdown' }),
+              html: () => docExport.toHtml(page, doc.title || name), txt: () => docExport.toText(page) };
+            fileAccess.download(await makers[format](), `${name}.${format}`);
+          } catch (err) {
+            notify.show(`Couldn't export: ${err.message}`, { isError: true });
+          }
+        }
+
+        /* ---- find and replace ---- */
+
+        function buildFindBar() {
+          const findInput = el('input', { type: 'search', class: 'doc-find__input', 'aria-label': 'Find', placeholder: 'Find', autocomplete: 'off' });
+          const replaceInput = el('input', { type: 'text', class: 'doc-find__input', 'aria-label': 'Replace with', placeholder: 'Replace with', autocomplete: 'off' });
+          const caseBox = el('input', { type: 'checkbox', 'aria-label': 'Match case' });
+          const count = el('span', { class: 'doc-find__count' });
+          const element = el('div', { class: 'doc-find', hidden: true }, findInput, replaceInput,
+            el('label', { class: 'doc-find__case' }, caseBox, 'Aa'), count,
+            el('button', { type: 'button', text: 'Next', onclick: () => step(1) }),
+            el('button', { type: 'button', text: 'Replace', onclick: replaceCurrent }),
+            el('button', { type: 'button', text: 'All', onclick: replaceAll }),
+            el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: close }, svgIcon('close')));
+          let matches = [];
+          let current = -1;
+
+          function search() {
+            matches = textSearch.findRanges(page, findInput.value, caseBox.checked);
+            current = matches.length ? Math.min(Math.max(current, 0), matches.length - 1) : -1;
+            paint();
+          }
+
+          function paint() {
+            count.textContent = findInput.value ? `${matches.length ? current + 1 : 0} of ${matches.length}` : '';
+            if (!hasHighlightApi()) return;
+            CSS.highlights.set(SEARCH_HIGHLIGHT, new Highlight(...matches));
+            CSS.highlights.set(CURRENT_HIGHLIGHT, new Highlight(...(current >= 0 ? [matches[current]] : [])));
+          }
+
+          function step(delta) {
+            if (!matches.length) return;
+            current = (current + delta + matches.length) % matches.length;
+            paint();
+            matches[current].startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+
+          function replaceCurrent() {
+            if (current < 0) return;
+            const range = matches[current];
+            range.deleteContents();
+            range.insertNode(document.createTextNode(replaceInput.value));
+            sync();
+            search();
+          }
+
+          function replaceAll() {
+            const total = matches.length;
+            matches.slice().reverse().forEach(range => { range.deleteContents(); range.insertNode(document.createTextNode(replaceInput.value)); });
+            page.normalize();
+            sync();
+            search();
+            notify.show(`Replaced ${total} match${total === 1 ? '' : 'es'}`);
+          }
+
+          function open() {
+            element.hidden = false;
+            findInput.focus();
+            findInput.select();
+            search();
+          }
+
+          function close() {
+            element.hidden = true;
+            matches = [];
+            current = -1;
+            if (hasHighlightApi()) { CSS.highlights.delete(SEARCH_HIGHLIGHT); CSS.highlights.delete(CURRENT_HIGHLIGHT); }
+          }
+
+          findInput.addEventListener('input', () => { current = 0; search(); });
+          caseBox.addEventListener('change', search);
+          findInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); step(event.shiftKey ? -1 : 1); }
+            if (event.key === 'Escape') close();
+          });
+          return { element, open, search, isOpen: () => !element.hidden };
+        }
+
+        return { root, refresh };
+      }
+
+      return Object.freeze({ render });
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -6966,49 +7735,7 @@
     views.model = (doc) => modelView.render(doc);
     views.notes = (doc) => notesView.render(doc);
 
-    views.doc = (doc) => {
-      const page = el('div', { class: 'page', contenteditable: 'true', spellcheck: true });
-      page.innerHTML = doc.data.html;
-
-      const cmd   = (label, name, inner) => el('button', { type: 'button', onclick: () => runCommand(name) }, inner || label);
-      const block = (label, tag) => el('button', { type: 'button', onclick: () => runBlock(tag) }, label);
-
-      const fontSelect = el('select', { onchange: e => runCommand('fontName', e.target.value) },
-        [['Exo 2','Exo 2'],['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Courier New','Courier New']].map(([v,l]) => el('option', { value: v, text: l })));
-      const sizeSelect = el('select', { onchange: e => runCommand('fontSize', e.target.value) },
-        [['2','Small'],['3','Normal'],['4','Large'],['5','Big'],['6','Huge']].map(([v,l]) => el('option', { value: v, text: l, selected: v === '3' })));
-
-      const toolbar = el('div', { class: 'toolbar' }, [
-        fontSelect, sizeSelect, el('span', { class: 'sep' }),
-        cmd('B', 'bold', el('b', { text: 'B' })), cmd('I', 'italic', el('i', { text: 'I' })), cmd('U', 'underline', el('u', { text: 'U' })),
-        el('span', { class: 'sep' }),
-        block('H1','H1'), block('H2','H2'), block('P','P'),
-        el('span', { class: 'sep' }),
-        cmd('Bullets','insertUnorderedList'), cmd('Numbers','insertOrderedList'),
-        el('span', { class: 'sep' }),
-        cmd('Left','justifyLeft'), cmd('Center','justifyCenter'), cmd('Right','justifyRight'),
-        el('span', { class: 'sep' }),
-        cmd('Undo','undo'), cmd('Redo','redo'),
-      ]);
-      const counter = el('div', { class: 'caption' });
-
-      function runCommand(name, value = null) { page.focus(); document.execCommand(name, false, value); sync(); }
-      function runBlock(tag) { page.focus(); document.execCommand('formatBlock', false, tag); sync(); }
-      function sync() {
-        doc.data.html = page.innerHTML;
-        const text  = page.innerText.trim();
-        const words = text ? text.split(/\s+/).length : 0;
-        counter.textContent = `${words} WORDS  ·  ${text.length} CHARACTERS`;
-        router.touch();
-      }
-      toolbar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
-      page.addEventListener('input', sync);
-
-      dom.view.replaceChildren(
-        el('div', { class: 'view' }, [toolbar, el('div', { class: 'page-wrap' }, page), counter])
-      );
-      sync();
-    };
+    views.doc = (doc) => documentView.render(doc);
 
     views.sheet = (doc) => {
       const data = doc.data;
