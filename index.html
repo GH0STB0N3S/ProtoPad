@@ -12,7 +12,7 @@
   /* ==========================================================================
      ProtoPad: stylesheet
      Sections: 1 tokens · 2 base · 3 top bar · 4 start page · 5 document
-               6 spreadsheet · 7 presentation · 8 to-do · 9 player · 10 freepad
+               6 spreadsheet · 7 presentation · 8 to-do · 9 presenter · 10 freepad
                11 cursor · 12 motion · 13 model maker
      ========================================================================== */
 
@@ -681,38 +681,64 @@
   .sheet-chart__mark--4 { fill: var(--chart-4); } .sheet-chart__mark--5 { fill: var(--chart-5); } .sheet-chart__mark--6 { fill: var(--chart-6); }
   .sheet-chart__empty { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 
-  /* 7. Presentation */
+  /* 7. Presentation: slides scale with their frame (container query units) */
   .deck { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
-  @media (max-width: 700px) { .deck { grid-template-columns: 1fr; } }
-  .thumbs { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow: auto; }
-  .thumb {
-    display: flex; align-items: center; gap: 8px;
-    height: auto; padding: 8px; text-align: left;
-    background: var(--glass-bg);
-  }
+  @media (max-width: 700px) { .deck { grid-template-columns: 1fr; } .thumbs { flex-direction: row; max-height: none; overflow-x: auto; } .thumb { min-width: 160px; } }
+  .deck__main { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .thumbs { display: flex; flex-direction: column; gap: 8px; max-height: 75vh; overflow: auto; }
+  .thumb { display: flex; align-items: flex-start; gap: 6px; height: auto; padding: 6px; background: var(--glass-bg); }
+  .thumb .slide-frame { flex: 1; pointer-events: none; }
   .thumb.is-selected { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-subtle), 0 0 12px var(--color-accent-glow); }
   .thumb-number { font-family: var(--font-display); font-size: 10px; color: var(--color-text-secondary); }
-  .thumb-title  { overflow: hidden; font-family: var(--font-ui); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-  .slide {
-    display: flex; flex-direction: column; gap: 14px;
-    aspect-ratio: 16 / 9; padding: 36px 44px;
-    background: var(--glass-bg-strong);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+  .slide-frame { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 16 / 9; }
+  .slide-canvas {
+    position: absolute; inset: 0; overflow: hidden;
+    background: var(--slide-bg); color: var(--slide-text);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--glass-shadow);
+    font-family: var(--font-ui); font-weight: 400; letter-spacing: normal; text-transform: none; text-align: left;
+  }
+  .slide-canvas--section::before { content: ""; position: absolute; left: 9.375%; top: 33%; width: 6cqw; height: 0.6cqw; background: var(--slide-accent); }
+  .slide-canvas--quote::before { content: "“"; position: absolute; left: 6%; top: 4%; font-size: 18cqw; line-height: 1; color: var(--slide-accent); opacity: 0.5; }
+  .slide-box { position: absolute; display: flex; flex-direction: column; overflow: hidden; line-height: 1.3; }
+  .slide-box.is-anchor-middle { justify-content: center; }
+  .slide-box.is-anchor-bottom { justify-content: flex-end; }
+  .slide-box.is-align-center { text-align: center; }
+  .slide-box.is-bold { font-weight: 700; }
+  .slide-box.is-italic { font-style: italic; }
+  .slide-box--title { color: var(--slide-title); }
+  .slide-box ul { margin: 0; padding-left: 1.2em; }
+  .slide-box li { margin-bottom: 0.35em; }
+  .slide-box li::marker { color: var(--slide-accent); }
+  .slide-box__edit {
+    width: 100%; height: 100%; min-height: 0; padding: 0; resize: none; overflow: hidden;
+    border: 1px dashed transparent; border-radius: 4px; background: transparent; box-shadow: none;
+    font: inherit; line-height: inherit; text-align: inherit; color: inherit;
+  }
+  .slide-box__edit:hover, .slide-box__edit:focus { border-color: color-mix(in srgb, var(--slide-accent) 60%, transparent); outline: none; box-shadow: none; }
+  .slide-box__edit::placeholder { color: color-mix(in srgb, var(--slide-text) 45%, transparent); }
+  .slide-box--image { align-items: center; justify-content: center; border-radius: 4px; }
+  .slide-box--image img { width: 100%; height: 100%; object-fit: contain; }
+  .slide-editor .slide-box--image:not(:has(img)) { border: 1px dashed color-mix(in srgb, var(--slide-accent) 60%, transparent); }
+  .slide-box__image-actions { position: absolute; bottom: 8px; display: flex; gap: 6px; font-size: var(--font-size-sm); }
+  .slide-box__image-actions button { height: 30px; }
+  .slide-ink { position: absolute; inset: 0; pointer-events: none; }
+  .slide-ink svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .slide-ink--live { pointer-events: auto; }
+  .slide-notes {
+    min-height: 90px; padding: var(--space-2) var(--space-3); resize: vertical;
+    background: var(--glass-bg-strong); color: var(--color-text-primary);
     border: 1px solid var(--glass-border); border-radius: var(--radius-md);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    font-family: var(--font-ui); font-size: var(--font-size-sm); line-height: 1.5;
   }
-  .slide-title {
-    padding: 0; border: none; background: transparent; box-shadow: none;
-    font-family: var(--font-display); font-size: 26px; font-weight: 700;
-    letter-spacing: 0.03em; color: var(--color-text-primary);
+  .slides-print { display: none; }
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    body > *:not(.slides-print) { display: none !important; }
+    .slides-print { display: block; }
+    .slides-print__page { width: 100vw; height: 100vh; break-after: page; display: flex; align-items: center; }
+    .slides-print .slide-canvas { border-radius: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   }
-  .slide-body {
-    flex: 1; padding: 0; border: none; background: transparent;
-    font-family: var(--font-ui); font-size: 19px; line-height: 1.6;
-    color: var(--color-text-secondary); resize: none;
-  }
-  .slide-title:focus, .slide-body:focus { outline: none; box-shadow: none; }
 
   /* 8. To-do */
   .todo-list { margin: 0; padding: 0; list-style: none; }
@@ -736,37 +762,34 @@
   .todo-due.is-overdue { border-color: var(--color-danger); color: var(--color-danger); }
   .todo-delete { width: 30px; height: 30px; padding: 0; font-size: 14px; color: var(--color-danger); }
 
-  /* 9. Player (full-screen presentation) */
-  .player {
+  /* 9. Presenter (full-screen slideshow, notes view, audience window) */
+  .presenter {
     position: fixed; inset: 0; z-index: var(--z-player);
-    display: flex; align-items: center; justify-content: center;
-    padding: 40px;
-    background: var(--glass-bg-strong);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    cursor: pointer;
+    display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr auto;
+    background: var(--color-bg); outline: none;
   }
-  .player-slide { max-width: 1000px; text-align: center; }
-  .player-slide h1 {
-    margin: 0 0 0.4em;
-    font-family: var(--font-display);
-    font-size: clamp(28px, 5vw, 64px);
-    letter-spacing: 0.06em;
-    color: var(--color-accent);
-    text-shadow: 0 0 24px var(--color-accent-glow);
-    animation: brand-breathe 8s ease-in-out infinite;
-  }
-  .player-slide p {
-    margin: 0;
-    font-family: var(--font-ui); font-size: clamp(18px, 2.6vw, 32px);
-    line-height: 1.5; color: var(--color-text-secondary); white-space: pre-wrap;
-  }
-  .player-count {
-    position: absolute; left: 0; right: 0; bottom: 24px; text-align: center;
-    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em;
-    color: var(--color-text-secondary);
-  }
-  .player-exit { position: absolute; top: 16px; right: 16px; }
+  .presenter--notes { grid-template-columns: 1fr 340px; }
+  .presenter__stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: var(--space-3); cursor: pointer; }
+  .presenter.is-drawing .presenter__stage { cursor: crosshair; }
+  .presenter__stage .slide-frame { width: min(100%, calc((100dvh - 90px) * 16 / 9)); }
+  .presenter__stage .slide-canvas { border-radius: 0; }
+  .presenter__side { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); overflow: auto; border-left: 1px solid var(--glass-border); background: var(--glass-bg-strong); }
+  .presenter__timer { font-family: var(--font-display); font-size: 28px; color: var(--color-accent); }
+  .presenter__label { margin-top: var(--space-2); font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--color-text-secondary); }
+  .presenter__notes { white-space: pre-wrap; font-size: 18px; line-height: 1.5; color: var(--color-text-primary); }
+  .presenter__controls { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); opacity: 0.35; transition: opacity var(--transition-fast); }
+  .presenter__controls:hover, .presenter__controls:focus-within, .presenter--notes .presenter__controls { opacity: 1; }
+  .presenter__count { min-width: 64px; text-align: center; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.12em; color: var(--color-text-secondary); }
+  .slide-frame[data-transition="fade"]  { animation: slide-fade 500ms ease-out; }
+  .slide-frame[data-transition="slide"] { animation: slide-in 420ms cubic-bezier(.2,.7,.2,1); }
+  .slide-frame[data-transition="zoom"]  { animation: slide-zoom 420ms cubic-bezier(.2,.7,.2,1); }
+  @keyframes slide-fade { from { opacity: 0; } }
+  @keyframes slide-in   { from { opacity: 0; transform: translateX(6%); } }
+  @keyframes slide-zoom { from { opacity: 0; transform: scale(0.92); } }
+  body.audience-window { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #000; cursor: none; }
+  body.audience-window .slide-frame { width: min(100vw, 177.78vh); }
+  body.audience-window .slide-canvas { border-radius: 0; box-shadow: none; }
+  @media (max-width: 900px) { .presenter--notes { grid-template-columns: 1fr; } .presenter__side { grid-row: auto; grid-column: 1; max-height: 40vh; } }
 
   /* 10. FreePad
      Full-screen canvas workspace. Replaces #view entirely when active —
@@ -1526,14 +1549,6 @@
     <main id="view"></main>
   </div>
 
-  <div class="player" id="player" hidden>
-    <button class="player-exit" id="player-exit" type="button">Exit</button>
-    <div class="player-slide">
-      <h1 id="player-title"></h1>
-      <p id="player-body"></p>
-    </div>
-    <span class="player-count" id="player-count"></span>
-  </div>
 
   <script>
   /* ==========================================================================
@@ -1541,7 +1556,7 @@
      Modules (in dependency order):
        config · store · dom · touchLock · formulas
        freePadLayers · penInput · drawCanvas · freePadView
-       views · router · player
+       views · router
      ========================================================================== */
   (() => {
     'use strict';
@@ -1629,7 +1644,8 @@
         label:       'Presentation',
         icon:        'slides',
         formats:     ['pptx', 'odp', 'pdf', 'md', 'txt', 'fpad'],
-        create:      () => ({ slides: [{ title: '', body: '' }] }),
+        exports:     ['pptx', 'pdf'],
+        create:      () => ({ slides: [slidesView.newSlide('title')], theme: slideDesign.THEMES[0].id, transition: 'fade' }),
       },
       model: {
         label:       '3D Model',
@@ -1666,6 +1682,11 @@
         if (child !== null && child !== false && child !== undefined) node.append(child);
       }
       return node;
+    }
+
+    /** A unique id like "img_m3x9k2ab12c"; the prefix says what it names. */
+    function makeId(prefix) {
+      return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 9)}`;
     }
 
     function formatTime(ts) {
@@ -2318,10 +2339,9 @@
         });
       }
 
-      const makeId = () => 'ast_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
       /** Stores a Blob; returns its id (a given id is kept, e.g. from a .fpad file). */
-      async function put(blob, id = makeId()) {
+      async function put(blob, id = makeId('ast')) {
         await _run('readwrite', store => store.put(blob, id));
         return id;
       }
@@ -2679,7 +2699,6 @@
        ======================================================================= */
 
     const freePadLayers = (() => {
-      function _makeId() { return 'lyr_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
       const DEFAULT_TRANSFORM = Object.freeze({ x: 0, y: 0, scale: 1, rotation: 0 });
 
@@ -2693,7 +2712,7 @@
         const typeDef = FREEPAD_LAYER_TYPES.find(t => t.type === type);
         if (!typeDef) throw new Error(`createLayer: unknown type "${type}"`);
         return {
-          id: _makeId(), type,
+          id: makeId('lyr'), type,
           name: name || typeDef.label,
           isVisible: true, isLocked: false,
           content: _defaultContent(type), order: 0,
@@ -3008,7 +3027,6 @@
         for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
         return node;
       }
-      const _makeStrokeId = () => 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
 
       /** How a stroke looks; the single source for SVG and canvas painting. */
       function _strokeStyle(stroke) {
@@ -3111,7 +3129,7 @@
 
         function _duplicateSelection() {
           _remember();
-          const copies = _selected().map(stroke => Object.assign(inkGeometry.translate(stroke, 16, 16), { id: _makeStrokeId() }));
+          const copies = _selected().map(stroke => Object.assign(inkGeometry.translate(stroke, 16, 16), { id: makeId('stroke') }));
           state.strokes = state.strokes.concat(copies);
           state.selection = copies.map(stroke => stroke.id);
           _commit();
@@ -3160,7 +3178,7 @@
           if (action === 'erase' || action === 'eraser') { _remember(); return { type: 'erase', didErase: false }; }
           if (action === 'lasso') return { type: 'lasso', points: [point] };
           if (action === 'shape') return { type: 'shape', from: point, to: point };
-          return { type: 'pen', stroke: { id: _makeStrokeId(), tool: action === 'highlighter' ? 'highlighter' : 'pen', color: state.color, size: state.size, points: [point] } };
+          return { type: 'pen', stroke: { id: makeId('stroke'), tool: action === 'highlighter' ? 'highlighter' : 'pen', color: state.color, size: state.size, points: [point] } };
         }
 
         function _transformedBase(gesture, point) {
@@ -3201,7 +3219,7 @@
           }
           if (gesture.type === 'shape') {
             const isTooSmall = Math.hypot(gesture.to.x - gesture.from.x, gesture.to.y - gesture.from.y) < 4;
-            if (!isTooSmall) _addStroke({ id: _makeStrokeId(), tool: 'shape', color: state.color, size: state.size, points: inkGeometry.shapePoints(state.shapeKind, gesture.from, gesture.to) });
+            if (!isTooSmall) _addStroke({ id: makeId('stroke'), tool: 'shape', color: state.color, size: state.size, points: inkGeometry.shapePoints(state.shapeKind, gesture.from, gesture.to) });
             _redraw();
             return;
           }
@@ -5860,7 +5878,7 @@
       function _chart(raw, cols) {
         if (!isPlainObject(raw) || !['bar', 'line', 'pie'].includes(raw.type)) return null;
         const column = (value) => Math.min(cols - 1, Math.max(0, Math.trunc(asNumber(value, 0))));
-        return { id: asString(raw.id) || sheetModel.makeId('ch'), type: raw.type, labelCol: column(raw.labelCol), valueCol: column(raw.valueCol), title: asString(raw.title).slice(0, 80) };
+        return { id: asString(raw.id) || makeId('ch'), type: raw.type, labelCol: column(raw.labelCol), valueCol: column(raw.valueCol), title: asString(raw.title).slice(0, 80) };
       }
 
       function _sheet(raw, index) {
@@ -5871,7 +5889,7 @@
           .filter(([ref, value]) => isRef(ref) && value !== '' && value !== null).map(([ref, value]) => [ref, asString(value).slice(0, SHEET_MAX_CELL_LENGTH)]));
         const formats = Object.fromEntries(Object.entries(isPlainObject(raw.formats) ? raw.formats : {}).filter(([ref, id]) => isRef(ref) && numberFormats.isKnown(id)));
         return {
-          id: asString(raw.id) || sheetModel.makeId('sh'),
+          id: asString(raw.id) || makeId('sh'),
           name: sheetModel.cleanName(raw.name) || `Sheet ${index + 1}`,
           cols, rows, cells, formats,
           colFormats: _indexMap(raw.colFormats, numberFormats.isKnown, cols),
@@ -5879,6 +5897,18 @@
             .map(([key, width]) => [key, Math.min(SHEET_COL_WIDTH_LIMITS.max, Math.max(SHEET_COL_WIDTH_LIMITS.min, Number(width)))])),
           isHeaderFrozen: raw.isHeaderFrozen === true,
           charts: asArray(raw.charts).map(chart => _chart(chart, cols)).filter(Boolean),
+        };
+      }
+
+      function _slide(raw, index) {
+        const image = isPlainObject(raw.image) && asString(raw.image.assetId) ? { assetId: asString(raw.image.assetId), mime: asString(raw.image.mime) || 'image/png' } : null;
+        const fallbackLayout = index === 0 ? 'title' : 'content';
+        return {
+          id: asString(raw.id) || makeId('sl'),
+          layout: slideDesign.isKnown(slideDesign.LAYOUTS, raw.layout) ? raw.layout : fallbackLayout,
+          title: asString(raw.title), body: asString(raw.body), body2: asString(raw.body2), notes: asString(raw.notes),
+          image,
+          ink: asArray(raw.ink).filter(stroke => isPlainObject(stroke) && Array.isArray(stroke.points)),
         };
       }
 
@@ -5959,20 +5989,20 @@
         if (!isPlainObject(raw)) return null;
         const media = (list) => asArray(list).filter(item => isPlainObject(item) && typeof item.assetId === 'string');
         return {
-          id: asString(raw.id) || notesModel.makeId('pg'),
+          id: asString(raw.id) || makeId('pg'),
           title: asString(raw.title),
           createdAt: asNumber(raw.createdAt, Date.now()),
           paper: ['blank', 'lined', 'grid', 'dotted', 'cornell'].includes(raw.paper) ? raw.paper : 'lined',
           strokes: asArray(raw.strokes).filter(stroke => isPlainObject(stroke) && Array.isArray(stroke.points)),
-          boxes: asArray(raw.boxes).filter(isPlainObject).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('bx'), html: sanitizedHtml(item.html) })),
-          images: media(raw.images).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('im'), assetId: item.assetId, mime: asString(item.mime), height: asNumber(item.height, 240) })),
-          audio: media(raw.audio).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('au'), assetId: item.assetId, mime: asString(item.mime), createdAt: asNumber(item.createdAt, Date.now()) })),
+          boxes: asArray(raw.boxes).filter(isPlainObject).map(item => Object.assign(_placed(item), { id: asString(item.id) || makeId('bx'), html: sanitizedHtml(item.html) })),
+          images: media(raw.images).map(item => Object.assign(_placed(item), { id: asString(item.id) || makeId('im'), assetId: item.assetId, mime: asString(item.mime), height: asNumber(item.height, 240) })),
+          audio: media(raw.audio).map(item => Object.assign(_placed(item), { id: asString(item.id) || makeId('au'), assetId: item.assetId, mime: asString(item.mime), createdAt: asNumber(item.createdAt, Date.now()) })),
         };
       }
 
       function _notebook(raw) {
         const sections = asArray(raw.sections).filter(isPlainObject).map((section, index) => ({
-          id: asString(section.id) || notesModel.makeId('sec'),
+          id: asString(section.id) || makeId('sec'),
           name: asString(section.name) || `Section ${index + 1}`,
           color: /^#[0-9a-f]{6}$/i.test(section.color) ? section.color : '#7c8cff',
           pages: asArray(section.pages).map(_notePage).filter(Boolean),
@@ -5990,8 +6020,12 @@
         }),
         sheet:   _workbook,
         slides:  (raw) => {
-          const slides = asArray(raw.slides).filter(isPlainObject).map(slide => ({ title: asString(slide.title), body: asString(slide.body) }));
-          return { slides: slides.length ? slides : TEMPLATES.slides.create().slides };
+          const slides = asArray(raw.slides).filter(isPlainObject).map(_slide);
+          return {
+            slides: slides.length ? slides : [slidesView.newSlide('title')],
+            theme: slideDesign.isKnown(slideDesign.THEMES, raw.theme) ? raw.theme : slideDesign.THEMES[0].id,
+            transition: slideDesign.isKnown(slideDesign.TRANSITIONS, raw.transition) ? raw.transition : 'fade',
+          };
         },
         todo:    (raw) => ({
           items: asArray(raw.items).filter(isPlainObject).map(item => fileFormats.todoItemsFromJson(JSON.stringify([item]))[0]).filter(Boolean),
@@ -6129,7 +6163,7 @@
       /** An image item placed below the page header, fitted to the page width. */
       async function _printoutImage(blob, size) {
         const width = Math.min(NOTES_PAGE_WIDTH - 2 * NOTES_PAGE_MARGIN, size.width);
-        return { id: notesModel.makeId('im'), assetId: await assetStore.put(blob), mime: blob.type || 'image/png',
+        return { id: makeId('im'), assetId: await assetStore.put(blob), mime: blob.type || 'image/png',
           x: NOTES_PAGE_MARGIN, y: NOTES_CONTENT_TOP, width, height: size.height * width / size.width };
       }
 
@@ -6144,7 +6178,7 @@
         if (ext === 'pdf') return _pdfPrintoutPages(file);
         if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return _imagePage(file);
         const html = fileFormats.fragmentToHtml(await _docFragment(file, ext));
-        return [notesModel.createPage('lined', { title: fileAccess.baseNameOf(file.name), boxes: [{ id: notesModel.makeId('bx'), x: 2 * NOTES_PAGE_MARGIN, y: NOTES_CONTENT_TOP, width: NOTES_PAGE_WIDTH - 4 * NOTES_PAGE_MARGIN, html }] })];
+        return [notesModel.createPage('lined', { title: fileAccess.baseNameOf(file.name), boxes: [{ id: makeId('bx'), x: 2 * NOTES_PAGE_MARGIN, y: NOTES_CONTENT_TOP, width: NOTES_PAGE_WIDTH - 4 * NOTES_PAGE_MARGIN, html }] })];
       }
 
       const TEMPLATE_IMPORTERS = {
@@ -6390,7 +6424,6 @@
         { id: 'idea',      label: 'Idea',      symbol: '💡' },
         { id: 'followup',  label: 'Follow up', symbol: '⚑' },
       ];
-      const makeId = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
       function createPage(templateId = 'lined', fields = {}) {
         const template = notesTemplates.byId(templateId);
@@ -6486,7 +6519,7 @@
         return Math.max(0, ...bottoms);
       }
 
-      return { TAGS, makeId, createPage, createSection, createNotebook, findSection, findPage, textOf, search, taggedItems, contentBottom };
+      return { TAGS, createPage, createSection, createNotebook, findSection, findPage, textOf, search, taggedItems, contentBottom };
     })();
 
     /* =========================================================================
@@ -6894,7 +6927,7 @@
 
         function addBoxAt(point) {
           const page = activePage();
-          const item = { id: notesModel.makeId('bx'), x: Math.max(0, point.x - 8), y: Math.max(0, point.y - 12), width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - point.x), html: '<p><br></p>' };
+          const item = { id: makeId('bx'), x: Math.max(0, point.x - 8), y: Math.max(0, point.y - 12), width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - point.x), html: '<p><br></p>' };
           page.boxes.push(item);
           const element = renderBox(page, item);
           ui.page.querySelector('.note-page__content').appendChild(element);
@@ -7004,7 +7037,7 @@
             probe.src = url;
           }).finally(() => URL.revokeObjectURL(url));
           const width = Math.min(560, size.width);
-          const item = { id: notesModel.makeId('im'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width, height: size.height * width / size.width };
+          const item = { id: makeId('im'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width, height: size.height * width / size.width };
           page.images.push(item);
           ui.page.querySelector('.note-page__content').appendChild(renderImage(page, item));
           persist();
@@ -7066,7 +7099,7 @@
         async function saveRecording(blob) {
           const page = activePage();
           const point = visiblePagePoint();
-          const item = { id: notesModel.makeId('au'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width: 320, createdAt: Date.now() };
+          const item = { id: makeId('au'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width: 320, createdAt: Date.now() };
           page.audio.push(item);
           ui.page.querySelector('.note-page__content').appendChild(renderAudio(page, item));
           persist();
@@ -7634,7 +7667,6 @@
 
       const hasHighlightApi = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight === 'function';
       const countWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
-      const makeId = () => 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
       function render(doc) {
         doc.data.images = doc.data.images || [];
@@ -7795,7 +7827,7 @@
         /* ---- images ---- */
 
         async function addImage(blob) {
-          const image = { id: makeId(), assetId: await assetStore.put(blob), mime: blob.type || 'image/png' };
+          const image = { id: makeId('img'), assetId: await assetStore.put(blob), mime: blob.type || 'image/png' };
           doc.data.images.push(image);
           const element = el('img', { dataset: { imageId: image.id }, alt: '' });
           showImage(element, blob);
@@ -8024,7 +8056,6 @@
        ======================================================================= */
 
     const sheetModel = (() => {
-      const makeId = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const INVALID_NAME_CHARACTERS = /[\\/?*[\]:!']/g;
 
       function createSheet(name, size = SHEET_DEFAULTS) {
@@ -8117,7 +8148,7 @@
         return { sheets, activeSheetId: sheets[0].id };
       }
 
-      return Object.freeze({ makeId, createSheet, cleanName, uniqueName, activeSheet, lastUsedRow, sortedRows, chartSeries, displayRows, formatOf, workbookFromRows });
+      return Object.freeze({ createSheet, cleanName, uniqueName, activeSheet, lastUsedRow, sortedRows, chartSeries, displayRows, formatOf, workbookFromRows });
     })();
 
     /* =========================================================================
@@ -8584,7 +8615,7 @@
         }
 
         function addChart(chart) {
-          sheet().charts.push(Object.assign({ id: sheetModel.makeId('ch') }, chart));
+          sheet().charts.push(Object.assign({ id: makeId('ch') }, chart));
           touch();
           renderCharts();
         }
@@ -8716,6 +8747,613 @@
     })();
 
     /* =========================================================================
+       MODULE: slideDesign
+       Themes, layouts and transitions for presentations (data only). Layout
+       boxes are in a 1280×720 design space and drive both the on-screen
+       slides (as percentages and container-relative font sizes) and the
+       PPTX export (as EMU), so the two always match.
+       ======================================================================= */
+
+    const slideDesign = (() => {
+      const WIDTH = 1280;
+      const HEIGHT = 720;
+      const THEMES = Object.freeze([
+        { id: 'glass',     label: 'Glass',     bg: '0B0F1A', title: 'E8F6FF', text: 'B8C4D6', accent: '00D4FF' },
+        { id: 'paper',     label: 'Paper',     bg: 'FBF8F1', title: '1D1D1F', text: '3A3A3C', accent: 'C2410C' },
+        { id: 'midnight',  label: 'Midnight',  bg: '0F172A', title: 'F8FAFC', text: 'CBD5E1', accent: 'A78BFA' },
+        { id: 'contrast',  label: 'Contrast',  bg: '000000', title: 'FFFFFF', text: 'FFFFFF', accent: 'FFD400' },
+        { id: 'forest',    label: 'Forest',    bg: '0F2419', title: 'ECFDF5', text: 'BBF7D0', accent: '34D399' },
+        { id: 'blueprint', label: 'Blueprint', bg: '0B3D91', title: 'FFFFFF', text: 'DBEAFE', accent: '93C5FD' },
+      ]);
+      const TITLE_BAR = { x: 80, y: 48, w: 1120, h: 100, size: 44, isBold: true, align: 'left', anchor: 'middle' };
+      const LAYOUTS = Object.freeze([
+        { id: 'title', label: 'Title', boxes: {
+          title: { x: 120, y: 200, w: 1040, h: 180, size: 64, isBold: true, align: 'center', anchor: 'bottom' },
+          body:  { x: 120, y: 400, w: 1040, h: 120, size: 30, align: 'center', anchor: 'top' } } },
+        { id: 'content', label: 'Title and bullets', boxes: {
+          title: TITLE_BAR,
+          body:  { x: 80, y: 170, w: 1120, h: 500, size: 28, isBulleted: true, align: 'left', anchor: 'top' } } },
+        { id: 'two', label: 'Two columns', boxes: {
+          title: TITLE_BAR,
+          body:  { x: 80, y: 170, w: 540, h: 500, size: 26, isBulleted: true, align: 'left', anchor: 'top' },
+          body2: { x: 660, y: 170, w: 540, h: 500, size: 26, isBulleted: true, align: 'left', anchor: 'top' } } },
+        { id: 'image', label: 'Picture with text', boxes: {
+          title: TITLE_BAR,
+          image: { x: 80, y: 170, w: 700, h: 500 },
+          body:  { x: 820, y: 170, w: 380, h: 500, size: 24, align: 'left', anchor: 'top' } } },
+        { id: 'section', label: 'Section header', boxes: {
+          title: { x: 120, y: 250, w: 1040, h: 160, size: 60, isBold: true, align: 'left', anchor: 'bottom' },
+          body:  { x: 120, y: 430, w: 1040, h: 100, size: 28, align: 'left', anchor: 'top' } } },
+        { id: 'quote', label: 'Quote', boxes: {
+          body:  { x: 140, y: 150, w: 1000, h: 330, size: 44, isItalic: true, align: 'center', anchor: 'middle' },
+          title: { x: 140, y: 500, w: 1000, h: 80, size: 26, align: 'center', anchor: 'top' } } },
+      ]);
+      const TRANSITIONS = Object.freeze([
+        { id: 'none', label: 'No transition' }, { id: 'fade', label: 'Fade' }, { id: 'slide', label: 'Slide' }, { id: 'zoom', label: 'Zoom' },
+      ]);
+      const FIELD_HINTS = Object.freeze({ title: 'Title', body: 'Text — one point per line', body2: 'Text — one point per line' });
+
+      const themeOf = (id) => THEMES.find(theme => theme.id === id) || THEMES[0];
+      const layoutOf = (id) => LAYOUTS.find(layout => layout.id === id) || LAYOUTS[1];
+      const isKnown = (list, id) => list.some(item => item.id === id);
+
+      return Object.freeze({ WIDTH, HEIGHT, THEMES, LAYOUTS, TRANSITIONS, FIELD_HINTS, themeOf, layoutOf, isKnown });
+    })();
+
+    /* =========================================================================
+       MODULE: slideRenderer
+       Draws one slide into a 16:9 frame that scales with its container
+       (container query units), for thumbnails, the editor, the presenter
+       and printing. In edit mode text boxes are textareas.
+       ======================================================================= */
+
+    const slideRenderer = (() => {
+      const _imageUrls = new Map();
+
+      function imageUrl(image) {
+        if (!_imageUrls.has(image.assetId)) {
+          _imageUrls.set(image.assetId, assetStore.get(image.assetId, image.mime).then(blob => URL.createObjectURL(blob)));
+        }
+        return _imageUrls.get(image.assetId);
+      }
+
+      /** Lines of a text box; bullet markers typed by the user are dropped in bulleted boxes. */
+      const linesOf = (text, isBulleted) => String(text || '').split('\n').map(line => (isBulleted ? line.replace(/^\s*[-•*]\s+/, '') : line)).filter((line, i, all) => line.trim() || (!isBulleted && i < all.length - 1));
+
+      function boxStyle(box) {
+        const percent = (value, total) => `${(value / total * 100).toFixed(3)}%`;
+        return `left:${percent(box.x, slideDesign.WIDTH)};top:${percent(box.y, slideDesign.HEIGHT)};width:${percent(box.w, slideDesign.WIDTH)};height:${percent(box.h, slideDesign.HEIGHT)}` +
+          (box.size ? `;font-size:${(box.size / slideDesign.WIDTH * 100).toFixed(3)}cqw` : '');
+      }
+
+      function boxClass(field, box) {
+        return `slide-box slide-box--${field} is-align-${box.align || 'left'} is-anchor-${box.anchor || 'top'}` +
+          (box.isBold ? ' is-bold' : '') + (box.isItalic ? ' is-italic' : '');
+      }
+
+      function textContent(field, box, slide) {
+        const lines = linesOf(slide[field], box.isBulleted);
+        if (box.isBulleted) return el('ul', {}, lines.map(line => el('li', { text: line })));
+        return el('div', {}, lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
+      }
+
+      function editableText(field, box, slide, onChange) {
+        return el('textarea', {
+          class: 'slide-box__edit', value: slide[field] || '', 'aria-label': slideDesign.FIELD_HINTS[field], placeholder: slideDesign.FIELD_HINTS[field],
+          rows: 1, spellcheck: true, oninput: (event) => onChange(field, event.target.value),
+        });
+      }
+
+      function imageBox(box, slide, options) {
+        const holder = el('div', { class: 'slide-box slide-box--image', style: boxStyle(box) });
+        if (slide.image) {
+          const image = el('img', { alt: '', draggable: false });
+          imageUrl(slide.image).then(url => { image.src = url; }).catch(err => console.warn('[slides] Image unavailable:', err.message));
+          holder.appendChild(image);
+        }
+        if (options.isEditable) {
+          holder.appendChild(el('div', { class: 'slide-box__image-actions' },
+            el('button', { type: 'button', text: slide.image ? 'Replace picture' : 'Add picture', onclick: options.onPickImage }),
+            slide.image ? el('button', { type: 'button', class: 'is-danger', text: 'Remove', onclick: options.onRemoveImage }) : null));
+        }
+        return holder;
+      }
+
+      function inkOverlay(strokes) {
+        const holder = el('div', { class: 'slide-ink' });
+        if (!strokes || !strokes.length) return holder;
+        drawCanvas.renderStatic(holder, strokes);
+        const svg = holder.querySelector('svg');
+        svg.setAttribute('viewBox', `0 0 ${slideDesign.WIDTH} ${slideDesign.HEIGHT}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        return holder;
+      }
+
+      /** options: { isEditable, onChange(field, value), onPickImage, onRemoveImage, hasInk } */
+      function render(slide, themeId, options = {}) {
+        const theme = slideDesign.themeOf(themeId);
+        const layout = slideDesign.layoutOf(slide.layout);
+        const canvas = el('div', {
+          class: `slide-canvas slide-canvas--${layout.id}`,
+          style: `--slide-bg:#${theme.bg};--slide-title:#${theme.title};--slide-text:#${theme.text};--slide-accent:#${theme.accent}`,
+        });
+        for (const [field, box] of Object.entries(layout.boxes)) {
+          if (field === 'image') { canvas.appendChild(imageBox(box, slide, options)); continue; }
+          canvas.appendChild(el('div', { class: boxClass(field, box), style: boxStyle(box) },
+            options.isEditable ? editableText(field, box, slide, options.onChange) : textContent(field, box, slide)));
+        }
+        if (options.hasInk !== false) canvas.appendChild(inkOverlay(slide.ink));
+        return el('div', { class: 'slide-frame' }, canvas);
+      }
+
+      /** Strokes resized between the 1280-wide design space and a surface `width` pixels wide. */
+      const scaleStrokes = (strokes, factor) => (strokes || []).map(stroke => Object.assign({}, stroke, {
+        size: stroke.size * factor, points: stroke.points.map(point => Object.assign({}, point, { x: point.x * factor, y: point.y * factor })),
+      }));
+
+      return Object.freeze({ render, imageUrl, linesOf, scaleStrokes });
+    })();
+
+    /* =========================================================================
+       MODULE: slideExport
+       Presentation export: our own PPTX writer (text, bullets, pictures,
+       theme colors, ink as a picture, speaker notes) and print-to-PDF.
+       ======================================================================= */
+
+    const slideExport = (() => {
+      const EMU = 9525;   // EMU per design pixel: 1280 px = 12192000 EMU (13.333 in)
+      const NS_P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+      const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+      const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+      const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const ROOT_NS = `xmlns:a="${NS_A}" xmlns:r="${NS_R}" xmlns:p="${NS_P}"`;
+      const FONT = 'Calibri';
+      const ANCHORS = { top: 't', middle: 'ctr', bottom: 'b' };
+      const ALIGNS = { left: 'l', center: 'ctr', right: 'r' };
+      const escapeXml = (text) => String(text).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      const EMPTY_TREE = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+      const xfrm = (box) => `<a:xfrm><a:off x="${box.x * EMU}" y="${box.y * EMU}"/><a:ext cx="${box.w * EMU}" cy="${box.h * EMU}"/></a:xfrm>`;
+      const relationships = (items) => `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map(([id, type, target]) =>
+        `<Relationship Id="${id}" Type="${REL}${type}" Target="${target}"/>`).join('')}</Relationships>`;
+
+      function _paragraphs(lines, box, color) {
+        const runProps = `lang="en-US" sz="${Math.round(box.size * 0.75 * 100)}"${box.isBold ? ' b="1"' : ''}${box.isItalic ? ' i="1"' : ''}`;
+        const bullet = box.isBulleted ? ' marL="342900" indent="-342900"><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>' : '/>';
+        return (lines.length ? lines : ['']).map(line => `<a:p><a:pPr algn="${ALIGNS[box.align || 'left']}"${bullet}` +
+          `<a:r><a:rPr ${runProps}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="${FONT}"/></a:rPr><a:t>${escapeXml(line)}</a:t></a:r></a:p>`).join('');
+      }
+
+      function _textShape(id, field, box, text, color) {
+        return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${field} ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>` +
+          `<p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>` +
+          `<p:txBody><a:bodyPr wrap="square" anchor="${ANCHORS[box.anchor || 'top']}"><a:normAutofit/></a:bodyPr><a:lstStyle/>` +
+          `${_paragraphs(slideRenderer.linesOf(text, box.isBulleted), box, color)}</p:txBody></p:sp>`;
+      }
+
+      function _picture(id, relId, box) {
+        return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture ${id}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>` +
+          `<p:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>` +
+          `<p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+      }
+
+      /** A picture fitted inside `box` keeping its aspect ratio. */
+      function _containBox(box, width, height) {
+        const scale = Math.min(box.w / width, box.h / height);
+        const w = Math.round(width * scale);
+        const h = Math.round(height * scale);
+        return { x: box.x + Math.round((box.w - w) / 2), y: box.y + Math.round((box.h - h) / 2), w, h };
+      }
+
+      async function _pngOf(draw, width, height) {
+        const canvas = el('canvas', { width, height });
+        draw(canvas.getContext('2d'));
+        return new Uint8Array(await (await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))).arrayBuffer());
+      }
+
+      async function _slideImage(image) {
+        const bitmap = await createImageBitmap(await assetStore.get(image.assetId, image.mime));
+        const bytes = await _pngOf(context => context.drawImage(bitmap, 0, 0), bitmap.width, bitmap.height);
+        return { bytes, width: bitmap.width, height: bitmap.height };
+      }
+
+      async function _slideXml(slide, number, theme, media) {
+        const layout = slideDesign.layoutOf(slide.layout);
+        const rels = [['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${number}.xml`]];
+        const shapes = [];
+        let id = 2;
+        for (const [field, box] of Object.entries(layout.boxes)) {
+          if (field !== 'image') { shapes.push(_textShape(id++, field, box, slide[field], field === 'title' ? theme.title : theme.text)); continue; }
+          if (!slide.image) continue;
+          const picture = await _slideImage(slide.image);
+          const name = `image${media.length + 1}.png`;
+          media.push({ name, bytes: picture.bytes });
+          rels.push([`rId${rels.length + 1}`, 'image', `../media/${name}`]);
+          shapes.push(_picture(id++, `rId${rels.length}`, _containBox(box, picture.width, picture.height)));
+        }
+        if (slide.ink && slide.ink.length) {
+          const name = `ink${number}.png`;
+          media.push({ name, bytes: await _pngOf(context => drawCanvas.paintStrokes(context, slide.ink), slideDesign.WIDTH, slideDesign.HEIGHT) });
+          rels.push([`rId${rels.length + 1}`, 'image', `../media/${name}`]);
+          shapes.push(_picture(id++, `rId${rels.length}`, { x: 0, y: 0, w: slideDesign.WIDTH, h: slideDesign.HEIGHT }));
+        }
+        const xml = `${XML_HEAD}<p:sld ${ROOT_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${theme.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>` +
+          `<p:spTree>${EMPTY_TREE}${shapes.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+        return { xml, rels: relationships(rels) };
+      }
+
+      function _notesXml(slide, number) {
+        const paragraphs = (slide.notes || '').split('\n').map(line => `<a:p><a:r><a:rPr lang="en-US"/><a:t>${escapeXml(line)}</a:t></a:r></a:p>`).join('') || '<a:p><a:endParaRPr lang="en-US"/></a:p>';
+        return {
+          xml: `${XML_HEAD}<p:notes ${ROOT_NS}><p:cSld><p:spTree>${EMPTY_TREE}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>` +
+            `<p:spPr><a:xfrm><a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>${paragraphs}</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`,
+          rels: relationships([['rId1', 'notesMaster', '../notesMasters/notesMaster1.xml'], ['rId2', 'slide', `../slides/slide${number}.xml`]]),
+        };
+      }
+
+      function _themeXml(theme) {
+        const colors = { dk1: theme.bg, lt1: 'FFFFFF', dk2: theme.title, lt2: theme.text, accent1: theme.accent, accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', hlink: theme.accent, folHlink: theme.accent };
+        const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+        const line = '<a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>';
+        return `${XML_HEAD}<a:theme xmlns:a="${NS_A}" name="ProtoPad"><a:themeElements><a:clrScheme name="ProtoPad">` +
+          Object.entries(colors).map(([key, value]) => `<a:${key}><a:srgbClr val="${value}"/></a:${key}>`).join('') +
+          `</a:clrScheme><a:fontScheme name="ProtoPad"><a:majorFont><a:latin typeface="${FONT}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${FONT}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>` +
+          `<a:fmtScheme name="ProtoPad"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${line.repeat(3)}</a:lnStyleLst>` +
+          `<a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+      }
+
+      function _fixedParts(count, theme) {
+        const masterTree = `<p:cSld><p:spTree>${EMPTY_TREE}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>`;
+        const slideIds = Array.from({ length: count }, (_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 3}"/>`).join('');
+        const slideOverrides = Array.from({ length: count }, (_, i) =>
+          `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>` +
+          `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`).join('');
+        const type = (name) => `application/vnd.openxmlformats-officedocument.${name}+xml`;
+        return [
+          ['[Content_Types].xml', `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>` +
+            `<Override PartName="/ppt/presentation.xml" ContentType="${type('presentationml.presentation.main')}"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="${type('presentationml.slideMaster')}"/>` +
+            `<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="${type('presentationml.slideLayout')}"/><Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="${type('presentationml.notesMaster')}"/>` +
+            `<Override PartName="/ppt/theme/theme1.xml" ContentType="${type('theme')}"/><Override PartName="/ppt/theme/theme2.xml" ContentType="${type('theme')}"/>${slideOverrides}</Types>`],
+          ['_rels/.rels', relationships([['rId1', 'officeDocument', 'ppt/presentation.xml']])],
+          ['ppt/presentation.xml', `${XML_HEAD}<p:presentation ${ROOT_NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>` +
+            `<p:notesMasterIdLst><p:notesMasterId r:id="rId2"/></p:notesMasterIdLst><p:sldIdLst>${slideIds}</p:sldIdLst>` +
+            `<p:sldSz cx="${slideDesign.WIDTH * EMU}" cy="${slideDesign.HEIGHT * EMU}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`],
+          ['ppt/_rels/presentation.xml.rels', relationships([['rId1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ['rId2', 'notesMaster', 'notesMasters/notesMaster1.xml'],
+            ...Array.from({ length: count }, (_, i) => [`rId${i + 3}`, 'slide', `slides/slide${i + 1}.xml`]), [`rId${count + 3}`, 'theme', 'theme/theme1.xml']])],
+          ['ppt/slideMasters/slideMaster1.xml', `${XML_HEAD}<p:sldMaster ${ROOT_NS}>${masterTree}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`],
+          ['ppt/slideMasters/_rels/slideMaster1.xml.rels', relationships([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'theme', '../theme/theme1.xml']])],
+          ['ppt/slideLayouts/slideLayout1.xml', `${XML_HEAD}<p:sldLayout ${ROOT_NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${EMPTY_TREE}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`],
+          ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', relationships([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']])],
+          ['ppt/notesMasters/notesMaster1.xml', `${XML_HEAD}<p:notesMaster ${ROOT_NS}>${masterTree}</p:notesMaster>`],
+          ['ppt/notesMasters/_rels/notesMaster1.xml.rels', relationships([['rId1', 'theme', '../theme/theme2.xml']])],
+          ['ppt/theme/theme1.xml', _themeXml(theme)],
+          ['ppt/theme/theme2.xml', _themeXml(slideDesign.themeOf('paper'))],
+        ];
+      }
+
+      async function toPptx(deck) {
+        const encoder = new TextEncoder();
+        const theme = slideDesign.themeOf(deck.theme);
+        const media = [];
+        const entries = _fixedParts(deck.slides.length, theme).map(([name, text]) => ({ name, bytes: encoder.encode(text) }));
+        for (let i = 0; i < deck.slides.length; i++) {
+          const slide = await _slideXml(deck.slides[i], i + 1, theme, media);
+          const notes = _notesXml(deck.slides[i], i + 1);
+          entries.push({ name: `ppt/slides/slide${i + 1}.xml`, bytes: encoder.encode(slide.xml) }, { name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, bytes: encoder.encode(slide.rels) },
+            { name: `ppt/notesSlides/notesSlide${i + 1}.xml`, bytes: encoder.encode(notes.xml) }, { name: `ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`, bytes: encoder.encode(notes.rels) });
+        }
+        media.forEach(item => entries.push({ name: `ppt/media/${item.name}`, bytes: item.bytes }));
+        return new Blob([await zipArchive.write(entries)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+      }
+
+      /** Prints every slide on its own landscape page; the print dialog offers Save as PDF. */
+      async function printAsPdf(deck) {
+        const root = el('div', { class: 'slides-print', 'aria-hidden': 'true' }, deck.slides.map(slide => el('div', { class: 'slides-print__page' }, slideRenderer.render(slide, deck.theme))));
+        document.body.appendChild(root);
+        await Promise.all(deck.slides.filter(slide => slide.image).map(slide => slideRenderer.imageUrl(slide.image).catch(() => null)));
+        await Promise.all([...root.querySelectorAll('img')].map(image => (image.complete ? null : new Promise(resolve => { image.onload = image.onerror = resolve; }))));
+        window.addEventListener('afterprint', () => root.remove(), { once: true });
+        window.print();
+      }
+
+      return Object.freeze({ toPptx, printAsPdf });
+    })();
+
+    /* =========================================================================
+       MODULE: slidesView
+       Presentation editor: slide list, layouts, themes, transitions, pictures,
+       speaker notes, and the Play / Present-with-notes / Export actions.
+       ======================================================================= */
+
+    const slidesView = (() => {
+      const EXPORTS = [{ value: 'pptx', label: 'PowerPoint (.pptx)' }, { value: 'pdf', label: 'PDF (print)' }];
+      const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+
+      const newSlide = (layout) => ({ id: makeId('sl'), layout, title: '', body: '', body2: '', notes: '', image: null, ink: [] });
+
+      function render(doc) {
+        const deck = doc.data;
+        let index = 0;
+        const thumbs = el('div', { class: 'thumbs', role: 'list' });
+        const stage = el('div', { class: 'slide-editor' });
+        const notes = el('textarea', { class: 'slide-notes', placeholder: 'Speaker notes', 'aria-label': 'Speaker notes' });
+        const toolbar = el('div', { class: 'toolbar' });
+        const counter = el('div', { class: 'caption' });
+        const current = () => deck.slides[index];
+
+        notes.addEventListener('input', () => { current().notes = notes.value; router.touch(); });
+        thumbs.addEventListener('click', (event) => {
+          const thumb = event.target.closest('[data-index]');
+          if (thumb) select(Number(thumb.dataset.index));
+        });
+
+        function select(nextIndex) {
+          index = Math.max(0, Math.min(deck.slides.length - 1, nextIndex));
+          renderAll();
+        }
+
+        function changed() { router.touch(); renderAll(); }
+
+        function renderThumb(i) {
+          return el('button', { type: 'button', class: 'thumb' + (i === index ? ' is-selected' : ''), role: 'listitem', dataset: { index: i }, title: `Slide ${i + 1}` },
+            el('span', { class: 'thumb-number', text: String(i + 1) }), slideRenderer.render(deck.slides[i], deck.theme));
+        }
+
+        function refreshThumb() {
+          const old = thumbs.querySelector(`[data-index="${index}"]`);
+          if (old) old.replaceWith(renderThumb(index));
+        }
+
+        function renderEditor() {
+          stage.replaceChildren(slideRenderer.render(current(), deck.theme, {
+            isEditable: true,
+            onChange: (field, value) => { current()[field] = value; router.touch(); refreshThumb(); },
+            onPickImage: pickImage,
+            onRemoveImage: () => { current().image = null; changed(); },
+          }));
+          notes.value = current().notes || '';
+          counter.textContent = `SLIDE ${index + 1} OF ${deck.slides.length}`;
+        }
+
+        function renderAll() {
+          renderToolbar();
+          thumbs.replaceChildren(...deck.slides.map((_, i) => renderThumb(i)));
+          renderEditor();
+        }
+
+        /* ---- commands ---- */
+
+        function addSlide(layout) {
+          deck.slides.splice(index + 1, 0, newSlide(layout));
+          index++;
+          changed();
+        }
+
+        function duplicateSlide() {
+          deck.slides.splice(index + 1, 0, Object.assign(JSON.parse(JSON.stringify(current())), { id: makeId('sl') }));
+          index++;
+          changed();
+        }
+
+        function deleteSlide() {
+          if (deck.slides.length < 2) { notify.show('A presentation needs at least one slide'); return; }
+          deck.slides.splice(index, 1);
+          index = Math.max(0, index - 1);
+          changed();
+        }
+
+        function moveSlide(delta) {
+          const target = index + delta;
+          if (target < 0 || target >= deck.slides.length) return;
+          [deck.slides[index], deck.slides[target]] = [deck.slides[target], deck.slides[index]];
+          index = target;
+          changed();
+        }
+
+        async function pickImage() {
+          const file = await fileAccess.pick(IMAGE_EXTENSIONS);
+          if (!file) return;
+          try {
+            current().image = { assetId: await assetStore.put(file), mime: file.type || 'image/png' };
+            if (!slideDesign.layoutOf(current().layout).boxes.image) current().layout = 'image';
+            changed();
+          } catch (err) {
+            notify.show(`Couldn't add the picture: ${err.message}`, { isError: true });
+          }
+        }
+
+        async function exportAs(format) {
+          try {
+            if (format === 'pdf') { await slideExport.printAsPdf(deck); return; }
+            fileAccess.download(await slideExport.toPptx(deck), `${fileAccess.safeFileName(doc.title || 'Presentation')}.pptx`);
+          } catch (err) {
+            notify.show(`Couldn't export: ${err.message}`, { isError: true });
+          }
+        }
+
+        function renderToolbar() {
+          const select = (label, list, value, onChange) => el('select', { title: label, 'aria-label': label, onchange: (event) => onChange(event.target.value) },
+            list.map(item => el('option', { value: item.id, text: item.label, selected: item.id === value })));
+          const button = (text, onClick, extraClass = '') => el('button', { type: 'button', class: extraClass, text, onclick: onClick });
+          toolbar.replaceChildren(
+            button('+ Slide', () => openChoiceDialog('New slide', slideDesign.LAYOUTS.map(layout => ({ value: layout.id, label: layout.label })), addSlide)),
+            button('Duplicate', duplicateSlide), button('Delete', deleteSlide, 'is-danger'), button('↑', () => moveSlide(-1)), button('↓', () => moveSlide(1)),
+            el('span', { class: 'sep' }),
+            select('Layout', slideDesign.LAYOUTS, current().layout, (id) => { current().layout = id; changed(); }),
+            select('Theme', slideDesign.THEMES, deck.theme, (id) => { deck.theme = id; changed(); }),
+            select('Transition', slideDesign.TRANSITIONS, deck.transition, (id) => { deck.transition = id; router.touch(); }),
+            el('span', { class: 'sep' }),
+            button('Play', () => presenter.start(doc, index, { hasNotes: false }), 'is-on'),
+            button('Present with notes', () => presenter.start(doc, index, { hasNotes: true })),
+            button('Export', () => openChoiceDialog('Export presentation', EXPORTS, exportAs)));
+        }
+
+        dom.view.replaceChildren(el('div', { class: 'view slides-view' }, toolbar,
+          el('div', { class: 'deck' }, thumbs, el('div', { class: 'deck__main' }, stage, notes, counter))));
+        renderAll();
+      }
+
+      return Object.freeze({ render, newSlide });
+    })();
+
+    /* =========================================================================
+       MODULE: presenter
+       Full-screen slideshow with transitions and ink: the pen always draws,
+       the mouse draws when the pen tool is on, otherwise clicks advance.
+       "Present with notes" adds next slide, notes and a timer, and can open
+       an audience window that mirrors the current slide.
+       ======================================================================= */
+
+    const presenter = (() => {
+      const TIMER_INTERVAL_MS = 1000;
+      let session = null;
+
+      const formatElapsed = (ms) => { const seconds = Math.floor(ms / 1000); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; };
+
+      function start(doc, startIndex, { hasNotes }) {
+        if (session) end();
+        const deck = doc.data;
+        const ui = buildUi(hasNotes);
+        session = { doc, deck, index: startIndex, hasNotes, ui, isPenOn: false, ink: null, audience: null, startedAt: Date.now(), timer: null };
+        document.body.appendChild(ui.root);
+        ui.root.focus();
+        if (ui.root.requestFullscreen) ui.root.requestFullscreen().catch(err => console.warn('[presenter] Fullscreen unavailable:', err.message));
+        session.timer = setInterval(() => { if (ui.timer) ui.timer.textContent = formatElapsed(Date.now() - session.startedAt); }, TIMER_INTERVAL_MS);
+        showSlide('none');
+      }
+
+      function buildUi(hasNotes) {
+        const stage = el('div', { class: 'presenter__stage' });
+        const count = el('span', { class: 'presenter__count' });
+        const penButton = el('button', { type: 'button', class: 'is-ghost', title: 'Draw with the mouse (a pen always draws)', onclick: togglePen }, svgIcon('pen'));
+        const controls = el('div', { class: 'presenter__controls' },
+          el('button', { type: 'button', class: 'is-ghost', title: 'Previous', onclick: () => step(-1) }, svgIcon('chevron-left')), count,
+          el('button', { type: 'button', class: 'is-ghost', title: 'Next', onclick: () => step(1) }, svgIcon('chevron-right')),
+          penButton, el('button', { type: 'button', class: 'is-ghost', title: 'Clear ink on this slide', onclick: clearInk }, svgIcon('eraser')),
+          hasNotes ? el('button', { type: 'button', class: 'is-ghost', text: 'Audience window', onclick: openAudienceWindow }) : null,
+          el('button', { type: 'button', class: 'is-ghost', text: 'End', onclick: end }));
+        const side = hasNotes ? { next: el('div', { class: 'presenter__next' }), notes: el('div', { class: 'presenter__notes' }), timer: el('div', { class: 'presenter__timer', text: '0:00' }) } : {};
+        const root = el('div', { class: 'presenter' + (hasNotes ? ' presenter--notes' : ''), tabindex: '-1', role: 'dialog', 'aria-label': 'Slideshow' },
+          stage, hasNotes ? el('aside', { class: 'presenter__side' }, side.timer, el('div', { class: 'presenter__label', text: 'NEXT' }), side.next,
+            el('div', { class: 'presenter__label', text: 'NOTES' }), side.notes) : null, controls);
+        root.addEventListener('keydown', onKeydown);
+        stage.addEventListener('click', onStageClick);
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return Object.assign({ root, stage, count, penButton }, side);
+      }
+
+      function showSlide(transition) {
+        const { deck, ui } = session;
+        const slide = deck.slides[session.index];
+        if (session.ink) { session.ink.unmount(); session.ink = null; }
+        const frame = slideRenderer.render(slide, deck.theme, { hasInk: false });
+        frame.dataset.transition = transition;
+        ui.stage.replaceChildren(frame);
+        mountInk(frame.querySelector('.slide-canvas'), slide);
+        touchLock.setUndoCallback(() => session && session.ink && session.ink.undo());
+        ui.count.textContent = `${session.index + 1} / ${deck.slides.length}`;
+        if (session.hasNotes) {
+          const next = deck.slides[session.index + 1];
+          ui.next.replaceChildren(next ? slideRenderer.render(next, deck.theme) : el('p', { text: 'End of presentation' }));
+          ui.notes.textContent = slide.notes || 'No notes for this slide.';
+        }
+        mirrorToAudience();
+      }
+
+      function mountInk(canvasEl, slide) {
+        const host = el('div', { class: 'slide-ink slide-ink--live' });
+        canvasEl.appendChild(host);
+        requestAnimationFrame(() => {
+          if (!session || !host.isConnected) return;
+          const factor = host.clientWidth / slideDesign.WIDTH || 1;
+          session.ink = drawCanvas.mount(host, {
+            strokes: slideRenderer.scaleStrokes(slide.ink, factor), tool: 'pen', shapeKind: 'line', size: 3,
+            color: `#${slideDesign.themeOf(session.deck.theme).accent}`,
+            isMouseAllowed: () => Boolean(session && session.isPenOn),
+            onStrokesChange: (strokes) => { slide.ink = slideRenderer.scaleStrokes(strokes, 1 / factor); router.touch(); mirrorToAudience(); },
+          });
+          session.ink.setTool('pen');
+        });
+      }
+
+      function step(delta) {
+        if (!session) return;
+        const target = session.index + delta;
+        if (target < 0 || target >= session.deck.slides.length) return;
+        session.index = target;
+        showSlide(settings.isMotionReduced() ? 'none' : session.deck.transition);
+      }
+
+      function onStageClick(event) {
+        if (!session || session.isPenOn || event.pointerType === 'pen' || event.target.closest('button')) return;
+        step(1);
+      }
+
+      function onKeydown(event) {
+        const keys = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowDown: 1, ArrowLeft: -1, PageUp: -1, ArrowUp: -1 };
+        if (event.key in keys) { event.preventDefault(); step(keys[event.key]); }
+        else if (event.key === 'Escape') end();
+      }
+
+      function togglePen() {
+        session.isPenOn = !session.isPenOn;
+        session.ui.penButton.classList.toggle('is-on', session.isPenOn);
+        session.ui.root.classList.toggle('is-drawing', session.isPenOn);
+      }
+
+      function clearInk() {
+        const slide = session.deck.slides[session.index];
+        slide.ink = [];
+        router.touch();
+        showSlide('none');
+      }
+
+      function onFullscreenChange() {
+        if (session && !document.fullscreenElement && !session.hasNotes) end();
+      }
+
+      /* ---- audience window ---- */
+
+      function openAudienceWindow() {
+        const popup = window.open('', 'protopad-audience', 'popup,width=1280,height=720');
+        if (!popup) { notify.show('The browser blocked the audience window. Allow pop-ups for this site and try again.', { isError: true }); return; }
+        popup.document.title = `${session.doc.title || 'Presentation'} — audience`;
+        popup.document.head.replaceChildren(...[...document.querySelectorAll('style')].map(style => popup.document.importNode(style, true)));
+        popup.document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
+        popup.document.body.className = 'audience-window';
+        popup.document.addEventListener('keydown', onKeydown);
+        popup.document.addEventListener('click', () => step(1));
+        session.audience = popup;
+        mirrorToAudience();
+      }
+
+      function mirrorToAudience() {
+        const popup = session && session.audience;
+        if (!popup || popup.closed) return;
+        const slide = session.deck.slides[session.index];
+        popup.document.body.replaceChildren(popup.document.importNode(slideRenderer.render(slide, session.deck.theme), true));
+        const image = popup.document.querySelector('img');
+        if (image && slide.image) slideRenderer.imageUrl(slide.image).then(url => { image.src = url; }).catch(err => console.warn('[presenter] Image unavailable:', err.message));
+      }
+
+      function end() {
+        if (!session) return;
+        const ending = session;
+        session = null;
+        clearInterval(ending.timer);
+        if (ending.ink) ending.ink.unmount();
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+        if (document.fullscreenElement) document.exitFullscreen().catch(err => console.warn('[presenter] Exit fullscreen failed:', err.message));
+        if (ending.audience && !ending.audience.closed) ending.audience.close();
+        ending.ui.root.remove();
+        touchLock.setUndoCallback(null);
+        router.render();
+      }
+
+      return Object.freeze({ start, end });
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -8728,7 +9366,6 @@
       get saveButton() { return document.getElementById('save-button'); },
       get titleInput() { return document.getElementById('title-input'); },
       get lockButton() { return document.getElementById('lock-button'); },
-      get player()     { return document.getElementById('player'); },
     };
 
     const views = {};
@@ -8841,48 +9478,7 @@
 
     views.sheet = (doc) => sheetView.render(doc);
 
-    views.slides = (doc) => {
-      const slides = doc.data.slides;
-      let index = 0;
-      const thumbs     = el('div', { class: 'thumbs' });
-      const titleInput = el('input',    { type: 'text', class: 'slide-title', 'aria-label': 'Slide title' });
-      const bodyInput  = el('textarea', { class: 'slide-body', placeholder: 'Slide text' });
-      const counter    = el('div', { class: 'caption' });
-
-      function drawThumbs() {
-        thumbs.replaceChildren(...slides.map((slide, i) => el('button', {
-          type: 'button',
-          class: 'thumb' + (i === index ? ' is-selected' : ''),
-          onclick: () => { index = i; showSlide(); drawThumbs(); },
-        }, [
-          el('span', { class: 'thumb-number', text: String(i + 1) }),
-          el('span', { class: 'thumb-title',  text: slide.title }),
-        ])));
-      }
-      function showSlide() {
-        titleInput.value = slides[index].title;
-        bodyInput.value  = slides[index].body;
-        counter.textContent = `SLIDE ${index + 1} OF ${slides.length}`;
-      }
-      function changed(nextIndex) { index = nextIndex; router.touch(); showSlide(); drawThumbs(); }
-
-      titleInput.addEventListener('input', () => { slides[index].title = titleInput.value; router.touch(); const lbl = thumbs.querySelectorAll('.thumb-title')[index]; if (lbl) lbl.textContent = titleInput.value; });
-      bodyInput.addEventListener('input',  () => { slides[index].body  = bodyInput.value;  router.touch(); });
-
-      const actions = el('div', { class: 'toolbar' }, [
-        el('button', { type: 'button', text: '+ Slide',    onclick: () => { slides.splice(index + 1, 0, { title: '', body: '' }); changed(index + 1); } }),
-        el('button', { type: 'button', class: 'is-danger', text: 'Delete',    onclick: () => { if (slides.length < 2) return; slides.splice(index, 1); changed(Math.max(0, index - 1)); } }),
-        el('button', { type: 'button', text: 'Move up',    onclick: () => { if (index < 1) return; [slides[index-1],slides[index]]=[slides[index],slides[index-1]]; changed(index-1); } }),
-        el('button', { type: 'button', text: 'Move down',  onclick: () => { if (index >= slides.length-1) return; [slides[index+1],slides[index]]=[slides[index],slides[index+1]]; changed(index+1); } }),
-        el('span', { class: 'sep' }),
-        el('button', { type: 'button', class: 'is-on', text: 'Play', onclick: () => player.open(index) }),
-      ]);
-
-      dom.view.replaceChildren(
-        el('div', { class: 'view' }, [actions, el('div', { class: 'deck' }, [thumbs, el('div', {}, [el('div', { class: 'slide' }, [titleInput, bodyInput]), counter])])])
-      );
-      showSlide(); drawThumbs();
-    };
+    views.slides = (doc) => slidesView.render(doc);
 
     views.todo = (doc) => {
       const data  = doc.data;
@@ -9034,44 +9630,6 @@
       });
 
       return { render: _renderApp, touch, createDocument, openDocument, deleteDocument, current: () => _current };
-    })();
-
-    /* =========================================================================
-       MODULE: player (full-screen slideshow)
-       ======================================================================= */
-
-    const player = (() => {
-      let _slides = [];
-      let _index  = 0;
-      let _active = false;
-
-      function draw() {
-        document.getElementById('player-title').textContent = _slides[_index].title;
-        document.getElementById('player-body').textContent  = _slides[_index].body;
-        document.getElementById('player-count').textContent = `${_index + 1} / ${_slides.length}`;
-      }
-      function step(delta) { _index = Math.min(_slides.length - 1, Math.max(0, _index + delta)); draw(); }
-      function open(start) {
-        _slides = router.current().data.slides;
-        _index  = start; _active = true;
-        dom.player.hidden = false; draw();
-        if (dom.player.requestFullscreen) dom.player.requestFullscreen().catch(() => {});
-      }
-      function close() {
-        _active = false; dom.player.hidden = true;
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      }
-
-      dom.player.addEventListener('click', e => { if (e.target.id === 'player-exit') return; step(1); });
-      document.getElementById('player-exit').addEventListener('click', e => { e.stopPropagation(); close(); });
-      document.addEventListener('keydown', e => {
-        if (!_active) return;
-        if      (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
-        else if (e.key === 'ArrowLeft'  || e.key === 'PageUp')                    { e.preventDefault(); step(-1); }
-        else if (e.key === 'Escape') close();
-      });
-
-      return { open };
     })();
 
     /* =========================================================================
@@ -9526,7 +10084,7 @@ Font Name "Marcellus"
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const TEXT_TARGETS      = 'input[type="text"], input[type="date"], textarea, [contenteditable="true"]';
       const CROSSHAIR_TARGETS = '.freepad-draw-canvas, .model-maker__canvas.is-drawing';
-      const POINTER_TARGETS   = 'button, select, a, label, input[type="checkbox"], input[type="color"], .hero-logo, .freepad__layer-item, .player';
+      const POINTER_TARGETS   = 'button, select, a, label, input[type="checkbox"], input[type="color"], .hero-logo, .freepad__layer-item, .presenter__stage';
 
       // Original shapes, 24×24 grid. [className, [[kind, d], ...]]
       const SHAPES = [

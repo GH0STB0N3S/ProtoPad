@@ -136,6 +136,7 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | Spreadsheet formulas | Parser and evaluator | Ours (no eval) | Ours |
 | Presentations | PPTX, ODP | Ours (ZIP + XML reader) | Ours |
 | Presentations | PDF, MD, TXT | PDF.js / ours | Apache 2.0 / Ours |
+| Presentations (export) | PPTX (with notes and pictures), PDF (print) | Ours | Ours |
 | To-do lists | TXT, MD, CSV, JSON | Ours | Ours |
 | Notes | PDF (printouts), images, DOCX, MD, TXT, HTML | PDF.js / ours | Apache 2.0 / Ours |
 | Images | PNG, JPG, GIF, WEBP, SVG | Native browser | Free |
