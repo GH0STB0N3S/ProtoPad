@@ -574,9 +574,9 @@
   .page-wrap { display: flex; justify-content: center; }
   .page {
     width: 100%;
-    max-width: 820px;
+    max-width: var(--doc-page-width);
     min-height: 70vh;
-    padding: 56px 64px;
+    padding: var(--doc-margin);
     background: var(--glass-bg-strong);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
@@ -584,16 +584,16 @@
     border-radius: var(--radius-md);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
     color: var(--color-text-primary);
-    font-family: var(--font-ui);
-    font-size: 17px;
-    line-height: 1.7;
+    font-family: var(--doc-font);
+    font-size: var(--doc-body-size);
+    line-height: var(--doc-line);
     outline: none;
     transition: border-color var(--transition-normal);
   }
   .page:focus-within { border-color: var(--color-accent-border); }
-  .page-shell { position: relative; width: 100%; max-width: 820px; }
+  .page-shell { position: relative; width: 100%; max-width: var(--doc-page-width); }
   .page-band {
-    position: absolute; left: 64px; right: 64px; min-height: 28px;
+    position: absolute; left: var(--doc-margin); right: var(--doc-margin); min-height: 28px;
     display: flex; align-items: center; justify-content: center;
     padding: 4px var(--space-2); border: 1px dashed transparent; border-radius: var(--radius-sm);
     font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--color-text-secondary);
@@ -606,10 +606,13 @@
   .page-band.is-editing { border-color: var(--color-accent-border); color: var(--color-text-primary); cursor: text; user-select: text; }
   .page-band.is-editing::before { content: none; }
   @media (max-width: 700px) { .page-band { left: 22px; right: 22px; } }
-  .page h1 { margin: 0 0 0.4em; font-family: var(--font-display); font-size: 30px; letter-spacing: 0.04em; }
-  .page h2 { margin: 0.6em 0 0.3em; font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; }
-  .page p  { margin: 0 0 0.6em; }
-  .page h3 { margin: 0.6em 0 0.3em; font-size: 18px; color: var(--color-accent); }
+  .page h1, .page h2, .page h3 { font-weight: 400; line-height: 1.15; }
+  .page h1 { margin: var(--doc-h1-before) 0 var(--doc-h1-after); font-size: var(--doc-h1-size); }
+  .page h2 { margin: var(--doc-h2-before) 0 var(--doc-h2-after); font-size: var(--doc-h2-size); }
+  .page h1:first-child, .page h2:first-child { margin-top: 0; }
+  .page p, .page ul, .page ol { margin: 0 0 var(--doc-after); }
+  .page h3 { margin: var(--doc-h3-before) 0 var(--doc-h3-after); font-size: var(--doc-h3-size); color: var(--color-accent); }
+  .doc-font-pick { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
   .page blockquote { margin: 0 0 0.6em; padding-left: var(--space-3); border-left: 3px solid var(--color-accent-border); color: var(--color-text-secondary); }
   .page img { display: block; max-width: 100%; height: auto; margin: var(--space-2) 0; border-radius: var(--radius-sm); }
   .page table { width: 100%; margin: 0 0 0.8em; border-collapse: collapse; }
@@ -1578,7 +1581,7 @@
     cursor: move; opacity: 0;
     transition: opacity var(--transition-fast);
   }
-  .note-box:hover .note-box__handle, .note-box:focus-within .note-box__handle { opacity: 1; }
+  @media (hover: hover) { .note-box:hover .note-box__handle { opacity: 1; } }
   .note-box__content {
     min-height: var(--note-line-height);
     padding: 0 var(--space-2);
@@ -1589,7 +1592,7 @@
     line-height: var(--note-line-height);
     color: var(--color-text-primary);
   }
-  .note-box:hover .note-box__content, .note-box__content:focus { border-color: var(--color-accent-border); }
+  @media (hover: hover) { .note-box:hover .note-box__content { border-color: var(--color-border-subtle); } }
   .note-box__content h3 { margin: 0; font-size: 18px; color: var(--color-accent); }
   .note-box__content p, .note-box__content li { margin: 0; }
   .note-box__content a { color: var(--color-accent); }
@@ -1720,6 +1723,26 @@
     const MODEL_MAX_LAYERS  = 8;
     const MODEL_MESH_RESOLUTION = Object.freeze({ low: 40, medium: 72, high: 112 });   // export grid cells across the model
     const MODEL_TEXT_DEPTH  = 0.15;    // half-depth of 3D text, model units
+    /** Document formatting matched to Microsoft Word's default Normal template (Microsoft 365, 2024 Office theme). */
+    const WORD_FORMAT = Object.freeze({
+      bodySizePt: 12, lineSpacing: 1.15, spaceAfterPt: 8, pageWidthIn: 8.5, marginIn: 1,
+      headings: Object.freeze({ h1: { sizePt: 20, beforePt: 18, afterPt: 4 }, h2: { sizePt: 16, beforePt: 8, afterPt: 4 }, h3: { sizePt: 14, beforePt: 8, afterPt: 4 } }),
+    });
+    const PX_PER_PT = 96 / 72;
+    /** Fonts for documents: `stack` is what the app and HTML/PDF use, `word` the name written into .docx files. */
+    const DOC_FONTS = Object.freeze([
+      { id: 'app', label: 'Exo 2 (app font)', stack: "'Exo 2', system-ui, sans-serif", word: 'Exo 2' },
+      { id: 'aptos', label: 'Aptos', stack: "Aptos, 'Segoe UI', Calibri, Arial, sans-serif", word: 'Aptos' },
+      { id: 'calibri', label: 'Calibri', stack: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif", word: 'Calibri' },
+      { id: 'arial', label: 'Arial', stack: "Arial, Helvetica, 'Liberation Sans', sans-serif", word: 'Arial' },
+      { id: 'segoe', label: 'Segoe UI', stack: "'Segoe UI', system-ui, sans-serif", word: 'Segoe UI' },
+      { id: 'times', label: 'Times New Roman', stack: "'Times New Roman', Times, 'Liberation Serif', serif", word: 'Times New Roman' },
+      { id: 'georgia', label: 'Georgia', stack: "Georgia, 'Times New Roman', serif", word: 'Georgia' },
+      { id: 'garamond', label: 'Garamond', stack: "Garamond, 'EB Garamond', Georgia, serif", word: 'Garamond' },
+      { id: 'courier', label: 'Courier New', stack: "'Courier New', Courier, monospace", word: 'Courier New' },
+    ]);
+    const DOC_DEFAULT_FONTS = Object.freeze({ display: 'app', save: 'aptos' });
+    const docFont = (id) => DOC_FONTS.find(font => font.id === id) || DOC_FONTS[0];
     const DOC_READING_WPM   = 238;     // average adult silent reading speed
     const DOC_MAX_WORD_GOAL = 1000000;
 
@@ -1771,7 +1794,7 @@
         icon:        'doc',
         formats:     ['html', 'txt', 'md', 'docx', 'pdf', 'fpad'],
         exports:     ['docx', 'pdf', 'md', 'html', 'txt'],
-        create:      () => ({ html: '<p><br></p>', images: [], wordGoal: 0, header: '', footer: '' }),
+        create:      () => ({ html: '<p><br></p>', images: [], wordGoal: 0, header: '', footer: '', displayFont: DOC_DEFAULT_FONTS.display, saveFont: DOC_DEFAULT_FONTS.save }),
       },
       sheet: {
         label:       'Spreadsheet',
@@ -6952,6 +6975,8 @@
           wordGoal: Math.max(0, Math.min(DOC_MAX_WORD_GOAL, Math.round(asNumber(raw.wordGoal, 0)))),
           header: sanitizedHtml(raw.header),
           footer: sanitizedHtml(raw.footer),
+          displayFont: DOC_FONTS.some(font => font.id === raw.displayFont) ? raw.displayFont : DOC_DEFAULT_FONTS.display,
+          saveFont: DOC_FONTS.some(font => font.id === raw.saveFont) ? raw.saveFont : DOC_DEFAULT_FONTS.save,
         }),
         sheet:   _workbook,
         slides:  (raw) => {
@@ -7920,7 +7945,7 @@
           const page = activePage();
           const row = Math.max(0, Math.floor((point.y - NOTES_HEADER_HEIGHT) / NOTES_LINE_HEIGHT));
           const x = Math.max(0, Math.min(point.x - 8, PAGE_WIDTH - NEW_BOX_WIDTH / 2));
-          const item = { id: makeId('bx'), x, y: NOTES_HEADER_HEIGHT + row * NOTES_LINE_HEIGHT - 1, width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - x), html: '<p><br></p>' };
+          const item = { id: makeId('bx'), x, y: NOTES_HEADER_HEIGHT + row * NOTES_LINE_HEIGHT - 1, width: Math.max(NEW_BOX_WIDTH / 2, PAGE_WIDTH - x - 2 * NOTES_PAGE_MARGIN), html: '<p><br></p>' };
           page.boxes.push(item);
           const element = renderBox(page, item);
           ui.page.querySelector('.note-page__content').appendChild(element);
@@ -8521,12 +8546,13 @@
         return _paragraph(inline());
       }
 
-      const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${NS.w}">` +
-        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault>' +
-        '<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      /** styles.xml from WORD_FORMAT (sizes in half-points, spacing in twentieths of a point). */
+      const stylesXml = (fontName) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${NS.w}">` +
+        `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${escapeXml(fontName)}" w:hAnsi="${escapeXml(fontName)}" w:cs="${escapeXml(fontName)}"/><w:sz w:val="${WORD_FORMAT.bodySizePt * 2}"/></w:rPr></w:rPrDefault>` +
+        `<w:pPrDefault><w:pPr><w:spacing w:after="${WORD_FORMAT.spaceAfterPt * 20}" w:line="${Math.round(WORD_FORMAT.lineSpacing * 240)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
         '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
-        [['Heading1', 'heading 1', 36, 0], ['Heading2', 'heading 2', 30, 1], ['Heading3', 'heading 3', 26, 2]].map(([id, name, size, level]) =>
-          `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="${level}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`).join('') +
+        Object.entries(WORD_FORMAT.headings).map(([tag, metrics], level) =>
+          `<w:style w:type="paragraph" w:styleId="Heading${level + 1}"><w:name w:val="heading ${level + 1}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${metrics.beforePt * 20}" w:after="${metrics.afterPt * 20}"/><w:outlineLvl w:val="${level}"/></w:pPr><w:rPr><w:sz w:val="${metrics.sizePt * 2}"/></w:rPr></w:style>`).join('') +
         '<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>' +
         '<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style>' +
         '</w:styles>';
@@ -8575,7 +8601,7 @@
         return parts;
       }
 
-      async function toDocx(page, margins) {
+      async function toDocx(page, margins, font) {
         const encoder = new TextEncoder();
         const context = _relationshipContext(await _pngImages(page));
         const body = [...page.childNodes].map(node => _blockXml(node, context)).join('') || _paragraph('');
@@ -8589,7 +8615,7 @@
             marginParts.map(part => `<Override PartName="/${part.name}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${part.type}+xml"/>`).join('') + '</Types>') },
           { name: '_rels/.rels', bytes: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
           { name: 'word/document.xml', bytes: encoder.encode(documentXml) },
-          { name: 'word/styles.xml', bytes: encoder.encode(STYLES_XML) },
+          { name: 'word/styles.xml', bytes: encoder.encode(stylesXml(font.word)) },
           { name: 'word/_rels/document.xml.rels', bytes: encoder.encode(rels) },
           ...marginParts.map(part => ({ name: part.name, bytes: encoder.encode(part.xml) })),
           ...[...context.images.values()].map(image => ({ name: `word/media/${image.name}`, bytes: image.bytes })),
@@ -8657,7 +8683,7 @@
       });
 
       /** A standalone, styled HTML file with images embedded. */
-      async function toHtml(page, title, margins) {
+      async function toHtml(page, title, margins, font) {
         const clone = page.cloneNode(true);
         clone.removeAttribute('contenteditable');
         const originals = [...page.querySelectorAll('img')];
@@ -8667,7 +8693,8 @@
           if (blob) copies[i].src = await _dataUrl(blob);
         }
         const head = el('head', {}, el('meta', { charset: 'utf-8' }), el('title', { text: title }),
-          el('style', { text: 'body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}.doc-header,.doc-footer{color:#666;font-size:12px;text-align:center}@media print{.doc-header{position:fixed;top:0;left:0;right:0}.doc-footer{position:fixed;bottom:0;left:0;right:0}body{margin:48px auto}}ul[data-checklist]{list-style:none;padding-left:0}li[data-checked]::before{content:"☐ "}li[data-checked="true"]::before{content:"☒ "}span[data-tag]{display:none}' }));
+          el('style', { text: `body{font-family:${font.stack};font-size:${WORD_FORMAT.bodySizePt}pt;line-height:${WORD_FORMAT.lineSpacing};max-width:${WORD_FORMAT.pageWidthIn - 2 * WORD_FORMAT.marginIn}in;margin:${WORD_FORMAT.marginIn}in auto;color:#111}p{margin:0 0 ${WORD_FORMAT.spaceAfterPt}pt}` +
+            Object.entries(WORD_FORMAT.headings).map(([tag, m]) => `${tag}{font-size:${m.sizePt}pt;font-weight:400;margin:${m.beforePt}pt 0 ${m.afterPt}pt}`).join('') + 'img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}.doc-header,.doc-footer{color:#666;font-size:12px;text-align:center}@media print{.doc-header{position:fixed;top:0;left:0;right:0}.doc-footer{position:fixed;bottom:0;left:0;right:0}body{margin:48px auto}}ul[data-checklist]{list-style:none;padding-left:0}li[data-checked]::before{content:"☐ "}li[data-checked="true"]::before{content:"☒ "}span[data-tag]{display:none}' }));
         const band = (part) => (margins && margins[part] && margins[part].textContent.trim()
           ? [el('div', { class: `doc-${part}` }, fileFormats.sanitizeHtml(margins[part].innerHTML))] : []);
         const html = el('html', {}, head, el('body', {}, ...band('header'), [...clone.childNodes], ...band('footer')));
@@ -8677,8 +8704,8 @@
       const toText = (page) => new Blob([page.innerText], { type: 'text/plain' });
 
       /** Prints the standalone HTML from a hidden frame; the print dialog offers Save as PDF. */
-      async function printAsPdf(page, title, margins) {
-        const url = URL.createObjectURL(await toHtml(page, title, margins));
+      async function printAsPdf(page, title, margins, font) {
+        const url = URL.createObjectURL(await toHtml(page, title, margins, font));
         const frame = el('iframe', { class: 'visually-hidden', src: url, title: 'Print preview' });
         frame.addEventListener('load', () => {
           frame.contentWindow.print();
@@ -8699,8 +8726,20 @@
        ======================================================================= */
 
     const documentView = (() => {
-      const FONT_CHOICES = [['Exo 2', 'Exo 2'], ['Georgia', 'Georgia'], ['Segoe UI', 'Segoe UI'], ['Courier New', 'Courier New']];
-      const SIZE_CHOICES = [['2', 'Small'], ['3', 'Normal'], ['4', 'Large'], ['5', 'Big'], ['6', 'Huge']];
+      const FONT_CHOICES = DOC_FONTS.map(font => [font.id, font.label]);
+
+      /** Word's page and type metrics as CSS variables, so the page looks like Word's. */
+      function applyWordMetrics(element, fontId) {
+        const px = (pt) => `${(pt * PX_PER_PT).toFixed(2)}px`;
+        const vars = {
+          '--doc-font': docFont(fontId).stack, '--doc-body-size': px(WORD_FORMAT.bodySizePt), '--doc-line': String(WORD_FORMAT.lineSpacing),
+          '--doc-after': px(WORD_FORMAT.spaceAfterPt), '--doc-page-width': `${WORD_FORMAT.pageWidthIn * 96}px`, '--doc-margin': `${WORD_FORMAT.marginIn * 96}px`,
+        };
+        for (const [tag, metrics] of Object.entries(WORD_FORMAT.headings)) {
+          Object.assign(vars, { [`--doc-${tag}-size`]: px(metrics.sizePt), [`--doc-${tag}-before`]: px(metrics.beforePt), [`--doc-${tag}-after`]: px(metrics.afterPt) });
+        }
+        Object.entries(vars).forEach(([name, value]) => element.style.setProperty(name, value));
+      }
       const TABLE_SIZES = [[2, 2], [3, 3], [4, 3], [5, 4]];
       const CHECKBOX_HIT_PX = 26;
       const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
@@ -8733,6 +8772,7 @@
         const root = el('div', { class: 'view doc-view' }, buildToolbar(), findBar.element,
           el('div', { class: 'doc-body' }, outline, el('div', { class: 'page-wrap' }, el('div', { class: 'page-shell' }, page, margins.header, margins.footer))), stats);
 
+        applyWordMetrics(root, doc.data.displayFont);
         hydrateImages();
         page.addEventListener('input', sync);
         page.addEventListener('click', onPageClick);
@@ -8816,7 +8856,10 @@
           const toolbar = el('div', { class: 'toolbar' }, [
             ...toolbarKit.historyButtons(() => runCommand('undo'), () => runCommand('redo')),
             action('doc', 'Templates', openTemplates), action('menu', 'Outline', () => root.classList.toggle('is-outline-open')), separator(),
-            select(FONT_CHOICES, value => runCommand('fontName', value), 'Exo 2'), select(SIZE_CHOICES, value => runCommand('fontSize', value), '3'), separator(),
+            el('label', { class: 'doc-font-pick', title: 'Display font: what you see while writing' }, el('span', { text: 'Display' }),
+              select(FONT_CHOICES, value => setFont('displayFont', value), doc.data.displayFont)),
+            el('label', { class: 'doc-font-pick', title: 'Save font: used in Word, PDF and web page exports' }, el('span', { text: 'Save as' }),
+              select(FONT_CHOICES, value => setFont('saveFont', value), doc.data.saveFont)), separator(),
             command('Bold', 'bold', el('b', { text: 'B' })), command('Italic', 'italic', el('i', { text: 'I' })),
             command('Underline', 'underline', el('u', { text: 'U' })), command('Strikethrough', 'strikeThrough', el('s', { text: 'S' })), separator(),
             block('H1', 'H1'), block('H2', 'H2'), block('H3', 'H3'), block('P', 'P'), block('Quote', 'BLOCKQUOTE'), separator(),
@@ -8829,6 +8872,13 @@
           ]);
           toolbar.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); });
           return toolbar;
+        }
+
+        function setFont(part, fontId) {
+          if (!DOC_FONTS.some(font => font.id === fontId)) return;
+          doc.data[part] = fontId;
+          if (part === 'displayFont') applyWordMetrics(root, fontId);
+          router.touch();
         }
 
         function runCommand(name, value = null) {
@@ -8992,9 +9042,10 @@
         async function exportAs(format) {
           const name = fileAccess.safeFileName(doc.title || 'Document');
           try {
-            if (format === 'pdf') { await docExport.printAsPdf(page, doc.title || name, margins); return; }
-            const makers = { docx: () => docExport.toDocx(page, margins), md: () => new Blob([docExport.toMarkdown(page)], { type: 'text/markdown' }),
-              html: () => docExport.toHtml(page, doc.title || name, margins), txt: () => docExport.toText(page) };
+            const font = docFont(doc.data.saveFont);
+            if (format === 'pdf') { await docExport.printAsPdf(page, doc.title || name, margins, font); return; }
+            const makers = { docx: () => docExport.toDocx(page, margins, font), md: () => new Blob([docExport.toMarkdown(page)], { type: 'text/markdown' }),
+              html: () => docExport.toHtml(page, doc.title || name, margins, font), txt: () => docExport.toText(page) };
             fileAccess.download(await makers[format](), `${name}.${format}`);
           } catch (err) {
             notify.show(`Couldn't export: ${err.message}`, { isError: true });
