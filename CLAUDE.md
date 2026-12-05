@@ -142,7 +142,9 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | Notes | PDF (printouts), images, DOCX, MD, TXT, HTML | PDF.js / ours | Apache 2.0 / Ours |
 | Images | PNG, JPG, GIF, WEBP, SVG | Native browser | Free |
 | 3D Models | GLTF, GLB, OBJ, STL | Three.js 0.187.0 + loaders | MIT |
-| 3D Models (export) | STL | Ours (surface nets) | Ours |
+| 3D Models (export) | STL, OBJ (vertex colors), GLB | Ours (surface nets + own writers) | Ours |
+| 3D Models (reference) | STL overlay | Three.js 0.187.0 | MIT |
+| 3D distance functions | Capped cone | After Inigo Quilez | MIT |
 | CAD | DXF | Ours | Ours |
 | Audio | MP3, WAV, OGG | Native browser | Free |
 | Video | MP4, WEBM | Native browser | Free |
