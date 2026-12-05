@@ -39,6 +39,16 @@
     --color-accent-active:   #5050dd;
     --color-accent-subtle:   rgba(110, 110, 255, 0.12);
 
+    /* Color: Logo */
+    --color-logo-top:        #ffffff;
+    --color-logo-bottom:     #7a7aff;
+    --color-logo-glow:       rgba(110, 110, 255, 0.55);
+
+    /* Logo box: every font is fitted into exactly this size */
+    --logo-width:  min(620px, 88vw);
+    --logo-height: calc(var(--logo-width) * 0.085);
+    --logo-morph-blur: 10px;
+
     /* Color: Status */
     --color-success:         #4eca8a;
     --color-warning:         #f0a830;
@@ -229,34 +239,52 @@
     text-align: center;
     padding: 40px 0 10px;
   }
-  /* Morph container: two layers stacked, we crossfade between them */
+  /* Morphing logo: fixed box; each font layer is scaled by JS to fill it exactly */
   .hero-logo {
     position: relative;
-    display: inline-block;
-    min-height: clamp(40px, 8vw, 72px);
+    width: var(--logo-width);
+    height: var(--logo-height);
     margin: 0 auto;
+    filter: drop-shadow(0 0 28px var(--color-logo-glow));
+    opacity: 0;
+    transition: opacity var(--transition-normal);
   }
+  .hero-logo.is-ready { opacity: 1; }
   .hero-logo__layer {
-    display: block;
-    font-size: clamp(28px, 6vw, 52px);
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 100px;
     font-weight: 700;
-    letter-spacing: 0.22em;
-    background: linear-gradient(160deg, #ffffff 0%, #a0a0ff 50%, #6060ff 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    filter: drop-shadow(0 0 28px rgba(110, 110, 255, 0.55));
-    transition: opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+    line-height: 1;
+    font-kerning: none;
     white-space: nowrap;
+    transform-origin: 0 0;
     user-select: none;
   }
-  /* Second layer sits on top of first, absolutely positioned */
-  .hero-logo__layer--b {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
+  .hero-logo__probe { visibility: hidden; }
+  .hero-logo__baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+  .hero-logo__letter {
+    display: inline-block;
+    background: linear-gradient(180deg, var(--color-logo-top) 20%, var(--color-logo-bottom) 85%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition:
+      opacity var(--logo-morph-ms) cubic-bezier(0.4, 0, 0.2, 1),
+      filter  var(--logo-morph-ms) cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .hero p { margin: 14px 0 0; color: var(--color-text-secondary); font-size: 16px; letter-spacing: 0.04em; }
+  .hero-logo__letter.is-hidden { opacity: 0; filter: blur(var(--logo-morph-blur)); }
+  .hero-logo__layer.is-instant .hero-logo__letter { transition: none; }
+  .start-footer {
+    margin-top: var(--space-6);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-text-disabled);
+  }
   .template-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -293,7 +321,7 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(110,110,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
   }
   .template-name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.10em; color: var(--color-text-primary); }
-  .template-desc { font-size: 14px; line-height: 1.35; color: var(--color-text-secondary); }
+  .template-desc { font-family: var(--font-ui); letter-spacing: 0; font-size: 14px; line-height: 1.35; color: var(--color-text-secondary); }
   .template-cta  { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-accent); }
   .template-icon { font-size: 26px; }
   .section-title {
@@ -1451,20 +1479,16 @@
           ]))
         : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
 
-      const logoA = el('span', { class: 'hero-logo__layer hero-logo__layer--a', text: 'PROTOPAD' });
-      const logoB = el('span', { class: 'hero-logo__layer hero-logo__layer--b', text: 'PROTOPAD' });
-      const logoWrap = el('h1', { class: 'hero-logo' }, [logoA, logoB]);
-      logoMorph.mount(logoA, logoB);
+      const logoWrap = el('h1', { class: 'hero-logo', 'aria-label': 'ProtoPad' });
+      logoMorph.mount(logoWrap);
 
       dom.view.replaceChildren(
         el('section', { class: 'view view--start' }, [
-          el('div', { class: 'hero' }, [
-            logoWrap,
-            el('p',  { text: 'The one pad for everything.' }),
-          ]),
+          el('div', { class: 'hero' }, [logoWrap]),
           el('div', { class: 'template-grid' }, cards),
           el('h2',  { class: 'section-title', text: 'RECENT' }),
           ...([].concat(recent)),
+          el('footer', { class: 'start-footer', text: 'The one pad for everything.' }),
         ])
       );
     };
@@ -1790,73 +1814,161 @@
 
     /* =========================================================================
        MODULE: logoMorph
-       Slowly cycles the hero PROTOPAD wordmark through a curated font list.
-       Two span layers crossfade so the transition is a smooth dissolve.
+       Cycles the hero PROTOPAD wordmark through a curated font list.
+       Every font is measured once and fitted to the same box (same cap
+       height, same width) by solving for letter-spacing; any leftover is
+       absorbed by a small horizontal scale. Letters dissolve in a wave
+       from the old font into the new one.
        ======================================================================= */
 
     const logoMorph = (() => {
-      // Curated fonts — all SIL OFL / loaded via Google Fonts above
+      const WORD          = 'PROTOPAD';
+      const BASE_SIZE_PX  = 100;    // layers render at this size, then scale
+      const MIN_SPACING_EM = 0.04;  // never squeeze letters tighter than this
+      const HOLD_MS       = 4200;   // fully-settled time per font
+      const MORPH_MS      = 1400;   // per-letter dissolve duration
+      const STAGGER_MS    = 90;     // delay between letters in the wave
+
+      // All SIL Open Font License, loaded from Google Fonts in <head>
       const FONTS = [
-        { family: '"Orbitron", sans-serif',      spacing: '0.22em' },
-        { family: '"Cinzel", serif',             spacing: '0.18em' },
-        { family: '"Syncopate", sans-serif',     spacing: '0.28em' },
-        { family: '"Rajdhani", sans-serif',      spacing: '0.20em' },
-        { family: '"Josefin Sans", sans-serif',  spacing: '0.26em' },
-        { family: '"Exo 2", sans-serif',         spacing: '0.16em' },
+        '"Orbitron", sans-serif',
+        '"Cinzel", serif',
+        '"Syncopate", sans-serif',
+        '"Rajdhani", sans-serif',
+        '"Josefin Sans", sans-serif',
+        '"Exo 2", sans-serif',
       ];
 
-      const HOLD_MS    = 4800;  // how long each font stays fully visible
-      const FADE_MS    = 1600;  // matches CSS transition duration
+      const _measureCtx = document.createElement('canvas').getContext('2d');
+      let _metrics     = null;   // per-font measurements, filled once
+      let _container   = null;
+      let _front       = null;   // { layer, letters, fontIndex }
+      let _back        = null;
+      let _timer       = null;
+      let _mountToken  = 0;
 
-      let _layerA, _layerB;
-      let _index   = 0;
-      let _timer   = null;
-      let _mounted = false;
+      const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      function _applyFont(el, font) {
-        el.style.fontFamily      = font.family;
-        el.style.letterSpacing   = font.spacing;
+      function _loadFonts() {
+        return Promise.all(FONTS.map(family =>
+          document.fonts.load(`700 ${BASE_SIZE_PX}px ${family}`)
+        ));
+      }
+
+      /** Canvas ink box + DOM baseline for each font. Called once. */
+      function _measureFonts(probe, marker) {
+        _measureCtx.fontKerning = 'none';
+        return FONTS.map(family => {
+          _measureCtx.font = `700 ${BASE_SIZE_PX}px ${family}`;
+          const m = _measureCtx.measureText(WORD);
+          probe.style.fontFamily = family;
+          return {
+            glyphWidth: m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+            inkLeft:    -m.actualBoundingBoxLeft,
+            ascent:     m.actualBoundingBoxAscent,
+            descent:    m.actualBoundingBoxDescent,
+            baseline:   marker.offsetTop,
+          };
+        });
+      }
+
+      /** Pure: spacing + transform that fit one font's ink into the box. */
+      function _fitToBox(metric, boxWidth, boxHeight) {
+        const gaps = WORD.length - 1;
+        const scaleY = boxHeight / (metric.ascent + metric.descent);
+        const idealSpacing = (boxWidth / scaleY - metric.glyphWidth) / gaps;
+        const spacing = Math.max(idealSpacing, MIN_SPACING_EM * BASE_SIZE_PX);
+        const scaleX = boxWidth / (metric.glyphWidth + spacing * gaps);
+        return {
+          spacing,
+          transform: `translate(${-metric.inkLeft * scaleX}px, ${-(metric.baseline - metric.ascent) * scaleY}px) scale(${scaleX}, ${scaleY})`,
+        };
+      }
+
+      function _applyFont(slot, fontIndex) {
+        const box = _container.getBoundingClientRect();
+        const fit = _fitToBox(_metrics[fontIndex], box.width, box.height);
+        slot.fontIndex = fontIndex;
+        slot.layer.style.fontFamily    = FONTS[fontIndex];
+        slot.layer.style.letterSpacing = `${fit.spacing}px`;
+        slot.layer.style.transform     = fit.transform;
+      }
+
+      function _setHidden(slot, isHidden) {
+        slot.letters.forEach(letter => letter.classList.toggle('is-hidden', isHidden));
+      }
+
+      function _buildSlot() {
+        const letters = WORD.split('').map((char, index) => {
+          const letter = el('span', { class: 'hero-logo__letter', text: char });
+          letter.style.transitionDelay = `${index * STAGGER_MS}ms`;
+          return letter;
+        });
+        const layer = el('span', { class: 'hero-logo__layer', 'aria-hidden': 'true' }, letters);
+        return { layer, letters, fontIndex: 0 };
+      }
+
+      /** Snap the back layer to the next font, fully hidden, with no transition. */
+      function _prepareBack(fontIndex) {
+        _back.layer.classList.add('is-instant');
+        _setHidden(_back, true);
+        _applyFont(_back, fontIndex);
+        void _back.layer.offsetWidth;
+        _back.layer.classList.remove('is-instant');
       }
 
       function _step() {
-        if (!_mounted) return;
-        const next = (_index + 1) % FONTS.length;
-
-        // Prepare the hidden layer with the incoming font
-        _applyFont(_layerB, FONTS[next]);
-        // Force a reflow so the transition fires cleanly
-        void _layerB.offsetWidth;
-
-        // Crossfade: fade B in, A out
-        _layerA.style.opacity = '0';
-        _layerB.style.opacity = '1';
-
-        setTimeout(() => {
-          if (!_mounted) return;
-          // Snap A to the new font while invisible, then swap roles
-          _applyFont(_layerA, FONTS[next]);
-          _layerA.style.transition = 'none';
-          _layerA.style.opacity    = '1';
-          void _layerA.offsetWidth;
-          _layerA.style.transition = '';
-
-          _layerB.style.opacity = '0';
-
-          _index = next;
-          _timer = setTimeout(_step, HOLD_MS);
-        }, FADE_MS + 60);
+        if (!_container || !_container.isConnected) return;
+        _prepareBack((_front.fontIndex + 1) % FONTS.length);
+        _setHidden(_front, true);
+        _setHidden(_back, false);
+        [_front, _back] = [_back, _front];
+        _timer = setTimeout(_step, MORPH_MS + STAGGER_MS * (WORD.length - 1) + HOLD_MS);
       }
 
-      function mount(a, b) {
-        _layerA = a; _layerB = b; _mounted = true;
-        _applyFont(_layerA, FONTS[0]);
-        _timer = setTimeout(_step, HOLD_MS);
+      function _start(container) {
+        const marker = el('span', { class: 'hero-logo__baseline' });
+        const probe  = el('span', { class: 'hero-logo__layer hero-logo__probe', 'aria-hidden': 'true' }, ['P', marker]);
+        container.append(probe);
+        if (!_metrics) _metrics = _measureFonts(probe, marker);
+        probe.remove();
+
+        _front = _buildSlot();
+        _back  = _buildSlot();
+        container.append(_back.layer, _front.layer);
+        _applyFont(_front, 0);
+        _prepareBack(1);
+        container.classList.add('is-ready');
+
+        if (!isReducedMotion()) _timer = setTimeout(_step, HOLD_MS);
+      }
+
+      function mount(container) {
+        unmount();
+        _container = container;
+        _container.style.setProperty('--logo-morph-ms', `${MORPH_MS}ms`);
+        const token = ++_mountToken;
+        _loadFonts()
+          .catch(err => console.warn('[logoMorph] Font load failed:', err))
+          .then(() => {
+            if (token !== _mountToken || !container.isConnected) return;
+            _start(container);
+          });
       }
 
       function unmount() {
-        _mounted = false;
+        _mountToken++;
         clearTimeout(_timer);
+        _timer = null;
+        _container = null;
       }
+
+      function _onResize() {
+        if (!_container || !_front) return;
+        _applyFont(_front, _front.fontIndex);
+        _applyFont(_back, _back.fontIndex);
+      }
+      window.addEventListener('resize', _onResize);
 
       return { mount, unmount };
     })();
