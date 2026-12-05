@@ -442,8 +442,12 @@
     margin-bottom: 8px;
   }
   .start-actions .section-title { margin: 0; }
-  .start-open { display: inline-flex; align-items: center; gap: var(--space-2); }
-  .start-open .icon { font-size: var(--icon-size-md); }
+  .start-actions__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+  .start-open,
+  .start-offline { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .start-open .icon,
+  .start-offline .icon { font-size: var(--icon-size-md); }
+  .start-offline.is-saved { border-color: var(--color-accent-border); color: var(--color-accent); cursor: default; }
   .view.is-drop-target {
     outline: 2px dashed var(--color-accent);
     outline-offset: -8px;
@@ -1028,7 +1032,7 @@
     <header class="topbar" id="app-topbar">
       <button id="home-button" class="topbar-btn is-ghost" type="button" title="Back to start" hidden></button>
       <span class="brand">PROTOPAD</span>
-      <input type="text" id="title-input" placeholder="Untitled" aria-label="Document title" hidden>
+      <input type="text" id="title-input" aria-label="Document title" hidden>
       <span class="grow"></span>
       <button id="save-button" class="topbar-btn" type="button" title="Save as .fpad" hidden></button>
       <span class="saved-label" id="saved-label" hidden>Saved <span class="saved-time" id="saved-time"></span></span>
@@ -1105,7 +1109,7 @@
         label:       'Document',
         icon:        'doc',
         formats:     ['html', 'txt', 'md', 'docx', 'pdf', 'fpad'],
-        create:      () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
+        create:      () => ({ html: '<p><br></p>' }),
       },
       sheet: {
         label:       'Spreadsheet',
@@ -1117,7 +1121,7 @@
         label:       'Presentation',
         icon:        'slides',
         formats:     ['pptx', 'odp', 'pdf', 'md', 'txt', 'fpad'],
-        create:      () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
+        create:      () => ({ slides: [{ title: '', body: '' }] }),
       },
       model: {
         label:       '3D Model',
@@ -1200,6 +1204,7 @@
       eraser:   ['M14.5 4.5l5 5L10 19H6.5l-3-3z', 'M9 10l5 5', 'M13 19h7'],
       import:   ['M12 15V3', 'M7 8l5-5 5 5', 'M4 15v5h16v-5'],
       open:     ['M3 19V5h6l2 2h10v4', 'M3 19l3-8h17l-3 8z'],
+      check:    ['M5 12.5l4.5 4.5L19 7'],
       'chevron-up':   ['M6 15l6-6 6 6'],
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
@@ -1491,11 +1496,16 @@
         return blob;
       }
 
+      /** True if a file with this id is stored. */
+      async function has(id) {
+        return (await _run('readonly', store => store.count(id))) > 0;
+      }
+
       async function remove(id) {
         await _run('readwrite', store => store.delete(id));
       }
 
-      return { put, get, remove };
+      return { put, get, has, remove };
     })();
 
     /* =========================================================================
@@ -1626,52 +1636,171 @@
 
     /* =========================================================================
        MODULE: libraries
-       Heavy third-party libraries, loaded from a CDN only the first time a
-       file needs them, so index.html stays a single small file. Versions and
-       licenses live here (Three.js URLs are also in the import map in <head>).
+       Heavy third-party libraries. The first time one is needed it downloads
+       from its CDN and is saved on the device (assetStore); from then on it
+       loads from the saved copy, online or offline. Saved files are linked to
+       each other as in-memory modules using the explicit import lists below
+       (scanning would catch the example imports inside library comments).
+       If linking ever fails, loading falls back to the CDN (Three.js via the
+       import map in <head>). Versions and licenses live here:
          PDF.js 6.5.438  Apache-2.0  (Mozilla)
          SheetJS 0.20.3  Apache-2.0  (SheetJS LLC, official CDN)
          Three.js 0.187  MIT         (three.js authors)
        ======================================================================= */
 
     const libraries = (() => {
-      const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
-      const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
-      const LABELS = { pdfjs: 'the PDF reader', sheetjs: 'the Excel reader', three: 'the 3D viewer' };
-      const _cache = {};
+      const STORAGE_PREFIX = 'lib|';
+      const THREE_MODULE = 'build/three.module.js';
+      const BUNDLES = {
+        pdfjs: {
+          label: 'the PDF reader',
+          base: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/',
+          files: [{ path: 'pdf.min.mjs' }, { path: 'pdf.worker.min.mjs' }],
+        },
+        sheetjs: {
+          label: 'the Excel reader',
+          base: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/',
+          files: [{ path: 'xlsx.mjs' }],
+        },
+        three: {
+          label: 'the 3D viewer',
+          base: 'https://cdn.jsdelivr.net/npm/three@0.187.0/',
+          files: [   // dependency order: every file comes after the files it imports
+            { path: 'build/three.core.js' },
+            { path: THREE_MODULE, imports: { './three.core.js': 'build/three.core.js' } },
+            { path: 'examples/jsm/utils/BufferGeometryUtils.js', imports: { three: THREE_MODULE } },
+            { path: 'examples/jsm/utils/SkeletonUtils.js', imports: { three: THREE_MODULE } },
+            { path: 'examples/jsm/loaders/GLTFLoader.js', imports: {
+              three: THREE_MODULE,
+              '../utils/BufferGeometryUtils.js': 'examples/jsm/utils/BufferGeometryUtils.js',
+              '../utils/SkeletonUtils.js': 'examples/jsm/utils/SkeletonUtils.js',
+            } },
+            { path: 'examples/jsm/loaders/OBJLoader.js', imports: { three: THREE_MODULE } },
+            { path: 'examples/jsm/loaders/STLLoader.js', imports: { three: THREE_MODULE } },
+            { path: 'examples/jsm/controls/OrbitControls.js', imports: { three: THREE_MODULE } },
+          ],
+        },
+      };
 
-      const LOADERS = {
-        async pdfjs() {
-          const pdfjs = await import(PDFJS_BASE + 'pdf.min.mjs');
-          pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+      /** Builds each library's public API from an importer and a URL lookup (saved or CDN). */
+      const FINISHERS = {
+        async pdfjs(importPath, urlOf) {
+          const pdfjs = await importPath('pdf.min.mjs');
+          pdfjs.GlobalWorkerOptions.workerSrc = urlOf('pdf.worker.min.mjs');
           return pdfjs;
         },
-        sheetjs: () => import(SHEETJS_URL),
-        async three() {
+        sheetjs: (importPath) => importPath('xlsx.mjs'),
+        async three(importPath) {
           const [THREE, gltf, obj, stl, controls] = await Promise.all([
-            import('three'),
-            import('three/addons/loaders/GLTFLoader.js'),
-            import('three/addons/loaders/OBJLoader.js'),
-            import('three/addons/loaders/STLLoader.js'),
-            import('three/addons/controls/OrbitControls.js'),
+            importPath(THREE_MODULE),
+            importPath('examples/jsm/loaders/GLTFLoader.js'),
+            importPath('examples/jsm/loaders/OBJLoader.js'),
+            importPath('examples/jsm/loaders/STLLoader.js'),
+            importPath('examples/jsm/controls/OrbitControls.js'),
           ]);
           return { THREE, GLTFLoader: gltf.GLTFLoader, OBJLoader: obj.OBJLoader, STLLoader: stl.STLLoader, OrbitControls: controls.OrbitControls };
         },
       };
 
-      /** Resolves the library; rejects with a readable message when offline. */
+      /** CDN-only importers, used when the saved copy can't be linked. */
+      const NETWORK_IMPORTERS = {
+        pdfjs: (path) => import(BUNDLES.pdfjs.base + path),
+        sheetjs: (path) => import(BUNDLES.sheetjs.base + path),
+        three: (path) => import(path === THREE_MODULE ? 'three' : 'three/addons/' + path.replace('examples/jsm/', '')),
+      };
+
+      const _cache = {};
+      const storageId = (url) => STORAGE_PREFIX + url;
+      const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      async function _download(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`${response.status} for ${url}`);
+        return response.text();
+      }
+
+      /** Source text of every file in the bundle; downloads and saves any that are missing. */
+      async function _sources(name) {
+        const { base, files } = BUNDLES[name];
+        const sources = {};
+        for (const { path } of files) {
+          const id = storageId(base + path);
+          if (await assetStore.has(id)) {
+            sources[path] = await (await assetStore.get(id)).text();
+          } else {
+            sources[path] = await _download(base + path);
+            await assetStore.put(new Blob([sources[path]], { type: 'text/javascript' }), id);
+          }
+        }
+        return sources;
+      }
+
+      /** Points a file's import specifiers at the in-memory URLs of the files they name. */
+      function rewriteImports(source, imports, urlsByPath) {
+        return Object.entries(imports || {}).reduce((text, [specifier, path]) =>
+          text.replace(new RegExp(`(\\bfrom\\s*)(['"])${escapeRegExp(specifier)}\\2`, 'g'), `$1"${urlsByPath[path]}"`), source);
+      }
+
+      function _link(name, sources) {
+        const urlsByPath = {};
+        for (const file of BUNDLES[name].files) {
+          const text = rewriteImports(sources[file.path], file.imports, urlsByPath);
+          urlsByPath[file.path] = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+        }
+        return urlsByPath;
+      }
+
+      async function _loadSaved(name) {
+        const urls = _link(name, await _sources(name));
+        return FINISHERS[name]((path) => import(urls[path]), (path) => urls[path]);
+      }
+
+      async function _loadFromNetwork(name) {
+        return FINISHERS[name](NETWORK_IMPORTERS[name], (path) => BUNDLES[name].base + path);
+      }
+
+      /** Resolves the library; rejects with a readable message when it can't be reached. */
       function load(name) {
         if (!_cache[name]) {
-          _cache[name] = LOADERS[name]().catch(err => {
-            delete _cache[name];
-            console.warn(`[libraries] ${name} failed to load`, err);
-            throw new Error(`Couldn't load ${LABELS[name]}. Check your internet connection and try again.`);
-          });
+          _cache[name] = _loadSaved(name)
+            .catch(err => {
+              console.warn(`[libraries] Saved copy of ${name} unavailable, trying the CDN:`, err);
+              return _loadFromNetwork(name);
+            })
+            .catch(err => {
+              delete _cache[name];
+              console.warn(`[libraries] ${name} failed to load`, err);
+              throw new Error(`Couldn't load ${BUNDLES[name].label}. Connect to the internet once to download it.`);
+            });
         }
         return _cache[name];
       }
 
-      return { load };
+      async function isSaved(name) {
+        const { base, files } = BUNDLES[name];
+        for (const { path } of files) if (!(await assetStore.has(storageId(base + path)))) return false;
+        return true;
+      }
+
+      async function areAllSaved() {
+        for (const name of Object.keys(BUNDLES)) if (!(await isSaved(name))) return false;
+        return true;
+      }
+
+      /** Downloads every library for offline use and asks the browser to keep the storage. */
+      async function saveAll() {
+        let bytes = 0;
+        for (const name of Object.keys(BUNDLES)) {
+          const sources = await _sources(name);
+          bytes += Object.values(sources).reduce((sum, text) => sum + text.length, 0);
+        }
+        if (navigator.storage && navigator.storage.persist) {
+          await navigator.storage.persist().catch(err => console.warn('[libraries] Persistent storage not granted:', err));
+        }
+        return bytes;
+      }
+
+      return { load, saveAll, areAllSaved };
     })();
 
     /* =========================================================================
@@ -2445,7 +2574,7 @@
 
         const topbar = el('header', { class: 'freepad__topbar' },
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Back', onclick: () => { _disposeLayers(); onBack(); } }, svgIcon('back')),
-          el('span',   { class: 'freepad__topbar-title', text: doc.title || 'Untitled FreePad' }),
+          el('span',   { class: 'freepad__topbar-title', text: doc.title }),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Save as .fpad', onclick: _saveFpad }, svgIcon('download')),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
         );
@@ -4482,6 +4611,34 @@
         el('span', { class: 'template-cta', text: 'NEW →' }));
     }
 
+    /** Button that saves the PDF, Excel and 3D readers on the device for offline use. */
+    function offlineReadersButton() {
+      const label = el('span', { text: 'Save readers offline' });
+      const button = el('button', { type: 'button', class: 'start-offline', title: 'Download the PDF, Excel and 3D readers (about 5 MB) so those files open without internet' }, svgIcon('download'), label);
+      const showSaved = () => {
+        button.replaceChildren(svgIcon('check'), el('span', { text: 'Readers saved offline' }));
+        button.classList.add('is-saved');
+        button.title = 'PDF, Excel and 3D files open without internet on this device';
+      };
+      button.addEventListener('click', async () => {
+        if (button.classList.contains('is-saved')) return;
+        button.disabled = true;
+        label.textContent = 'Downloading…';
+        try {
+          const bytes = await libraries.saveAll();
+          showSaved();
+          notify.show(`Saved ${(bytes / 1048576).toFixed(1)} MB of readers for offline use`);
+        } catch (err) {
+          label.textContent = 'Save readers offline';
+          notify.show(`Couldn't download the readers: ${err.message}`, { isError: true });
+        } finally {
+          button.disabled = false;
+        }
+      });
+      libraries.areAllSaved().then(isSaved => { if (isSaved) showSaved(); }).catch(err => console.warn('[start] Offline check failed:', err));
+      return button;
+    }
+
     function attachDropTarget(target) {
       const setActive = (isActive) => target.classList.toggle('is-drop-target', isActive);
       target.addEventListener('dragover', (event) => { event.preventDefault(); setActive(true); });
@@ -4515,7 +4672,9 @@
       const section = el('section', { class: 'view' }, [
         el('div', { class: 'hero' }, [logoWrap]),
         el('div', { class: 'template-grid' }, cards),
-        el('div', { class: 'start-actions' }, el('h2', { class: 'section-title', text: 'RECENT' }), openButton),
+        el('div', { class: 'start-actions' },
+          el('h2', { class: 'section-title', text: 'RECENT' }),
+          el('div', { class: 'start-actions__buttons' }, offlineReadersButton(), openButton)),
         ...([].concat(recent)),
         el('footer', { class: 'start-footer', text: 'The one pad for everything.' }),
       ]);
@@ -4627,7 +4786,7 @@
       const slides = doc.data.slides;
       let index = 0;
       const thumbs     = el('div', { class: 'thumbs' });
-      const titleInput = el('input',    { type: 'text', class: 'slide-title', placeholder: 'Slide title' });
+      const titleInput = el('input',    { type: 'text', class: 'slide-title', 'aria-label': 'Slide title' });
       const bodyInput  = el('textarea', { class: 'slide-body', placeholder: 'Slide text' });
       const counter    = el('div', { class: 'caption' });
 
@@ -4638,7 +4797,7 @@
           onclick: () => { index = i; showSlide(); drawThumbs(); },
         }, [
           el('span', { class: 'thumb-number', text: String(i + 1) }),
-          el('span', { class: 'thumb-title',  text: slide.title || 'Untitled' }),
+          el('span', { class: 'thumb-title',  text: slide.title }),
         ])));
       }
       function showSlide() {
@@ -4648,11 +4807,11 @@
       }
       function changed(nextIndex) { index = nextIndex; router.touch(); showSlide(); drawThumbs(); }
 
-      titleInput.addEventListener('input', () => { slides[index].title = titleInput.value; router.touch(); const lbl = thumbs.querySelectorAll('.thumb-title')[index]; if (lbl) lbl.textContent = titleInput.value || 'Untitled'; });
+      titleInput.addEventListener('input', () => { slides[index].title = titleInput.value; router.touch(); const lbl = thumbs.querySelectorAll('.thumb-title')[index]; if (lbl) lbl.textContent = titleInput.value; });
       bodyInput.addEventListener('input',  () => { slides[index].body  = bodyInput.value;  router.touch(); });
 
       const actions = el('div', { class: 'toolbar' }, [
-        el('button', { type: 'button', text: '+ Slide',    onclick: () => { slides.splice(index + 1, 0, { title: 'New slide', body: '' }); changed(index + 1); } }),
+        el('button', { type: 'button', text: '+ Slide',    onclick: () => { slides.splice(index + 1, 0, { title: '', body: '' }); changed(index + 1); } }),
         el('button', { type: 'button', class: 'is-danger', text: 'Delete',    onclick: () => { if (slides.length < 2) return; slides.splice(index, 1); changed(Math.max(0, index - 1)); } }),
         el('button', { type: 'button', text: 'Move up',    onclick: () => { if (index < 1) return; [slides[index-1],slides[index]]=[slides[index],slides[index-1]]; changed(index-1); } }),
         el('button', { type: 'button', text: 'Move down',  onclick: () => { if (index >= slides.length-1) return; [slides[index+1],slides[index]]=[slides[index],slides[index+1]]; changed(index+1); } }),
@@ -4770,7 +4929,7 @@
         const doc = {
           id:      Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
           type,
-          title:   options.title || `Untitled ${TEMPLATES[type].label}`,
+          title:   options.title || '',
           updated: Date.now(),
           data:    options.data || TEMPLATES[type].create(),
         };
