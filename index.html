@@ -82,8 +82,7 @@
 
     /* Typography */
     --font-display: "Orbitron", "Eurostile", sans-serif;
-    --font-ui:      system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-serif:   Georgia, serif;
+    --font-ui:      "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono:    "Cascadia Code", "Fira Code", "Courier New", monospace;
     --font-size-xs: 11px;
     --font-size-sm: 13px;
@@ -485,7 +484,7 @@
     border-radius: var(--radius-md);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
     color: var(--color-text-primary);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-size: 17px;
     line-height: 1.7;
     outline: none;
@@ -555,7 +554,7 @@
   }
   .slide-body {
     flex: 1; padding: 0; border: none; background: transparent;
-    font-family: var(--font-serif); font-size: 19px; line-height: 1.6;
+    font-family: var(--font-ui); font-size: 19px; line-height: 1.6;
     color: var(--color-text-secondary); resize: none;
   }
   .slide-title:focus, .slide-body:focus { outline: none; box-shadow: none; }
@@ -604,7 +603,7 @@
   }
   .player-slide p {
     margin: 0;
-    font-family: var(--font-serif); font-size: clamp(18px, 2.6vw, 32px);
+    font-family: var(--font-ui); font-size: clamp(18px, 2.6vw, 32px);
     line-height: 1.5; color: var(--color-text-secondary); white-space: pre-wrap;
   }
   .player-count {
@@ -748,7 +747,7 @@
     color: var(--color-text-primary);
   }
   .freepad-layer.is-interactive .freepad-layer__panel { border-color: var(--color-accent-border); }
-  .freepad-layer__document { font-family: var(--font-serif); font-size: 16px; line-height: 1.65; }
+  .freepad-layer__document { font-family: var(--font-ui); font-size: 16px; line-height: 1.65; }
   .freepad-layer__document a { color: var(--color-accent); }
   .freepad-layer__title { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 14px; letter-spacing: 0.08em; color: var(--color-accent); }
   .freepad-layer__code { margin: 0; font-family: var(--font-mono); font-size: var(--font-size-xs); white-space: pre; }
@@ -1019,7 +1018,7 @@
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -4534,7 +4533,7 @@
       const block = (label, tag) => el('button', { type: 'button', onclick: () => runBlock(tag) }, label);
 
       const fontSelect = el('select', { onchange: e => runCommand('fontName', e.target.value) },
-        [['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Courier New','Courier New']].map(([v,l]) => el('option', { value: v, text: l })));
+        [['Exo 2','Exo 2'],['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Courier New','Courier New']].map(([v,l]) => el('option', { value: v, text: l })));
       const sizeSelect = el('select', { onchange: e => runCommand('fontSize', e.target.value) },
         [['2','Small'],['3','Normal'],['4','Large'],['5','Big'],['6','Huge']].map(([v,l]) => el('option', { value: v, text: l, selected: v === '3' })));
 
