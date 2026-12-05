@@ -1138,6 +1138,183 @@
   .pen-test__dot[data-action="lasso"] { background: transparent; border: 2px dashed var(--color-accent); }
   #settings-button { width: var(--control-height); padding: 0; justify-content: center; }
 
+  /* 16. Notes */
+  .notes {
+    --note-rule:   color-mix(in srgb, var(--color-text-secondary) 22%, transparent);
+    --note-margin: color-mix(in srgb, var(--color-danger) 45%, transparent);
+    --notes-sidebar-width: 260px;
+    --note-header-height: 120px;
+    display: grid;
+    grid-template-columns: var(--notes-sidebar-width) 1fr;
+    height: 100%;
+    min-height: 0;
+  }
+  .notes--sidebar-closed { grid-template-columns: 0 1fr; }
+  .notes__sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-right: 1px solid var(--glass-border);
+  }
+  .notes--sidebar-closed .notes__sidebar { border-right: 0; }
+  .notes__sidebar-head { display: flex; gap: var(--space-1); padding: var(--space-3); border-bottom: 1px solid var(--glass-border); }
+  .notes__search { flex: 1; min-width: 0; height: 32px; }
+  .notes__sidebar-body { flex: 1; overflow: auto; padding: var(--space-2); }
+  .notes__group { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-3); }
+  .notes__group-title {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--color-accent);
+  }
+  .notes__icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; padding: 0; flex-shrink: 0;
+    border-color: transparent; background: transparent; box-shadow: none;
+    color: var(--color-text-secondary);
+  }
+  .notes__icon-btn .icon { font-size: 14px; }
+  .notes__icon-btn.is-on { color: var(--color-accent); border-color: var(--color-accent-border); }
+  .notes__section, .notes__page-item, .notes__result {
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: var(--font-size-sm);
+  }
+  .notes__section:hover, .notes__page-item:hover, .notes__result:hover { background: var(--color-bg-hover); }
+  .notes__section.is-active, .notes__page-item.is-active { background: var(--color-accent-subtle); border-color: var(--color-accent-border); }
+  .notes__section .notes__icon-btn, .notes__page-item .notes__icon-btn { opacity: 0; }
+  .notes__section:hover .notes__icon-btn, .notes__page-item:hover .notes__icon-btn,
+  .notes__section.is-active .notes__icon-btn, .notes__page-item.is-active .notes__icon-btn { opacity: 1; }
+  .notes__section-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .notes__section-name, .notes__page-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .notes__page-title.is-dated { color: var(--color-text-secondary); }
+  .notes__rename { flex: 1; min-width: 0; height: 26px; font-size: var(--font-size-sm); }
+  .notes__result { flex-direction: column; align-items: flex-start; gap: 0; }
+  .notes__result small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+  .notes__result.is-done span { text-decoration: line-through; color: var(--color-text-secondary); }
+  .notes__empty { padding: var(--space-3); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+  .notes__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .notes__toolbar {
+    display: flex; align-items: center; gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .notes__toolbar::-webkit-scrollbar { display: none; }
+  .notes__tag-select, .notes__paper-select { height: 32px; flex-shrink: 0; }
+  .notes__scroller { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-3) var(--space-6); }
+  .note-page-sizer { position: relative; margin: 0 auto; }
+  .note-page {
+    --note-scale: 1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 960px;
+    transform: scale(var(--note-scale));
+    transform-origin: 0 0;
+    background-color: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+  }
+  /* Paper pattern starts below the page header. */
+  .note-page::before { content: ""; position: absolute; inset: var(--note-header-height) 0 0; border-radius: 0 0 var(--radius-md) var(--radius-md); pointer-events: none; }
+  .note-page[data-paper="lined"]::before   { background-image: repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px 32px); }
+  .note-page[data-paper="grid"]::before    { background-image: linear-gradient(var(--note-rule) 1px, transparent 1px), linear-gradient(90deg, var(--note-rule) 1px, transparent 1px); background-size: 24px 24px; }
+  .note-page[data-paper="dotted"]::before  { background-image: radial-gradient(circle, var(--note-rule) 1.3px, transparent 1.6px); background-size: 24px 24px; }
+  .note-page[data-paper="cornell"]::before {
+    background-image:
+      linear-gradient(90deg, transparent 239px, var(--note-margin) 239px 241px, transparent 241px),
+      repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px 32px);
+  }
+  .note-page__header { position: relative; z-index: 1; padding: 36px 48px 0; }
+  .note-page .note-page__title {
+    width: 100%; height: auto; padding: 0;
+    border: 0; border-bottom: 1px solid var(--glass-border); border-radius: 0;
+    background: transparent; box-shadow: none;
+    font-family: var(--font-ui); font-size: 28px; font-weight: 600; color: var(--color-text-primary);
+  }
+  .note-page .note-page__title:focus-visible { box-shadow: none; border-bottom-color: var(--color-accent); }
+  .note-page__stamp { margin-top: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .note-page__content { position: absolute; inset: 0; }
+  .note-ink { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .note-ink .freepad-draw-canvas { pointer-events: none; }
+  .notes.is-pen-near .note-ink .freepad-draw-canvas,
+  .notes.is-draw-mode .note-ink .freepad-draw-canvas { pointer-events: auto; }
+  .note-box { position: absolute; z-index: 2; min-height: 32px; }
+  .note-box__handle {
+    position: absolute; left: 0; right: 0; top: -12px; height: 12px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    background: var(--color-accent-subtle);
+    cursor: move; opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+  .note-box:hover .note-box__handle, .note-box:focus-within .note-box__handle { opacity: 1; }
+  .note-box__content {
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    outline: none;
+    font-size: 16px;
+    line-height: 32px;
+    color: var(--color-text-primary);
+  }
+  .note-box:hover .note-box__content, .note-box__content:focus { border-color: var(--color-accent-border); }
+  .note-box__content h3 { margin: 0; font-size: 18px; color: var(--color-accent); }
+  .note-box__content p, .note-box__content li { margin: 0; }
+  .note-box__content a { color: var(--color-accent); }
+  .note-box__grip { position: absolute; right: -6px; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+  .note-tag { display: inline-block; width: 1.4em; margin-right: 4px; text-align: center; cursor: default; user-select: none; }
+  .note-tag[data-tag="todo"]::before      { content: "☐"; cursor: pointer; color: var(--color-accent); }
+  .note-tag[data-tag="todo"][data-done="true"]::before { content: "☑"; }
+  .note-tag[data-tag="important"]::before { content: "★"; color: var(--color-accent); }
+  .note-tag[data-tag="question"]::before  { content: "?"; font-weight: 700; color: var(--color-accent); }
+  .note-tag[data-tag="idea"]::before      { content: "💡"; }
+  .note-tag[data-tag="followup"]::before  { content: "⚑"; color: var(--color-danger); }
+  .note-image { position: absolute; z-index: 1; }
+  .note-image__img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: move; border-radius: var(--radius-sm); }
+  .note-item__remove {
+    position: absolute; top: 4px; right: 4px;
+    width: 26px; height: 26px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity var(--transition-fast);
+  }
+  .note-image:hover .note-item__remove, .note-audio:hover .note-item__remove { opacity: 1; }
+  .note-item__remove .icon { font-size: 14px; }
+  .note-audio {
+    position: absolute; z-index: 2;
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--color-accent-border);
+    border-radius: var(--radius-lg);
+  }
+  .note-audio audio { height: 32px; flex: 1; min-width: 0; }
+  .note-audio__label { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); cursor: move; white-space: nowrap; }
+  .note-audio__label .icon { color: var(--color-accent); }
+  .choice-dialog { width: min(760px, calc(100vw - 2 * var(--space-4))); }
+  .choice-dialog__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3); padding: var(--space-4); overflow: auto; max-height: 70dvh; }
+  .choice-dialog__item { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); height: auto; padding: var(--space-2); font-family: var(--font-ui); font-size: var(--font-size-sm); letter-spacing: 0; text-align: left; }
+  .choice-dialog__paper { position: relative; display: block; aspect-ratio: 3 / 4; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); background-color: var(--glass-bg-strong); }
+  .choice-dialog__paper[data-paper="lined"]   { background-image: repeating-linear-gradient(to bottom, transparent 0 7px, var(--color-border-subtle) 7px 8px); }
+  .choice-dialog__paper[data-paper="grid"]    { background-image: linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size: 8px 8px; }
+  .choice-dialog__paper[data-paper="dotted"]  { background-image: radial-gradient(circle, var(--color-text-disabled) 0.8px, transparent 1px); background-size: 8px 8px; }
+  .choice-dialog__paper[data-paper="cornell"] { background-image: linear-gradient(90deg, transparent 24%, var(--color-danger) 24% calc(24% + 1px), transparent calc(24% + 1px)), repeating-linear-gradient(to bottom, transparent 0 7px, var(--color-border-subtle) 7px 8px); }
+  .choice-dialog__box { position: absolute; height: 10%; border: 1px solid var(--color-accent-border); border-radius: 2px; background: var(--color-accent-subtle); }
+  @media (max-width: 760px) {
+    .notes { grid-template-columns: 1fr; }
+    .notes__sidebar { position: absolute; z-index: var(--z-panel); width: min(300px, 85vw); height: calc(100% - var(--topbar-height)); box-shadow: var(--glass-shadow); }
+    .notes--sidebar-closed .notes__sidebar { display: none; }
+  }
+
   /* 12. Motion */
   @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
   @media (prefers-reduced-motion: reduce) {
@@ -1211,6 +1388,9 @@
     const FREEPAD_DEFAULT_STROKE_WIDTH         = 2;
 
     const APP_NAME = 'ProtoPad';
+    const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
+    const NOTES_PAGE_MARGIN = 24;   // Notes inset from the page edge for imported content
+    const NOTES_CONTENT_TOP = 140;  // Notes first content line, below the 120px title header
 
     // FreePad layer types and the file extensions each one imports (license-confirmed;
     // libraries in MODULE: libraries, our own readers in MODULE: fileFormats)
@@ -1236,6 +1416,12 @@
         icon:        'layers',
         formats:     FREEPAD_LAYER_TYPES.flatMap(t => t.extensions).filter(ext => ext !== 'htm'),
         create:      () => ({ layers: [] }),
+      },
+      notes: {
+        label:       'Notes',
+        icon:        'notebook',
+        formats:     ['pdf', 'png', 'jpg', 'jpeg', 'md', 'txt', 'docx', 'html', 'fpad'],
+        create:      () => notesModel.createNotebook(),
       },
       doc: {
         label:       'Document',
@@ -1345,6 +1531,14 @@
       ellipse:  ['M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z'],
       gear:     ['M12 9a3 3 0 110 6 3 3 0 010-6z', 'M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3', 'M4.9 4.9L7 7', 'M17 17l2.1 2.1', 'M4.9 19.1L7 17', 'M17 7l2.1-2.1'],
       close:    ['M6 6l12 12', 'M18 6L6 18'],
+      notebook: ['M6 3h12v18H6z', 'M9 3v18', 'M3 7h3', 'M3 12h3', 'M3 17h3', 'M12 8h4', 'M12 11h4'],
+      tag:      ['M3 12V3h9l9 9-9 9z', 'M8 7.5a.5.5 0 110 1 .5.5 0 010-1z'],
+      menu:     ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+      type:     ['M5 6V4h14v2', 'M12 4v16', 'M9 20h6'],
+      calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v5', 'M16 3v5'],
+      link:     ['M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1', 'M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1'],
+      mic:      ['M9 4a3 3 0 016 0v7a3 3 0 01-6 0z', 'M5 11a7 7 0 0014 0', 'M12 18v3'],
+      stop:     ['M6 6h12v12H6z'],
       'chevron-up':   ['M6 15l6-6 6 6'],
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
@@ -2091,7 +2285,7 @@
       }
 
       function mount(canvas, callbacks) {
-        const { onStrokeStart, onStrokePoint, onStrokeEnd } = callbacks;
+        const { onStrokeStart, onStrokePoint, onStrokeEnd, isMouseAllowed = () => true } = callbacks;
         let _isDrawing = false;
         let _drawingPointerId = null;
 
@@ -2108,7 +2302,7 @@
         function _shouldDraw(event) {
           const kind = kindOf(event);
           if (kind === 'pen') return true;
-          return kind === 'mouse' && (event.buttons & (BUTTONS.primary | BUTTONS.barrel)) !== 0;
+          return kind === 'mouse' && isMouseAllowed() && (event.buttons & (BUTTONS.primary | BUTTONS.barrel)) !== 0;
         }
         function _endStroke(event) {
           if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
@@ -2485,6 +2679,7 @@
           onStrokeStart(point) { state.gesture = _startGesture(point); },
           onStrokePoint(point) { if (state.gesture) _continueGesture(state.gesture, point); },
           onStrokeEnd() { if (state.gesture) { const gesture = state.gesture; state.gesture = null; _finishGesture(gesture); } },
+          isMouseAllowed: options.isMouseAllowed,
         });
 
         /** Reverts the last action; with no history (fresh mount) removes the newest stroke. */
@@ -4126,17 +4321,22 @@
         'ul', 'ol', 'li', 'br', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'a', 'hr']);
       const DROPPED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
         'noscript', 'form', 'input', 'button', 'select', 'textarea', 'link', 'meta', 'head', 'title', 'canvas', 'video', 'audio', 'img']);
-      const isSafeUrl = (url) => /^(https?:|mailto:)/i.test(url.trim());
+      const isSafeUrl = (url) => /^(https?:|mailto:)/i.test(url.trim()) || /^#page:[\w-]+$/.test(url.trim());
+      const NOTE_TAGS = new Set(['todo', 'important', 'question', 'idea', 'followup']);
 
       function _cleanNode(node) {
         if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent);
         if (node.nodeType !== Node.ELEMENT_NODE) return null;
         const tag = node.localName;
         if (DROPPED_TAGS.has(tag)) return null;
+        if (tag === 'span' && NOTE_TAGS.has(node.getAttribute('data-tag'))) {
+          return el('span', { dataset: { tag: node.getAttribute('data-tag'), done: node.getAttribute('data-done') === 'true' ? 'true' : 'false' } });
+        }
         const children = [...node.childNodes].map(_cleanNode).filter(Boolean);
         if (!ALLOWED_TAGS.has(tag)) return children;
         const href = tag === 'a' ? node.getAttribute('href') : null;
-        const props = href && isSafeUrl(href) ? { href, target: '_blank', rel: 'noopener noreferrer' } : {};
+        const isInternal = href && href.startsWith('#page:');
+        const props = href && isSafeUrl(href) ? (isInternal ? { href } : { href, target: '_blank', rel: 'noopener noreferrer' }) : {};
         return el(tag, props, children);
       }
 
@@ -4689,6 +4889,34 @@
         return modelScene.createShape(raw.kind, index, fields);
       }
 
+      const _placed = (raw) => ({ x: asNumber(raw.x, 0), y: asNumber(raw.y, 0), width: Math.max(40, asNumber(raw.width, 320)) });
+
+      function _notePage(raw) {
+        if (!isPlainObject(raw)) return null;
+        const media = (list) => asArray(list).filter(item => isPlainObject(item) && typeof item.assetId === 'string');
+        return {
+          id: asString(raw.id) || notesModel.makeId('pg'),
+          title: asString(raw.title),
+          createdAt: asNumber(raw.createdAt, Date.now()),
+          paper: ['blank', 'lined', 'grid', 'dotted', 'cornell'].includes(raw.paper) ? raw.paper : 'lined',
+          strokes: asArray(raw.strokes).filter(stroke => isPlainObject(stroke) && Array.isArray(stroke.points)),
+          boxes: asArray(raw.boxes).filter(isPlainObject).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('bx'), html: sanitizedHtml(item.html) })),
+          images: media(raw.images).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('im'), assetId: item.assetId, mime: asString(item.mime), height: asNumber(item.height, 240) })),
+          audio: media(raw.audio).map(item => Object.assign(_placed(item), { id: asString(item.id) || notesModel.makeId('au'), assetId: item.assetId, mime: asString(item.mime), createdAt: asNumber(item.createdAt, Date.now()) })),
+        };
+      }
+
+      function _notebook(raw) {
+        const sections = asArray(raw.sections).filter(isPlainObject).map((section, index) => ({
+          id: asString(section.id) || notesModel.makeId('sec'),
+          name: asString(section.name) || `Section ${index + 1}`,
+          color: /^#[0-9a-f]{6}$/i.test(section.color) ? section.color : '#7c8cff',
+          pages: asArray(section.pages).map(_notePage).filter(Boolean),
+        })).filter(section => section.pages.length);
+        if (!sections.length) return notesModel.createNotebook();
+        return { sections, activeSectionId: asString(raw.activeSectionId) || sections[0].id, activePageId: asString(raw.activePageId) || sections[0].pages[0].id };
+      }
+
       const NORMALIZERS = {
         doc:     (raw) => ({ html: sanitizedHtml(raw.html) }),
         sheet:   _sheet,
@@ -4701,6 +4929,7 @@
           filter: ['all', 'active', 'done'].includes(raw.filter) ? raw.filter : 'all',
         }),
         freepad: (raw) => ({ layers: asArray(raw.layers).map(_layer).filter(Boolean) }),
+        notes:   _notebook,
         model:   (raw) => {
           const data = { shapes: asArray(raw.shapes).map(_shape).filter(Boolean).slice(0, modelScene.MAX_SHAPES) };
           if (Number.isFinite(Number(raw.blend))) data.blend = Math.min(0.6, Math.max(0, Number(raw.blend)));
@@ -4724,7 +4953,9 @@
        ======================================================================= */
 
     const importers = (() => {
-      const ROUTE_ORDER = ['doc', 'sheet', 'slides', 'todo', 'freepad', 'model'];
+      const ROUTE_ORDER = ['doc', 'sheet', 'slides', 'todo', 'freepad', 'notes', 'model'];
+      const MAX_PRINTOUT_PAGES = 60;
+      const PRINTOUT_PIXEL_WIDTH = 1600;
 
       /* ---- documents ---- */
 
@@ -4809,7 +5040,58 @@
         throw new Error(`To-do lists can't open .${ext} files`);
       }
 
+      /** PDF pages rendered as images ("printouts") you can write on, one note page per PDF page. */
+      async function _pdfPrintoutPages(file) {
+        const pdfjs = await libraries.load('pdfjs');
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+        try {
+          const pdf = await loadingTask.promise;
+          const pages = [];
+          for (let number = 1; number <= Math.min(pdf.numPages, MAX_PRINTOUT_PAGES); number++) {
+            const page = await pdf.getPage(number);
+            const viewport = page.getViewport({ scale: PRINTOUT_PIXEL_WIDTH / page.getViewport({ scale: 1 }).width });
+            const canvas = el('canvas', { width: viewport.width, height: viewport.height });
+            await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport }).promise;
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            const image = await _printoutImage(blob, viewport);
+            pages.push(notesModel.createPage('blank', { title: `${fileAccess.baseNameOf(file.name)} · page ${number}`, images: [image] }));
+          }
+          return pages;
+        } finally {
+          loadingTask.destroy();
+        }
+      }
+
+      /** An image item placed below the page header, fitted to the page width. */
+      async function _printoutImage(blob, size) {
+        const width = Math.min(NOTES_PAGE_WIDTH - 2 * NOTES_PAGE_MARGIN, size.width);
+        return { id: notesModel.makeId('im'), assetId: await assetStore.put(blob), mime: blob.type || 'image/png',
+          x: NOTES_PAGE_MARGIN, y: NOTES_CONTENT_TOP, width, height: size.height * width / size.width };
+      }
+
+      async function _imagePage(file) {
+        const blob = new Blob([await file.arrayBuffer()], { type: file.type || MIME_BY_EXTENSION[fileAccess.extensionOf(file.name)] });
+        const size = await createImageBitmap(blob).then(bitmap => ({ width: bitmap.width, height: bitmap.height }));
+        const image = await _printoutImage(blob, size);
+        return [notesModel.createPage('blank', { title: fileAccess.baseNameOf(file.name), images: [image] })];
+      }
+
+      async function _notesPages(file, ext) {
+        if (ext === 'pdf') return _pdfPrintoutPages(file);
+        if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return _imagePage(file);
+        const html = fileFormats.fragmentToHtml(await _docFragment(file, ext));
+        return [notesModel.createPage('lined', { title: fileAccess.baseNameOf(file.name), boxes: [{ id: notesModel.makeId('bx'), x: 2 * NOTES_PAGE_MARGIN, y: NOTES_CONTENT_TOP, width: NOTES_PAGE_WIDTH - 4 * NOTES_PAGE_MARGIN, html }] })];
+      }
+
       const TEMPLATE_IMPORTERS = {
+        notes: async (file, ext) => {
+          const notebook = notesModel.createNotebook();
+          const section = notebook.sections[0];
+          section.name = fileAccess.baseNameOf(file.name);
+          section.pages = await _notesPages(file, ext);
+          notebook.activePageId = section.pages[0].id;
+          return { data: notebook };
+        },
         doc: async (file, ext) => ({ data: { html: fileFormats.fragmentToHtml(await _docFragment(file, ext)) } }),
         sheet: async (file, ext) => _rowsToSheet(await _rows(file, ext)),
         slides: async (file, ext) => {
@@ -4906,9 +5188,18 @@
       const PATHS = { manifest: 'manifest.json', document: 'content/document.json', layers: 'layers.json', assets: 'assets/' };
       const encodeJson = (value) => new TextEncoder().encode(JSON.stringify(value, null, 2));
 
+      /** Every object in the data that carries an assetId (FreePad layer content, Notes images and audio). */
+      function _assetHolders(value, found = []) {
+        if (Array.isArray(value)) value.forEach(item => _assetHolders(item, found));
+        else if (value && typeof value === 'object') {
+          if (typeof value.assetId === 'string') found.push(value);
+          Object.values(value).forEach(item => _assetHolders(item, found));
+        }
+        return found;
+      }
+
       function assetIdsOf(doc) {
-        if (doc.type !== 'freepad') return [];
-        return [...new Set((doc.data.layers || []).map(layer => layer.content && layer.content.assetId).filter(Boolean))];
+        return [...new Set(_assetHolders(doc.data).map(holder => holder.assetId))];
       }
 
       async function toBlob(doc) {
@@ -4944,11 +5235,9 @@
       /** Opens a .fpad as a new document: copies its assets into storage under new ids. */
       async function read(file) {
         const parsed = await parse(await file.arrayBuffer());
-        for (const layer of parsed.data.layers || []) {
-          const { assetId, mime } = layer.content;
-          if (!assetId) continue;
-          if (!parsed.hasAsset(assetId)) { delete layer.content.assetId; continue; }
-          layer.content.assetId = await assetStore.put(await parsed.readAsset(assetId, mime));
+        for (const holder of _assetHolders(parsed.data)) {
+          if (!parsed.hasAsset(holder.assetId)) { delete holder.assetId; continue; }
+          holder.assetId = await assetStore.put(await parsed.readAsset(holder.assetId, holder.mime));
         }
         return { type: parsed.type, title: parsed.title || fileAccess.baseNameOf(file.name), data: parsed.data, notice: null };
       }
@@ -4959,6 +5248,842 @@
 
       return { save, read, parse, assetIdsOf };
     })();
+
+    /* =========================================================================
+       MODULE: notesTemplates
+       Page templates for Notes: a paper style plus starter text containers.
+       Positions are in page units (the page is NOTES_PAGE_WIDTH wide).
+       ======================================================================= */
+
+    const notesTemplates = (() => {
+      const box = (x, y, width, html) => ({ x, y, width, html });
+      const section = (title, lines = 1) => `<h3>${title}</h3>` + '<p><br></p>'.repeat(lines);
+      const todo = (count) => `<p><span data-tag="todo"></span>&nbsp;</p>`.repeat(count);
+
+      const TEMPLATES = [
+        { id: 'blank',    label: 'Blank',          paper: 'blank',  boxes: [] },
+        { id: 'lined',    label: 'Lined',          paper: 'lined',  boxes: [] },
+        { id: 'grid',     label: 'Grid',           paper: 'grid',   boxes: [] },
+        { id: 'dotted',   label: 'Dotted',         paper: 'dotted', boxes: [] },
+        { id: 'cornell',  label: 'Cornell notes',  paper: 'cornell', boxes: [
+          box(24, 150, 200, '<h3>Cues</h3><p><br></p>'),
+          box(264, 150, 660, '<h3>Notes</h3><p><br></p>'),
+          box(24, 1080, 900, '<h3>Summary</h3><p><br></p>'),
+        ] },
+        { id: 'meeting',  label: 'Meeting notes',  paper: 'lined', boxes: [
+          box(48, 150, 400, section('Attendees', 2)),
+          box(500, 150, 420, section('Agenda', 3)),
+          box(48, 420, 872, section('Notes', 4)),
+          box(48, 820, 872, '<h3>Action items</h3>' + todo(3)),
+        ] },
+        { id: 'survey',   label: 'Site survey',    paper: 'grid', boxes: [
+          box(48, 150, 420, '<h3>Site</h3><p>Client: </p><p>Address: </p><p>Contact: </p>'),
+          box(500, 150, 420, '<h3>Network</h3><p>ISP / circuit: </p><p>Firewall: </p><p>Switches: </p><p>Wi-Fi: </p>'),
+          box(48, 420, 420, '<h3>Rack and power</h3><p>Rack: </p><p>UPS: </p><p>Cabling: </p>'),
+          box(500, 420, 420, section('Photos and diagrams', 1)),
+          box(48, 700, 872, '<h3>Follow-ups</h3>' + todo(3)),
+        ] },
+        { id: 'daily',    label: 'Daily planner',  paper: 'lined', boxes: [
+          box(48, 150, 400, '<h3>Top 3</h3>' + todo(3)),
+          box(500, 150, 420, '<h3>Schedule</h3>' + ['8:00', '9:00', '10:00', '11:00', '12:00', '1:00', '2:00', '3:00', '4:00', '5:00'].map(t => `<p>${t} </p>`).join('')),
+          box(48, 460, 400, section('Notes', 3)),
+        ] },
+        { id: 'weekly',   label: 'Weekly planner', paper: 'blank', boxes:
+          ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Next week'].map((day, i) =>
+            box(48 + (i % 2) * 444, 150 + Math.floor(i / 2) * 250, 420, `<h3>${day}</h3><p><br></p>`)) },
+        { id: 'lecture',  label: 'Lecture',        paper: 'lined', boxes: [
+          box(48, 150, 872, '<h3>Topic</h3><p><br></p>'),
+          box(48, 300, 560, section('Key points', 4)),
+          box(640, 300, 280, section('Questions', 2)),
+        ] },
+        { id: 'project',  label: 'Project plan',   paper: 'grid', boxes: [
+          box(48, 150, 872, section('Goal', 1)),
+          box(48, 300, 420, section('Milestones', 3)),
+          box(500, 300, 420, section('Risks', 2)),
+          box(48, 560, 872, '<h3>Tasks</h3>' + todo(4)),
+        ] },
+        { id: 'checklist', label: 'Checklist',     paper: 'lined', boxes: [box(48, 150, 872, '<h3>Checklist</h3>' + todo(6))] },
+      ];
+
+      const byId = (id) => TEMPLATES.find(template => template.id === id) || TEMPLATES[0];
+      return { TEMPLATES, byId };
+    })();
+
+    /* =========================================================================
+       MODULE: notesModel
+       Pure functions over notebook data:
+         notebook { sections: [section], activeSectionId, activePageId }
+         section  { id, name, color, pages: [page] }
+         page     { id, title, createdAt, paper, strokes, boxes, images, audio }
+       Callers persist the results (router.touch); nothing here touches the DOM.
+       ======================================================================= */
+
+    const notesModel = (() => {
+      const SECTION_COLORS = ['#7c8cff', '#3ddcff', '#48d68a', '#ffc23d', '#ff7a59', '#d07bff'];
+      const TAGS = [
+        { id: 'todo',      label: 'To Do',     symbol: '☐' },
+        { id: 'important', label: 'Important', symbol: '★' },
+        { id: 'question',  label: 'Question',  symbol: '?' },
+        { id: 'idea',      label: 'Idea',      symbol: '💡' },
+        { id: 'followup',  label: 'Follow up', symbol: '⚑' },
+      ];
+      const makeId = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+      function createPage(templateId = 'lined', fields = {}) {
+        const template = notesTemplates.byId(templateId);
+        return Object.assign({
+          id: makeId('pg'),
+          title: '',
+          createdAt: Date.now(),
+          paper: template.paper,
+          strokes: [],
+          boxes: template.boxes.map(item => Object.assign({ id: makeId('bx') }, item)),
+          images: [],
+          audio: [],
+        }, fields);
+      }
+
+      function createSection(index, fields = {}) {
+        return Object.assign({ id: makeId('sec'), name: `Section ${index + 1}`, color: SECTION_COLORS[index % SECTION_COLORS.length], pages: [createPage()] }, fields);
+      }
+
+      function createNotebook() {
+        const first = createSection(0, { name: 'Quick notes' });
+        return { sections: [first], activeSectionId: first.id, activePageId: first.pages[0].id };
+      }
+
+      const findSection = (notebook, id) => notebook.sections.find(section => section.id === id) || notebook.sections[0];
+
+      function findPage(notebook, pageId) {
+        for (const section of notebook.sections) {
+          const page = section.pages.find(item => item.id === pageId);
+          if (page) return { section, page };
+        }
+        return null;
+      }
+
+      const BLOCK_BREAK = /<\/(p|li|h\d|td|th|div|pre|blockquote)>|<br\s*\/?>/gi;
+
+      /** Plain text of stored HTML (used by search and tag summary); blocks are separated by spaces. */
+      function textOf(html) {
+        const spaced = (html || '').replace(BLOCK_BREAK, ' $&');
+        return (new DOMParser().parseFromString(spaced, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+
+      /** Up to ~120 characters of `text` around `at`, starting on a word boundary. */
+      function snippetAround(text, at) {
+        const start = Math.max(0, at - 40);
+        const window = text.slice(start, at + 80);
+        return start > 0 ? window.replace(/^\S*\s/, '') : window;
+      }
+
+      /** Pages whose title or text contains the query, with a short snippet. */
+      function search(notebook, query) {
+        const needle = query.trim().toLowerCase();
+        if (!needle) return [];
+        const results = [];
+        for (const section of notebook.sections) {
+          for (const page of section.pages) {
+            const text = page.boxes.map(item => textOf(item.html)).join(' ');
+            const at = text.toLowerCase().indexOf(needle);
+            const isTitleMatch = page.title.toLowerCase().includes(needle);
+            if (at < 0 && !isTitleMatch) continue;
+            results.push({ section, page, snippet: snippetAround(text, Math.max(0, at)) });
+          }
+        }
+        return results;
+      }
+
+      /** Every tagged paragraph in the notebook (OneNote's tag summary). */
+      function taggedItems(notebook) {
+        const items = [];
+        for (const section of notebook.sections) {
+          for (const page of section.pages) {
+            for (const item of page.boxes) {
+              const doc = new DOMParser().parseFromString(item.html || '', 'text/html');
+              for (const tag of doc.querySelectorAll('[data-tag]')) {
+                const block = tag.closest('p, li, h1, h2, h3, h4') || tag.parentElement;
+                if (!(block.textContent || '').trim()) continue;
+                items.push({ section, page, tag: tag.dataset.tag, isDone: tag.dataset.done === 'true', text: (block.textContent || '').trim() });
+              }
+            }
+          }
+        }
+        return items;
+      }
+
+      /** Lowest point used on the page, so it can grow as content is added. */
+      function contentBottom(page) {
+        const bottoms = [
+          ...page.boxes.map(item => item.y + 200),
+          ...page.images.map(item => item.y + item.height),
+          ...page.audio.map(item => item.y + 60),
+          ...page.strokes.flatMap(stroke => stroke.points.map(point => point.y)),
+        ];
+        return Math.max(0, ...bottoms);
+      }
+
+      return { TAGS, makeId, createPage, createSection, createNotebook, findSection, findPage, textOf, search, taggedItems, contentBottom };
+    })();
+
+    /* =========================================================================
+       MODULE: notesView
+       OneNote-style notebook: sections and pages in a sidebar, and a page
+       canvas where you click anywhere to type, write with a pen, paste or
+       insert images and record audio. Ink sits on top of the page; it takes
+       input while a pen is in range (pens hover) or when Draw mode is on for a
+       mouse. Fingers always scroll. Tags, page links, date stamps, search and
+       a tag summary work across the whole notebook.
+       ======================================================================= */
+
+    const notesView = (() => {
+      const PAGE_WIDTH = NOTES_PAGE_WIDTH;
+      const MIN_PAGE_HEIGHT = 1400;
+      const PAGE_GROWTH = 400;
+      const TAP_SLOP_PX = 6;
+      const NEW_BOX_WIDTH = 420;
+      const PAPERS = [['blank', 'Blank'], ['lined', 'Lined'], ['grid', 'Grid'], ['dotted', 'Dotted'], ['cornell', 'Cornell']];
+      const formatStamp = (ts) => new Date(ts).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      const formatShort = (ts) => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      let _session = null;
+
+      function normalize(data) {
+        if (!Array.isArray(data.sections) || !data.sections.length) Object.assign(data, notesModel.createNotebook());
+        if (!notesModel.findPage(data, data.activePageId)) {
+          const section = notesModel.findSection(data, data.activeSectionId);
+          data.activeSectionId = section.id;
+          data.activePageId = section.pages[0] ? section.pages[0].id : null;
+        }
+      }
+
+      function render(doc) {
+        if (_session) _session.dispose();
+        normalize(doc.data);
+        _session = createSession(doc);
+      }
+
+      /* ---- shared element behaviors ---- */
+
+      /** Makes an element draggable by `handle` and resizable by `grip`, in page units. */
+      function makeMovable(element, item, { handle, grip, toPage, onChange, keepAspect }) {
+        const begin = (event, mode) => {
+          if (penInput.kindOf(event) === 'pen' && event.buttons & 32) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const start = toPage(event);
+          const origin = { x: item.x, y: item.y, width: item.width, height: item.height };
+          const move = (moveEvent) => {
+            const point = toPage(moveEvent);
+            if (mode === 'move') { item.x = Math.max(0, origin.x + point.x - start.x); item.y = Math.max(0, origin.y + point.y - start.y); }
+            else {
+              item.width = Math.max(80, origin.width + point.x - start.x);
+              if (keepAspect) item.height = origin.height * item.width / origin.width;
+            }
+            placeItem(element, item);
+          };
+          const end = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); onChange(); };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', end);
+        };
+        handle.addEventListener('pointerdown', (event) => begin(event, 'move'));
+        if (grip) grip.addEventListener('pointerdown', (event) => begin(event, 'resize'));
+      }
+
+      function placeItem(element, item) {
+        element.style.left = `${item.x}px`;
+        element.style.top = `${item.y}px`;
+        element.style.width = `${item.width}px`;
+        if (item.height) element.style.height = `${item.height}px`;
+      }
+
+      /** Live editing markup back to the stored form: sanitized, without editor-only attributes. */
+      function storedHtml(contentEl) {
+        return fileFormats.fragmentToHtml(fileFormats.sanitizeHtml(contentEl.innerHTML));
+      }
+
+      /** Rendered tags are not editable text; clicking a To Do toggles it. */
+      function prepareTags(container) {
+        container.querySelectorAll('[data-tag]').forEach(tag => { tag.contentEditable = 'false'; tag.classList.add('note-tag'); });
+      }
+
+      function createSession(doc) {
+        const notebook = doc.data;
+        const state = { mode: 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: window.innerWidth > 760, recorder: null, objectUrls: [] };
+        const ink = { tool: 'pen', shapeKind: 'line', size: 2, color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim() };
+        let inkCanvas = null;
+
+        const ui = buildLayout();
+        dom.view.replaceChildren(ui.root);
+        renderSidebar();
+        renderToolbar();
+        renderPage();
+        const resizeObserver = new ResizeObserver(fitPage);
+        resizeObserver.observe(ui.scroller);
+        touchLock.setUndoCallback(() => inkCanvas && inkCanvas.undo());
+
+        /* ---- lookups and persistence ---- */
+
+        function activeSection() { return notesModel.findSection(notebook, notebook.activeSectionId); }
+        function activePage() { return (notesModel.findPage(notebook, notebook.activePageId) || {}).page || null; }
+        function persist() { router.touch(); }
+
+        function openPage(pageId) {
+          const found = notesModel.findPage(notebook, pageId);
+          if (!found) return;
+          notebook.activeSectionId = found.section.id;
+          notebook.activePageId = pageId;
+          persist();
+          renderSidebar();
+          renderPage();
+          if (window.innerWidth <= 760) setSidebarOpen(false);
+        }
+
+        /* ---- layout ---- */
+
+        function buildLayout() {
+          const sidebar = el('aside', { class: 'notes__sidebar' });
+          const toolbar = el('div', { class: 'notes__toolbar' });
+          const page = el('div', { class: 'note-page' });
+          const sizer = el('div', { class: 'note-page-sizer' }, page);
+          const scroller = el('div', { class: 'notes__scroller' }, sizer);
+          const main = el('section', { class: 'notes__main' }, toolbar, scroller);
+          const root = el('div', { class: 'notes' }, sidebar, main);
+          root.addEventListener('pointerover', onPenPresence);
+          root.addEventListener('pointermove', onPenPresence);
+          root.addEventListener('pointerleave', (event) => { if (penInput.kindOf(event) === 'pen') setPenNear(false); });
+          page.addEventListener('pointerdown', onPagePointerDown);
+          page.addEventListener('paste', onPaste);
+          page.addEventListener('click', onPageClick);
+          page.addEventListener('focusin', (event) => { if (event.target.classList.contains('note-box__content')) state.focusedContent = event.target; });
+          return { root, sidebar, toolbar, scroller, sizer, page };
+        }
+
+        function setSidebarOpen(isOpen) {
+          state.isSidebarOpen = isOpen;
+          ui.root.classList.toggle('notes--sidebar-closed', !isOpen);
+        }
+
+        function setPenNear(isNear) {
+          if (state.isPenNear === isNear) return;
+          state.isPenNear = isNear;
+          ui.root.classList.toggle('is-pen-near', isNear);
+        }
+
+        function onPenPresence(event) {
+          if (penInput.kindOf(event) === 'pen') setPenNear(true);
+          else if (event.pointerType === 'mouse') setPenNear(false);
+        }
+
+        function setMode(mode) {
+          state.mode = mode;
+          ui.root.classList.toggle('is-draw-mode', mode === 'draw');
+          renderToolbar();
+        }
+
+        /** Scales the page down to fit narrow screens; ink and drag math divide the scale back out. */
+        function fitPage() {
+          const scale = Math.min(1, (ui.scroller.clientWidth - 24) / PAGE_WIDTH);
+          ui.page.style.setProperty('--note-scale', scale);
+          ui.sizer.style.width = `${PAGE_WIDTH * scale}px`;
+          ui.sizer.style.height = `${ui.page.offsetHeight * scale}px`;
+        }
+
+        function toPage(event) {
+          const rect = ui.page.getBoundingClientRect();
+          const scale = rect.width / PAGE_WIDTH;
+          return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+        }
+
+        /* ---- sidebar ---- */
+
+        function sidebarButton(icon, title, onClick, className = '') {
+          return el('button', { type: 'button', class: `notes__icon-btn ${className}`, title, onclick: (event) => { event.stopPropagation(); onClick(); } }, svgIcon(icon));
+        }
+
+        function renderSidebar() {
+          const searchInput = el('input', { type: 'search', class: 'notes__search', value: state.query, placeholder: 'Search notebook', 'aria-label': 'Search notebook',
+            oninput: (event) => { state.query = event.target.value; renderSidebarBody(); } });
+          ui.sidebar.replaceChildren(
+            el('div', { class: 'notes__sidebar-head' }, searchInput,
+              sidebarButton('tag', 'Tag summary', () => { state.isShowingTags = !state.isShowingTags; renderSidebarBody(); }, state.isShowingTags ? 'is-on' : '')),
+            el('div', { class: 'notes__sidebar-body' }));
+          renderSidebarBody();
+        }
+
+        function renderSidebarBody() {
+          const body = ui.sidebar.querySelector('.notes__sidebar-body');
+          if (state.query.trim()) body.replaceChildren(searchResults());
+          else if (state.isShowingTags) body.replaceChildren(tagSummary());
+          else body.replaceChildren(sectionList(), pageList());
+        }
+
+        function sectionList() {
+          const items = notebook.sections.map(section => {
+            const name = el('span', { class: 'notes__section-name', text: section.name });
+            name.addEventListener('dblclick', () => renameSection(section, name));
+            return el('div', { class: 'notes__section' + (section.id === notebook.activeSectionId ? ' is-active' : ''), onclick: () => selectSection(section) },
+              el('span', { class: 'notes__section-dot', style: `background:${section.color}` }), name,
+              sidebarButton('pen', 'Rename section', () => renameSection(section, name)),
+              sidebarButton('trash', 'Delete section', () => deleteSection(section)));
+          });
+          return el('div', { class: 'notes__group' },
+            el('div', { class: 'notes__group-title' }, el('span', { text: 'SECTIONS' }), sidebarButton('plus', 'Add section', addSection)),
+            ...items);
+        }
+
+        function pageList() {
+          const section = activeSection();
+          const items = section.pages.map((page, index) => el('div', { class: 'notes__page-item' + (page.id === notebook.activePageId ? ' is-active' : ''), onclick: () => openPage(page.id) },
+            el('span', { class: 'notes__page-title' + (page.title ? '' : ' is-dated'), text: page.title || formatShort(page.createdAt), dataset: { pageId: page.id } }),
+            sidebarButton('chevron-up', 'Move up', () => movePage(section, index, -1)),
+            sidebarButton('chevron-down', 'Move down', () => movePage(section, index, 1)),
+            sidebarButton('trash', 'Delete page', () => deletePage(section, page))));
+          return el('div', { class: 'notes__group' },
+            el('div', { class: 'notes__group-title' }, el('span', { text: 'PAGES' }), sidebarButton('plus', 'Add page', () => templatePicker.open(addPage))),
+            ...items);
+        }
+
+        function searchResults() {
+          const results = notesModel.search(notebook, state.query);
+          if (!results.length) return el('p', { class: 'notes__empty', text: 'No matches.' });
+          return el('div', { class: 'notes__group' }, results.map(result => el('div', { class: 'notes__result', onclick: () => openPage(result.page.id) },
+            el('strong', { text: result.page.title || formatShort(result.page.createdAt) }),
+            el('small', { text: `${result.section.name} · ${result.snippet}` }))));
+        }
+
+        function tagSummary() {
+          const items = notesModel.taggedItems(notebook);
+          if (!items.length) return el('p', { class: 'notes__empty', text: 'No tags yet. Tag a line from the toolbar.' });
+          return el('div', { class: 'notes__group' }, notesModel.TAGS.map(tag => {
+            const matching = items.filter(item => item.tag === tag.id);
+            if (!matching.length) return null;
+            return el('div', {}, el('div', { class: 'notes__group-title', text: `${tag.symbol} ${tag.label.toUpperCase()}` }),
+              matching.map(item => el('div', { class: 'notes__result' + (item.isDone ? ' is-done' : ''), onclick: () => openPage(item.page.id) },
+                el('span', { text: item.text }), el('small', { text: `${item.section.name} · ${item.page.title || formatShort(item.page.createdAt)}` }))));
+          }));
+        }
+
+        /* ---- section and page actions ---- */
+
+        function selectSection(section) {
+          notebook.activeSectionId = section.id;
+          if (section.pages[0]) notebook.activePageId = section.pages[0].id;
+          persist();
+          renderSidebar();
+          renderPage();
+        }
+
+        function renameSection(section, nameEl) {
+          const input = el('input', { type: 'text', class: 'notes__rename', value: section.name });
+          const finish = () => { section.name = input.value.trim() || section.name; persist(); renderSidebar(); };
+          input.addEventListener('blur', finish);
+          input.addEventListener('keydown', (event) => { if (event.key === 'Enter') input.blur(); });
+          nameEl.replaceWith(input);
+          input.focus();
+          input.select();
+        }
+
+        function addSection() {
+          const section = notesModel.createSection(notebook.sections.length);
+          notebook.sections.push(section);
+          selectSection(section);
+        }
+
+        function deleteSection(section) {
+          if (notebook.sections.length === 1) { notify.show('A notebook needs at least one section'); return; }
+          if (!confirm(`Delete section "${section.name}" and its ${section.pages.length} page(s)?`)) return;
+          notebook.sections = notebook.sections.filter(item => item !== section);
+          if (notebook.activeSectionId === section.id) selectSection(notebook.sections[0]);
+          else { persist(); renderSidebar(); }
+        }
+
+        function addPage(templateId) {
+          const page = notesModel.createPage(templateId);
+          activeSection().pages.push(page);
+          openPage(page.id);
+        }
+
+        function movePage(section, index, delta) {
+          const target = index + delta;
+          if (target < 0 || target >= section.pages.length) return;
+          [section.pages[index], section.pages[target]] = [section.pages[target], section.pages[index]];
+          persist();
+          renderSidebar();
+        }
+
+        function deletePage(section, page) {
+          if (!confirm('Delete this page?')) return;
+          section.pages = section.pages.filter(item => item !== page);
+          if (!section.pages.length) section.pages.push(notesModel.createPage());
+          if (notebook.activePageId === page.id) notebook.activePageId = section.pages[0].id;
+          persist();
+          renderSidebar();
+          renderPage();
+        }
+
+        /* ---- toolbar ---- */
+
+        function toolButton(icon, title, onClick, isOn = false) {
+          return el('button', { type: 'button', class: 'freepad__tool-btn' + (isOn ? ' freepad__tool-btn--active' : ''), title, 'aria-pressed': String(isOn), onclick: onClick }, svgIcon(icon));
+        }
+
+        function onInkChange(change) {
+          Object.assign(ink, change);
+          if (inkCanvas) {
+            inkCanvas.setColor(ink.color);
+            inkCanvas.setSize(ink.size);
+            inkCanvas.setShapeKind(ink.shapeKind);
+            inkCanvas.setTool(ink.tool);
+          }
+          if ('tool' in change) setMode('draw');
+        }
+
+        function renderToolbar() {
+          const page = activePage();
+          const tagMenu = el('select', { class: 'notes__tag-select', title: 'Tag the current line', onchange: (event) => { applyTag(event.target.value); event.target.value = ''; } },
+            el('option', { value: '', text: 'Tag…' }), notesModel.TAGS.map(tag => el('option', { value: tag.id, text: `${tag.symbol} ${tag.label}` })));
+          const paper = el('select', { class: 'notes__paper-select', title: 'Paper', onchange: (event) => { page.paper = event.target.value; persist(); renderPaper(); } },
+            PAPERS.map(([value, label]) => el('option', { value, text: label, selected: page && page.paper === value })));
+          ui.toolbar.replaceChildren(
+            toolButton('menu', 'Sections and pages', () => setSidebarOpen(!state.isSidebarOpen)),
+            el('span', { class: 'sep' }),
+            toolButton('type', 'Type: click anywhere on the page to write text', () => setMode('type'), state.mode === 'type'),
+            toolButton('pen', 'Draw with mouse (a pen always draws)', () => setMode('draw'), state.mode === 'draw'),
+            el('span', { class: 'sep' }),
+            ...inkToolbar.render(ink, onInkChange),
+            toolButton('undo', 'Undo ink', () => inkCanvas && inkCanvas.undo()),
+            el('span', { class: 'sep' }),
+            tagMenu,
+            toolButton('calendar', 'Insert date and time', insertDateStamp),
+            toolButton('link', 'Link to another page', insertPageLink),
+            toolButton('image', 'Insert image (or paste one)', insertImage),
+            toolButton(state.recorder ? 'stop' : 'mic', state.recorder ? 'Stop recording' : 'Record audio', toggleRecording, Boolean(state.recorder)),
+            paper);
+        }
+
+        /* ---- page rendering ---- */
+
+        function revokeUrls() {
+          state.objectUrls.forEach(url => URL.revokeObjectURL(url));
+          state.objectUrls = [];
+        }
+
+        function renderPaper() {
+          const page = activePage();
+          ui.page.dataset.paper = page.paper;
+        }
+
+        function renderPage() {
+          if (inkCanvas) { inkCanvas.unmount(); inkCanvas = null; }
+          revokeUrls();
+          const page = activePage();
+          if (!page) { ui.page.replaceChildren(); return; }
+          const title = el('input', { type: 'text', class: 'note-page__title', value: page.title, 'aria-label': 'Page title',
+            oninput: (event) => { page.title = event.target.value; persist(); updatePageLabel(page); } });
+          const stamp = el('div', { class: 'note-page__stamp', text: formatStamp(page.createdAt) });
+          const content = el('div', { class: 'note-page__content' });
+          const inkHost = el('div', { class: 'note-ink' });
+          ui.page.replaceChildren(el('header', { class: 'note-page__header' }, title, stamp), content, inkHost);
+          renderPaper();
+          page.images.forEach(item => content.appendChild(renderImage(page, item)));
+          page.boxes.forEach(item => content.appendChild(renderBox(page, item)));
+          page.audio.forEach(item => content.appendChild(renderAudio(page, item)));
+          growPage();
+          inkCanvas = drawCanvas.mount(inkHost, Object.assign({}, ink, {
+            strokes: page.strokes,
+            onStrokesChange: (strokes) => { page.strokes = strokes; persist(); growPage(); },
+            isMouseAllowed: () => state.mode === 'draw',
+          }));
+          inkCanvas.setTool(ink.tool);
+          renderToolbar();
+        }
+
+        function updatePageLabel(page) {
+          const label = ui.sidebar.querySelector(`[data-page-id="${page.id}"]`);
+          if (label) { label.textContent = page.title || formatShort(page.createdAt); label.classList.toggle('is-dated', !page.title); }
+        }
+
+        function growPage() {
+          const page = activePage();
+          const height = Math.max(MIN_PAGE_HEIGHT, notesModel.contentBottom(page) + PAGE_GROWTH);
+          ui.page.style.height = `${height}px`;
+          fitPage();
+        }
+
+        /* ---- text containers ---- */
+
+        function renderBox(page, item) {
+          const contentEl = el('div', { class: 'note-box__content', contenteditable: 'true', spellcheck: true });
+          contentEl.append(fileFormats.sanitizeHtml(item.html));
+          prepareTags(contentEl);
+          const handle = el('div', { class: 'note-box__handle', title: 'Drag to move' });
+          const grip = el('div', { class: 'note-box__grip', title: 'Drag to resize' });
+          const element = el('div', { class: 'note-box', dataset: { boxId: item.id } }, handle, contentEl, grip);
+          placeItem(element, item);
+          makeMovable(element, item, { handle, grip, toPage, onChange: () => { persist(); growPage(); } });
+          contentEl.addEventListener('input', () => { item.html = storedHtml(contentEl); persist(); });
+          contentEl.addEventListener('blur', () => removeBoxIfEmpty(page, item, element));
+          return element;
+        }
+
+        function removeBoxIfEmpty(page, item, element) {
+          const isEmpty = !notesModel.textOf(item.html) && !/data-tag/.test(item.html);
+          if (!isEmpty) return;
+          page.boxes = page.boxes.filter(box => box !== item);
+          element.remove();
+          persist();
+        }
+
+        function addBoxAt(point) {
+          const page = activePage();
+          const item = { id: notesModel.makeId('bx'), x: Math.max(0, point.x - 8), y: Math.max(0, point.y - 12), width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - point.x), html: '<p><br></p>' };
+          page.boxes.push(item);
+          const element = renderBox(page, item);
+          ui.page.querySelector('.note-page__content').appendChild(element);
+          element.querySelector('.note-box__content').focus();
+          persist();
+        }
+
+        /** Tap on empty paper (mouse or finger, Type mode) starts a new text container there. */
+        function onPagePointerDown(event) {
+          const isBlank = event.target === ui.page || event.target.classList.contains('note-page__content');
+          if (!isBlank || state.mode !== 'type' || penInput.kindOf(event) === 'pen') return;
+          const start = { x: event.clientX, y: event.clientY };
+          const point = toPage(event);
+          const finish = (upEvent) => {
+            ui.page.removeEventListener('pointerup', finish);
+            if (Math.hypot(upEvent.clientX - start.x, upEvent.clientY - start.y) <= TAP_SLOP_PX) addBoxAt(point);
+          };
+          ui.page.addEventListener('pointerup', finish);
+        }
+
+        /** To Do tags toggle; page links open their page. */
+        function onPageClick(event) {
+          const tag = event.target.closest('[data-tag="todo"]');
+          if (tag) {
+            tag.dataset.done = tag.dataset.done === 'true' ? 'false' : 'true';
+            const contentEl = tag.closest('.note-box__content');
+            const item = activePage().boxes.find(box => box.id === contentEl.parentElement.dataset.boxId);
+            item.html = storedHtml(contentEl);
+            persist();
+            return;
+          }
+          const link = event.target.closest('a[href^="#page:"]');
+          if (link) { event.preventDefault(); openPage(link.getAttribute('href').slice(6)); }
+        }
+
+        /* ---- inserts ---- */
+
+        /** The block (paragraph, list item, heading) holding the caret in the focused container. */
+        function caretBlock() {
+          const selection = window.getSelection();
+          if (!selection.rangeCount || !state.focusedContent || !state.focusedContent.contains(selection.anchorNode)) return null;
+          let node = selection.anchorNode.nodeType === Node.TEXT_NODE ? selection.anchorNode.parentElement : selection.anchorNode;
+          return node.closest('p, li, h1, h2, h3, h4, div.note-box__content');
+        }
+
+        function commitFocused() {
+          const contentEl = state.focusedContent;
+          if (!contentEl) return;
+          const item = activePage().boxes.find(box => box.id === contentEl.parentElement.dataset.boxId);
+          if (item) { item.html = storedHtml(contentEl); persist(); }
+        }
+
+        function applyTag(tagId) {
+          const block = caretBlock();
+          if (!tagId || !block) { if (tagId) notify.show('Put the cursor on a line in a text box first'); return; }
+          const existing = block.querySelector(':scope > [data-tag]');
+          if (existing && existing.dataset.tag === tagId) existing.remove();
+          else {
+            if (existing) existing.remove();
+            const tag = el('span', { dataset: { tag: tagId } });
+            block.prepend(tag);
+            prepareTags(block);
+          }
+          commitFocused();
+        }
+
+        /** The caret range inside the focused container, or null. */
+        function caretRange() {
+          const selection = window.getSelection();
+          const isInside = selection.rangeCount && state.focusedContent && state.focusedContent.contains(selection.anchorNode);
+          return isInside ? selection.getRangeAt(0).cloneRange() : null;
+        }
+
+        /** Inserts at `range` (captured before a dialog stole focus) or the live caret. */
+        function insertAtCaret(node, range = caretRange()) {
+          if (!range) {
+            notify.show('Put the cursor in a text box first');
+            return false;
+          }
+          const selection = window.getSelection();
+          range.deleteContents();
+          range.insertNode(node);
+          range.setStartAfter(node);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          commitFocused();
+          return true;
+        }
+
+        function insertDateStamp() {
+          insertAtCaret(document.createTextNode(formatStamp(Date.now())));
+        }
+
+        function insertPageLink() {
+          const range = caretRange();
+          if (!range) { notify.show('Put the cursor in a text box first'); return; }
+          pagePicker.open(notebook, (page) => insertAtCaret(el('a', { href: `#page:${page.id}`, text: page.title || formatShort(page.createdAt) }), range));
+        }
+
+        async function addImageBlob(blob, point) {
+          const page = activePage();
+          const url = URL.createObjectURL(blob);
+          const size = await new Promise((resolve, reject) => {
+            const probe = new Image();
+            probe.onload = () => resolve({ width: probe.naturalWidth, height: probe.naturalHeight });
+            probe.onerror = () => reject(new Error('That image could not be read'));
+            probe.src = url;
+          }).finally(() => URL.revokeObjectURL(url));
+          const width = Math.min(560, size.width);
+          const item = { id: notesModel.makeId('im'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width, height: size.height * width / size.width };
+          page.images.push(item);
+          ui.page.querySelector('.note-page__content').appendChild(renderImage(page, item));
+          persist();
+          growPage();
+        }
+
+        function visiblePagePoint() {
+          const rect = ui.page.getBoundingClientRect();
+          const scrollerRect = ui.scroller.getBoundingClientRect();
+          return toPage({ clientX: rect.left + 48, clientY: Math.max(rect.top, scrollerRect.top) + 120 });
+        }
+
+        async function insertImage() {
+          const file = await fileAccess.pick(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+          if (file) addImageBlob(file, visiblePagePoint()).catch(err => notify.show(err.message, { isError: true }));
+        }
+
+        function onPaste(event) {
+          const file = [...(event.clipboardData ? event.clipboardData.files : [])].find(item => item.type.startsWith('image/'));
+          if (!file) return;
+          event.preventDefault();
+          addImageBlob(file, visiblePagePoint()).catch(err => notify.show(err.message, { isError: true }));
+        }
+
+        function renderImage(page, item) {
+          const image = el('img', { class: 'note-image__img', alt: '', draggable: false });
+          assetStore.get(item.assetId).then(blob => { const url = URL.createObjectURL(blob); state.objectUrls.push(url); image.src = url; })
+            .catch(err => notify.show(err.message, { isError: true }));
+          const grip = el('div', { class: 'note-box__grip', title: 'Drag to resize' });
+          const remove = el('button', { type: 'button', class: 'note-item__remove', title: 'Remove image', onclick: () => {
+            page.images = page.images.filter(image => image !== item);
+            element.remove();
+            assetStore.remove(item.assetId).catch(err => console.warn('[notes] Asset cleanup failed:', err));
+            persist();
+          } }, svgIcon('close'));
+          const element = el('div', { class: 'note-image' }, image, remove, grip);
+          placeItem(element, item);
+          makeMovable(element, item, { handle: image, grip, toPage, keepAspect: true, onChange: () => { persist(); growPage(); } });
+          return element;
+        }
+
+        async function toggleRecording() {
+          if (state.recorder) { state.recorder.stop(); return; }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const chunks = [];
+            const recorder = new MediaRecorder(stream);
+            recorder.addEventListener('dataavailable', (event) => chunks.push(event.data));
+            recorder.addEventListener('stop', () => { stream.getTracks().forEach(track => track.stop()); state.recorder = null; renderToolbar(); saveRecording(new Blob(chunks, { type: recorder.mimeType })); });
+            recorder.start();
+            state.recorder = recorder;
+            renderToolbar();
+            notify.show('Recording… press the stop button when done');
+          } catch (err) {
+            notify.show(`Couldn't start recording: ${err.message}`, { isError: true });
+          }
+        }
+
+        async function saveRecording(blob) {
+          const page = activePage();
+          const point = visiblePagePoint();
+          const item = { id: notesModel.makeId('au'), assetId: await assetStore.put(blob), mime: blob.type, x: point.x, y: point.y, width: 320, createdAt: Date.now() };
+          page.audio.push(item);
+          ui.page.querySelector('.note-page__content').appendChild(renderAudio(page, item));
+          persist();
+        }
+
+        function renderAudio(page, item) {
+          const player = el('audio', { controls: true, preload: 'metadata' });
+          assetStore.get(item.assetId).then(blob => { const url = URL.createObjectURL(blob); state.objectUrls.push(url); player.src = url; })
+            .catch(err => notify.show(err.message, { isError: true }));
+          const handle = el('div', { class: 'note-audio__label' }, svgIcon('mic'), el('span', { text: formatShort(item.createdAt) }));
+          const remove = el('button', { type: 'button', class: 'note-item__remove', title: 'Remove recording', onclick: () => {
+            page.audio = page.audio.filter(audio => audio !== item);
+            element.remove();
+            assetStore.remove(item.assetId).catch(err => console.warn('[notes] Asset cleanup failed:', err));
+            persist();
+          } }, svgIcon('close'));
+          const element = el('div', { class: 'note-audio' }, handle, player, remove);
+          placeItem(element, item);
+          makeMovable(element, item, { handle, toPage, onChange: persist });
+          return element;
+        }
+
+        function dispose() {
+          resizeObserver.disconnect();
+          if (inkCanvas) inkCanvas.unmount();
+          if (state.recorder) state.recorder.stop();
+          revokeUrls();
+        }
+
+        return { dispose };
+      }
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODULE: templatePicker / pagePicker
+       Small modal pickers used by Notes.
+       ======================================================================= */
+
+    /** Modal list of choices; resolves through onPick. One factory for both pickers. */
+    function openChoiceDialog(title, choices, onPick) {
+      const dialog = el('dialog', { class: 'settings-dialog choice-dialog', 'aria-label': title },
+        el('header', { class: 'settings-dialog__header' },
+          el('h2', { text: title }),
+          el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+        el('div', { class: 'choice-dialog__grid' }, choices.map(choice => el('button', {
+          type: 'button', class: 'choice-dialog__item', onclick: () => { dialog.close(); onPick(choice.value); },
+        }, choice.preview || null, el('span', { text: choice.label })))));
+      dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      cursor.refreshHost();
+    }
+
+    const templatePicker = {
+      open(onPick) {
+        openChoiceDialog('New page', notesTemplates.TEMPLATES.map(template => ({
+          value: template.id,
+          label: template.label,
+          preview: el('span', { class: 'choice-dialog__paper', dataset: { paper: template.paper } },
+            template.boxes.slice(0, 4).map(item => el('span', { class: 'choice-dialog__box', style: `left:${item.x / NOTES_PAGE_WIDTH * 100}%;top:${item.y / 14}%;width:${item.width / NOTES_PAGE_WIDTH * 100}%` }))),
+        })), onPick);
+      },
+    };
+
+    const pagePicker = {
+      open(notebook, onPick) {
+        const choices = notebook.sections.flatMap(section => section.pages.map(page => ({
+          value: page,
+          label: `${section.name} › ${page.title || new Date(page.createdAt).toLocaleString()}`,
+        })));
+        openChoiceDialog('Link to page', choices, onPick);
+      },
+    };
 
     /* =========================================================================
        MODULE: inkToolbar
@@ -5228,6 +6353,7 @@
     };
 
     views.model = (doc) => modelView.render(doc);
+    views.notes = (doc) => notesView.render(doc);
 
     views.doc = (doc) => {
       const page = el('div', { class: 'page', contenteditable: 'true', spellcheck: true });
