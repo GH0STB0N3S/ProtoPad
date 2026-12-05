@@ -1437,6 +1437,8 @@
     letter-spacing: 0.16em;
     color: var(--color-accent);
   }
+  .page-image-dialog__preview { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto var(--space-3); border-radius: var(--radius-md); }
+  .page-image-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
   .settings-sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); }
   .settings-dialog__hint { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
   .settings-row {
@@ -1767,12 +1769,13 @@
     const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
     const NOTES_PAGE_MARGIN = 24;
     const NOTES_ZOOM_LIMITS = Object.freeze({ min: 0.4, max: 3 });   // page scale; 1 = real size
-    const NOTES_DEFAULT_SCALE = 1;      // like OneNote: the same comfortable size in any orientation, scroll sideways for the rest
+    const NOTES_DEFAULT_SCALE = 1.25;   // like OneNote: the same comfortable size in any orientation, scroll sideways for the rest
+    const NOTES_ZOOM_VERSION = 2;       // saved zoom from older layouts (fit-to-width) is ignored
     const NOTES_ZOOM_STEP = 1.2;
     const NOTES_PAPER_TONES = Object.freeze([['theme', 'Glass paper'], ['white', 'White paper'], ['cream', 'Cream paper'], ['dark', 'Dark paper']]);
     const NOTES_GRID_SIZE = 24;         // grid and dot spacing, page units
     const NOTES_CORNELL_MARGIN = 240;   // Cornell cue-column width, page units
-    const NOTES_EDGE_GRAB_PX = 18;      // how close to the page edge a hold counts as grabbing the border (screen px)
+    const NOTES_EDGE_GRAB_PX = 28;      // how close to the page edge a hold counts as grabbing the border (screen px)
     const NOTES_EDGE_HOLD_MS = 600;     // hold this long on the border to save the page as an image
     const NOTES_IMAGE_PIXEL_RATIO = 2;  // saved page image resolution per page unit
     const NOTES_IMAGE_BORDER_WIDTH = 6; // border thickness in the saved image, page units
@@ -2033,8 +2036,8 @@
        ======================================================================= */
 
     const touchLock = (() => {
-      const _activeTouches = new Map();
       let _undoCallback = null;
+      let _gesture = null;   // two-finger gesture: { midpoint, travel, scroller }
 
       function isLocked() { return store.data.lock; }
 
@@ -2051,59 +2054,76 @@
         btn.title = isLocked() ? 'Touch locked: tap to unlock' : 'Touch lock';
         btn.setAttribute('aria-pressed', String(isLocked()));
         btn.classList.toggle('is-on', isLocked());
+        document.documentElement.classList.toggle('is-touch-locked', isLocked());
       }
 
       function setUndoCallback(fn) {
         _undoCallback = typeof fn === 'function' ? fn : null;
       }
 
-      function handlePointerDown(event) {
-        if (event.pointerType === 'pen' || event.pointerType === 'mouse') return true;
-        _activeTouches.set(event.pointerId, { startX: event.clientX, startY: event.clientY });
-        if (isLocked() && _activeTouches.size === 1) {
-          event.preventDefault();
-          return false;
-        }
-        return true;
+      /** The lock button is the one thing a single finger can still press, so you can always unlock. */
+      const _isOnLockButton = (event) => event.target instanceof Element && Boolean(event.target.closest('#lock-button'));
+      const _isBlockedTouch = (event) => isLocked() && event.pointerType === 'touch' && !_isOnLockButton(event);
+
+      /** Locked touches never reach a view: no taps, no drawing, no drags. */
+      function _swallowPointer(event) {
+        if (!_isBlockedTouch(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
       }
 
-      function handlePointerUp(event) {
-        if (event.pointerType !== 'touch') { _activeTouches.delete(event.pointerId); return; }
-        const start = _activeTouches.get(event.pointerId);
-        _activeTouches.delete(event.pointerId);
-        if (!isLocked() || !start) return;
-        if (_activeTouches.size !== 1) return;
-        const dx = Math.abs(event.clientX - start.startX);
-        const dy = Math.abs(event.clientY - start.startY);
-        if (Math.sqrt(dx * dx + dy * dy) < FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX) {
-          if (_undoCallback) _undoCallback();
+      const _midpointOf = (touches) => ({ x: (touches[0].clientX + touches[1].clientX) / 2, y: (touches[0].clientY + touches[1].clientY) / 2 });
+
+      function _scrollerAt(point) {
+        for (let node = document.elementFromPoint(point.x, point.y); node; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          const canScroll = /(auto|scroll)/.test(style.overflowY + style.overflowX);
+          if (canScroll && (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth)) return node;
         }
+        return document.scrollingElement;
       }
 
-      function handlePointerCancel(event) { _activeTouches.delete(event.pointerId); }
+      function _onTouchStart(event) {
+        if (!isLocked() || (event.touches.length === 1 && _isOnLockButton(event))) return;
+        event.preventDefault();
+        if (event.touches.length !== 2) { _gesture = null; return; }
+        const midpoint = _midpointOf(event.touches);
+        _gesture = { midpoint, travel: 0, scroller: _scrollerAt(midpoint) };
+      }
 
-      function isTouchBlocked(event) {
-        if (!isLocked()) return false;
-        if (event.pointerType !== 'touch') return false;
-        return _activeTouches.size <= 1;
+      /** Two fingers scroll (done here, since the browser's own panning would also allow zoom). */
+      function _onTouchMove(event) {
+        if (!isLocked()) return;
+        event.preventDefault();
+        if (!_gesture || event.touches.length !== 2) return;
+        const midpoint = _midpointOf(event.touches);
+        const dx = midpoint.x - _gesture.midpoint.x;
+        const dy = midpoint.y - _gesture.midpoint.y;
+        _gesture.scroller.scrollBy(-dx, -dy);
+        _gesture.travel += Math.hypot(dx, dy);
+        _gesture.midpoint = midpoint;
+      }
+
+      /** Two-finger tap = undo the last pen stroke, only when the fingers barely moved. */
+      function _onTouchEnd(event) {
+        if (!isLocked() || !_gesture || event.touches.length > 0) return;
+        event.preventDefault();
+        const isTap = _gesture.travel < FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX;
+        _gesture = null;
+        if (isTap && _undoCallback) _undoCallback();
       }
 
       function install() {
-        // Global touch block when locked (non-FreePad views)
-        document.addEventListener('pointerdown', (event) => {
-          if (isLocked() && event.pointerType === 'touch') {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }, true);
-        const blockTouch = (event) => { if (isLocked()) event.preventDefault(); };
-        document.addEventListener('touchstart', blockTouch, { capture: true, passive: false });
-        document.addEventListener('touchmove',  blockTouch, { capture: true, passive: false });
+        ['pointerdown', 'pointermove', 'pointerup'].forEach(type => document.addEventListener(type, _swallowPointer, true));
+        document.addEventListener('touchstart', _onTouchStart, { capture: true, passive: false });
+        document.addEventListener('touchmove', _onTouchMove, { capture: true, passive: false });
+        document.addEventListener('touchend', _onTouchEnd, { capture: true, passive: false });
+        document.addEventListener('touchcancel', () => { _gesture = null; }, true);
         document.getElementById('lock-button').addEventListener('click', toggle);
         _applyButton();
       }
 
-      return { isLocked, toggle, setUndoCallback, handlePointerDown, handlePointerUp, handlePointerCancel, isTouchBlocked, install };
+      return { isLocked, toggle, setUndoCallback, install };
     })();
 
     /* =========================================================================
@@ -3056,38 +3076,28 @@
         }
 
         function _onPointerDown(event) {
-          if (kindOf(event) === 'touch') { touchLock.handlePointerDown(event); return; }
           if (!_shouldDraw(event)) return;
           try { canvas.setPointerCapture(event.pointerId); } catch (err) { console.warn('[penInput] Pointer capture unavailable:', err.message); }
           _isDrawing = true; _drawingPointerId = event.pointerId;
           if (onStrokeStart) onStrokeStart(_makePoint(event));
         }
         function _onPointerMove(event) {
-          if (kindOf(event) === 'touch') { if (touchLock.isTouchBlocked(event)) event.preventDefault(); return; }
           if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
           if (onStrokePoint) onStrokePoint(_makePoint(event));
-        }
-        function _onPointerUp(event) {
-          if (kindOf(event) === 'touch') { touchLock.handlePointerUp(event); return; }
-          _endStroke(event);
-        }
-        function _onPointerCancel(event) {
-          if (kindOf(event) === 'touch') { touchLock.handlePointerCancel(event); return; }
-          _endStroke(event);
         }
         function _onContextMenu(event) { event.preventDefault(); }
 
         canvas.addEventListener('pointerdown',   _onPointerDown);
         canvas.addEventListener('pointermove',   _onPointerMove);
-        canvas.addEventListener('pointerup',     _onPointerUp);
-        canvas.addEventListener('pointercancel', _onPointerCancel);
+        canvas.addEventListener('pointerup',     _endStroke);
+        canvas.addEventListener('pointercancel', _endStroke);
         canvas.addEventListener('contextmenu',   _onContextMenu);
 
         return { unmount() {
           canvas.removeEventListener('pointerdown',   _onPointerDown);
           canvas.removeEventListener('pointermove',   _onPointerMove);
-          canvas.removeEventListener('pointerup',     _onPointerUp);
-          canvas.removeEventListener('pointercancel', _onPointerCancel);
+          canvas.removeEventListener('pointerup',     _endStroke);
+          canvas.removeEventListener('pointercancel', _endStroke);
           canvas.removeEventListener('contextmenu',   _onContextMenu);
         }};
       }
@@ -7594,7 +7604,7 @@
       function createSession(doc) {
         const notebook = doc.data;
         const saved = notebook.ui || {};
-        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.scale || null, edgeHold: null, didEdgeHold: false };
+        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.zoomVersion === NOTES_ZOOM_VERSION ? saved.scale || null : null, edgeHold: null, didEdgeHold: false };
         const ink = {
           tool: saved.tool || 'pen', shapeKind: saved.shapeKind || 'line', size: saved.size || 2,
           color: saved.color || getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
@@ -7618,7 +7628,7 @@
 
         /** Remembers tools and zoom on the notebook, so it reopens exactly as it was left. */
         function saveSettings() {
-          notebook.ui = { mode: state.mode, tool: ink.tool, shapeKind: ink.shapeKind, size: ink.size, color: ink.color, scale: state.scale };
+          notebook.ui = { mode: state.mode, tool: ink.tool, shapeKind: ink.shapeKind, size: ink.size, color: ink.color, scale: state.scale, zoomVersion: NOTES_ZOOM_VERSION };
           persist();
         }
 
@@ -7706,12 +7716,30 @@
           ui.page.classList.add('is-edge-held');
           try {
             const blob = await notePageImage.toPng(ui.page, borderColor);
-            fileAccess.download(blob, `${fileAccess.safeFileName(activePage().title)}.png`);
+            openPageImageDialog(blob, `${fileAccess.safeFileName(activePage().title)}.png`);
           } catch (error) {
             console.warn('Saving the page as an image failed', error);
           } finally {
             ui.page.classList.remove('is-edge-held');
           }
+        }
+
+        /** Phones only save or share from a fresh tap, so the image waits behind these buttons. */
+        function openPageImageDialog(blob, fileName) {
+          const url = URL.createObjectURL(blob);
+          const file = new File([blob], fileName, { type: 'image/png' });
+          const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
+          const share = () => navigator.share({ files: [file], title: fileName }).catch(error => console.warn('Share closed', error));
+          const dialog = el('dialog', { class: 'settings-dialog page-image-dialog', 'aria-label': 'Page image' },
+            el('header', { class: 'settings-dialog__header' },
+              el('h2', { text: 'Page image' }),
+              el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+            el('img', { class: 'page-image-dialog__preview', src: url, alt: 'The page as an image' }),
+            el('div', { class: 'page-image-dialog__actions' },
+              canShare ? el('button', { type: 'button', text: 'Share or save to Photos', onclick: share }) : null,
+              el('button', { type: 'button', class: 'is-on', text: 'Download', onclick: () => fileAccess.download(blob, fileName) })));
+          dialog.addEventListener('close', () => URL.revokeObjectURL(url));
+          showDialog(dialog);
         }
 
         function setSidebarOpen(isOpen) {
