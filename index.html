@@ -245,6 +245,24 @@
     overflow-x: hidden;
   }
 
+  /* ── Shared toolbar (toolbarKit): one look for every mode ── */
+  .toolbar {
+    position: sticky; top: 0; z-index: var(--z-panel);
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+    margin: 0 0 12px; padding: var(--space-2);
+    overflow-x: auto; scrollbar-width: none;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar > :not(input):not(.formula-input) { flex-shrink: 0; }
+  .toolbar button { min-width: 34px; }
+  .tool-btn { width: 36px; min-width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .tool-btn .icon { font-size: 18px; }
+  .tool-btn.is-on { color: var(--color-accent); border-color: var(--color-accent); background: var(--color-accent-subtle); }
+
   /* ── Controls: translucent glass, accent on hover/focus ── */
   button, select, input[type="text"], input[type="date"], input[type="search"], input[type="number"], input[type="time"], input[type="url"] {
     -webkit-appearance: none;
@@ -550,8 +568,6 @@
   .shortcuts-dialog__body kbd { padding: 1px 6px; border: 1px solid var(--glass-border); border-radius: 4px; font-family: var(--font-mono); font-size: var(--font-size-xs); }
 
   /* 5. Document */
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
-  .toolbar button { min-width: 34px; }
   .page-wrap { display: flex; justify-content: center; }
   .page {
     width: 100%;
@@ -1661,6 +1677,7 @@
     const FREEPAD_GRID_UNITS         = 24;      // grid square, canvas units
     const FREEPAD_RULER_MAJOR_UNITS  = 100;     // labelled ruler tick spacing, canvas units
     const FREEPAD_EXPORT_JPEG_QUALITY = 0.92;
+    const UNDO_GROUP_MS       = 700;          // edits closer together than this undo as one step
     const VERSION_LIMIT       = 20;           // versions kept per document
     const VERSION_INTERVAL_MS = 5 * 60000;    // at most one automatic version per 5 minutes of editing
     const MODEL_SNAP_MM     = 5;       // 3D model snap grid
@@ -1721,6 +1738,7 @@
         icon:        'sheet',
         formats:     ['csv', 'tsv', 'xlsx', 'fpad'],
         exports:     ['xlsx', 'csv'],
+        hasRouterHistory: true,
         create:      () => { const sheet = sheetModel.createSheet('Sheet 1'); return { sheets: [sheet], activeSheetId: sheet.id }; },
       },
       slides: {
@@ -1728,6 +1746,7 @@
         icon:        'slides',
         formats:     ['pptx', 'odp', 'pdf', 'md', 'txt', 'fpad'],
         exports:     ['pptx', 'pdf'],
+        hasRouterHistory: true,
         create:      () => ({ slides: [slidesView.newSlide('title')], theme: slideDesign.THEMES[0].id, transition: 'fade' }),
       },
       model: {
@@ -1742,6 +1761,7 @@
         icon:        'todo',
         formats:     ['txt', 'md', 'csv', 'json', 'fpad'],
         exports:     ['csv', 'md'],
+        hasRouterHistory: true,
         create:      () => ({ items: [], filter: 'all', view: 'list', sort: 'smart', groupBy: 'none', tagFilter: '' }),
       },
     };
@@ -3841,7 +3861,6 @@
         { id: 'import', icon: 'import', label: 'Import a file as a layer',  action: 'importFile' },
         { id: 'export', icon: 'export', label: 'Export flattened PNG or PDF', action: 'export'  },
         { id: 'lock',   icon: 'lock',   label: 'Touch Lock',                action: 'toggleLock' },
-        { id: 'undo',   icon: 'undo',   label: 'Undo',                      action: 'undo'       },
       ];
       const SIZE_RANGE = Object.freeze({ min: FREEPAD_LAYER_SCALE_LIMITS.min * 100, max: FREEPAD_LAYER_SCALE_LIMITS.max * 100, step: 5 });
       const TURN_RANGE = Object.freeze({ min: -180, max: 180, step: 1 });
@@ -3870,6 +3889,7 @@
         }
 
         function _undo() { if (_activeDrawCanvas) _activeDrawCanvas.undo(); }
+        function _redo() { if (_activeDrawCanvas) _activeDrawCanvas.redo(); }
         touchLock.setUndoCallback(_undo);
 
         const root = el('div', { class: 'freepad freepad--panel-open' });
@@ -3997,13 +4017,12 @@
           const toolsEl = root.querySelector('.freepad__toolbar-tools');
           if (!toolsEl) return;
           const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
-          toolsEl.replaceChildren(..._layerTools(activeLayer), ..._viewTools(), ...COMMON_TOOLS.map(tool =>
+          toolsEl.replaceChildren(_toolButton('undo', 'Undo', _undo), _toolButton('redo', 'Redo', _redo), _separator(), ..._layerTools(activeLayer), ..._viewTools(), ...COMMON_TOOLS.map(tool =>
             _toolButton(tool.icon, tool.label, () => _handleToolAction(tool.action), tool.id === 'lock' && touchLock.isLocked())));
         }
 
         function _handleToolAction(action) {
           if (action === 'toggleLock')      { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
-          else if (action === 'undo')       { _undo(); }
           else if (action === 'importFile') { _importFile(); }
           else if (action === 'addText')    { _addTextLayer(); }
           else if (action === 'export')     { openChoiceDialog('Export flattened', [{ value: 'png', label: 'PNG image' }, { value: 'pdf', label: 'PDF' }], _exportFlattened); }
@@ -5442,14 +5461,13 @@
           const status = el('span', { class: 'model-maker__status', role: 'status' });
           const blendInput = el('input', { type: 'range', min: 0, max: MAX_BLEND, step: 0.01, value: data.blend, oninput: onBlendInput, onchange: commit });
           const toolbar = el('div', { class: 'toolbar model-maker__toolbar' },
+            undoButton, redoButton, el('span', { class: 'sep' }),
             PRIMITIVES.map(primitive => toolButton(primitive.icon, primitive.label, () => addPrimitive(primitive.kind), `Add ${primitive.label.toLowerCase()}`)),
             toolButton('type', 'Text', addText, 'Add 3D text'),
             el('span', { class: 'sep' }),
             drawButton, symmetryButton, snapButton,
             el('span', { class: 'sep' }),
             el('label', { class: 'model-maker__blend', title: 'How far touching shapes melt into each other' }, svgIcon('blend'), el('span', { text: 'Blend' }), blendInput),
-            el('span', { class: 'sep' }),
-            undoButton, redoButton,
             el('span', { class: 'sep' }),
             toolButton('import', 'Reference', openReferenceMenu, 'Show an STL file as a see-through reference'),
             toolButton('download', 'Export', () => openChoiceDialog('Export 3D model', EXPORTS, exportModel)),
@@ -7860,6 +7878,24 @@
        ======================================================================= */
 
     /** Modal list of choices; resolves through onPick. One factory for both pickers. */
+    /* =========================================================================
+       MODULE: toolbarKit
+       The pieces every mode's toolbar is built from, so all toolbars look and
+       behave the same: icon buttons, separators, and Undo/Redo at the front.
+       ======================================================================= */
+
+    const toolbarKit = Object.freeze({
+      iconButton(icon, label, onClick, { isOn = false, isDisabled = false } = {}) {
+        return el('button', { type: 'button', class: 'tool-btn' + (isOn ? ' is-on' : ''), title: label, 'aria-label': label,
+          'aria-pressed': String(isOn), disabled: isDisabled, onclick: onClick }, svgIcon(icon));
+      },
+      separator: () => el('span', { class: 'sep' }),
+      /** Undo, Redo and a separator: the first three items of every toolbar. */
+      historyButtons(onUndo, onRedo) {
+        return [toolbarKit.iconButton('undo', 'Undo', onUndo), toolbarKit.iconButton('redo', 'Redo', onRedo), toolbarKit.separator()];
+      },
+    });
+
     /** Shows a modal dialog. Esc, a tap anywhere outside it, or its close button closes it; it removes itself when closed. */
     function showDialog(dialog) {
       dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
@@ -8461,6 +8497,7 @@
             choices.map(([value, label]) => el('option', { value, text: label, selected: value === selected })));
           const separator = () => el('span', { class: 'sep' });
           const toolbar = el('div', { class: 'toolbar' }, [
+            ...toolbarKit.historyButtons(() => runCommand('undo'), () => runCommand('redo')),
             action('doc', 'Templates', openTemplates), action('menu', 'Outline', () => root.classList.toggle('is-outline-open')), separator(),
             select(FONT_CHOICES, value => runCommand('fontName', value), 'Exo 2'), select(SIZE_CHOICES, value => runCommand('fontSize', value), '3'), separator(),
             command('Bold', 'bold', el('b', { text: 'B' })), command('Italic', 'italic', el('i', { text: 'I' })),
@@ -8471,8 +8508,7 @@
             action('link', 'Link', insertLink), command('Divider', 'insertHorizontalRule', '—'), separator(),
             command('Align left', 'justifyLeft', 'Left'), command('Center', 'justifyCenter', 'Center'), command('Align right', 'justifyRight', 'Right'), separator(),
             action('search', 'Find and replace (Ctrl+F)', () => findBar.open()), action('type', 'Fill in fields', openFieldsDialog),
-            action('export', 'Export', () => openChoiceDialog('Export document', EXPORTS, exportAs)), separator(),
-            command('Undo', 'undo'), command('Redo', 'redo'),
+            action('export', 'Export', () => openChoiceDialog('Export document', EXPORTS, exportAs)),
           ]);
           toolbar.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); });
           return toolbar;
@@ -9077,6 +9113,7 @@
           const formatTarget = state.selectedCol !== null ? current.colFormats[state.selectedCol] : current.formats[state.selectedRef];
           const button = (label, title, onClick, isOn = false) => el('button', { type: 'button', class: isOn ? 'is-on' : '', title, text: label, onclick: onClick });
           toolbar.replaceChildren(
+            ...toolbarKit.historyButtons(router.undo, router.redo),
             el('select', { title: 'Number format', 'aria-label': 'Number format', onchange: (event) => applyFormat(event.target.value) },
               numberFormats.FORMATS.map(format => el('option', { value: format.id, text: format.label, selected: format.id === (formatTarget || 'auto') }))),
             el('span', { class: 'sep' }),
@@ -9897,6 +9934,7 @@
             list.map(item => el('option', { value: item.id, text: item.label, selected: item.id === value })));
           const button = (text, onClick, extraClass = '') => el('button', { type: 'button', class: extraClass, text, onclick: onClick });
           toolbar.replaceChildren(
+            ...toolbarKit.historyButtons(router.undo, router.redo),
             button('+ Slide', () => openChoiceDialog('New slide', slideDesign.LAYOUTS.map(layout => ({ value: layout.id, label: layout.label })), addSlide)),
             button('Duplicate', duplicateSlide), button('Delete', deleteSlide, 'is-danger'), button('↑', () => moveSlide(-1)), button('↓', () => moveSlide(1)),
             el('span', { class: 'sep' }),
@@ -10455,7 +10493,7 @@
         }
 
         dom.view.replaceChildren(el('div', { class: 'view todo-view' },
-          el('div', { class: 'toolbar' }, quickText, quickPriority, quickDue, el('button', { type: 'button', class: 'is-on', text: 'Add', onclick: addTask })),
+          el('div', { class: 'toolbar' }, ...toolbarKit.historyButtons(router.undo, router.redo), quickText, quickPriority, quickDue, el('button', { type: 'button', class: 'is-on', text: 'Add', onclick: addTask })),
           ui.controls, ui.body, ui.counter));
         draw();
       }
@@ -10931,6 +10969,8 @@
 
     const router = (() => {
       let _current = null;
+      let _history = null;
+      let _historyTimer = null;
       let _freePadNode = null; // mounted FreePad DOM node
 
       function _renderApp() {
@@ -10971,7 +11011,24 @@
         _current.updated = Date.now();
         store.schedule();
         versionHistory.noteChange(_current);
+        clearTimeout(_historyTimer);
+        if (_history) _historyTimer = setTimeout(_history.commit, UNDO_GROUP_MS);
       }
+
+      /** Undo/redo for modes without their own (sheets, slides, to-dos): document snapshots, grouped by pauses in editing. */
+      function _stepHistory(isRedo) {
+        if (!_history) return;
+        clearTimeout(_historyTimer);
+        _history.commit();
+        const snapshot = isRedo ? _history.redo() : _history.undo();
+        if (!snapshot) { notify.show(isRedo ? 'Nothing to redo' : 'Nothing to undo'); return; }
+        _current.data = documentSchema.normalize(_current.type, snapshot);
+        _current.updated = Date.now();
+        store.schedule();
+        _renderApp();
+      }
+      const undo = () => _stepHistory(false);
+      const redo = () => _stepHistory(true);
 
       /** Replaces a document's data (version restore) and shows it again. */
       function replaceData(id, data) {
@@ -11007,6 +11064,8 @@
         if (_current) store.flush();
         doc.data = documentSchema.normalize(doc.type, doc.data);
         versionHistory.noteOpened(doc);
+        clearTimeout(_historyTimer);
+        _history = TEMPLATES[doc.type].hasRouterHistory ? createUndoHistory(() => doc.data) : null;
         _current = doc;
         _renderApp();
       }
@@ -11067,7 +11126,7 @@
       });
 
       return {
-        render: _renderApp, touch, createDocument, openDocument, openLatestOrCreate, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
+        render: _renderApp, touch, undo, redo, createDocument, openDocument, openLatestOrCreate, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
         current: () => _current, documents: () => store.data.docs,
       };
     })();
