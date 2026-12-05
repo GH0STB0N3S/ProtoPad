@@ -43,10 +43,21 @@
     --color-logo-top:        #ffffff;
     --color-logo-bottom:     #7a7aff;
     --color-logo-glow:       rgba(110, 110, 255, 0.55);
+    --logo-shine:            rgba(255, 255, 255, 0.95);
+    --logo-split-a:          #ff2d6f;
+    --logo-split-b:          #23e6ff;
+    /* One palette per logo font, in logoMorph FONTS order */
+    --logo-p0-top: #ffffff; --logo-p0-bottom: #7a7aff; --logo-p0-glow: rgba(110, 110, 255, 0.6);
+    --logo-p1-top: #fff6d8; --logo-p1-bottom: #e0a83a; --logo-p1-glow: rgba(240, 170, 60, 0.6);
+    --logo-p2-top: #e8ffff; --logo-p2-bottom: #29d3ff; --logo-p2-glow: rgba(40, 200, 255, 0.6);
+    --logo-p3-top: #ffe3f6; --logo-p3-bottom: #ff3fb4; --logo-p3-glow: rgba(255, 60, 180, 0.6);
+    --logo-p4-top: #eafff4; --logo-p4-bottom: #2fe39a; --logo-p4-glow: rgba(50, 230, 150, 0.6);
+    --logo-p5-top: #fff0e0; --logo-p5-bottom: #ff7a2f; --logo-p5-glow: rgba(255, 120, 50, 0.6);
 
     /* Logo box: every font is fitted into exactly this size */
     --logo-width:  min(620px, 88vw);
     --logo-height: calc(var(--logo-width) * 0.085);
+    --icon-size-md: 18px;
     --logo-morph-blur: 10px;
 
     /* Color: Status */
@@ -111,8 +122,24 @@
     --z-modal:  100;
   }
 
+  @property --logo-glow {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+
   /* 2. Base */
   *, *::before, *::after { box-sizing: border-box; }
+  .icon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body {
@@ -239,15 +266,20 @@
     text-align: center;
     padding: 40px 0 10px;
   }
-  /* Morphing logo: fixed box; each font layer is scaled by JS to fill it exactly */
+  /* Morphing logo
+     Fixed box; JS fits each font into it exactly. Every font change is an
+     event: 3D glitch flip per letter, palette shift, shockwave, star warp. */
   .hero-logo {
     position: relative;
     width: var(--logo-width);
     height: var(--logo-height);
     margin: 0 auto;
-    filter: drop-shadow(0 0 28px var(--color-logo-glow));
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    --logo-glow: var(--logo-p0-glow);
+    filter: drop-shadow(0 0 16px var(--logo-glow)) drop-shadow(0 0 44px var(--logo-glow));
     opacity: 0;
-    transition: opacity var(--transition-normal);
+    transition: opacity var(--transition-normal), --logo-glow 1.2s ease;
   }
   .hero-logo.is-ready { opacity: 1; }
   .hero-logo__layer {
@@ -266,16 +298,51 @@
   .hero-logo__baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
   .hero-logo__letter {
     display: inline-block;
-    background: linear-gradient(180deg, var(--color-logo-top) 20%, var(--color-logo-bottom) 85%);
+    animation: logo-float 3.2s ease-in-out infinite alternate;
+    animation-delay: calc(var(--letter-index) * -0.4s);
+  }
+  .hero-logo__glyph {
+    display: inline-block;
+    background-image:
+      linear-gradient(105deg, transparent 42%, var(--logo-shine) 50%, transparent 58%),
+      linear-gradient(180deg, var(--logo-top) 15%, var(--logo-bottom) 90%);
+    background-size: 300% 100%, 100% 100%;
+    background-repeat: no-repeat;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    transition:
-      opacity var(--logo-morph-ms) cubic-bezier(0.4, 0, 0.2, 1),
-      filter  var(--logo-morph-ms) cubic-bezier(0.4, 0, 0.2, 1);
+    animation: logo-shine 4.5s linear infinite;
+    animation-delay: calc(var(--letter-index) * var(--logo-stagger-ms));
   }
-  .hero-logo__letter.is-hidden { opacity: 0; filter: blur(var(--logo-morph-blur)); }
-  .hero-logo__layer.is-instant .hero-logo__letter { transition: none; }
+  .hero-logo__glyph.is-hidden { opacity: 0; }
+  .hero-logo__glyph.is-leaving {
+    animation:
+      logo-leave var(--logo-morph-ms) cubic-bezier(0.55, 0, 0.75, 0.2) both,
+      logo-shine 4.5s linear infinite;
+    animation-delay: calc(var(--letter-index) * var(--logo-stagger-ms));
+  }
+  .hero-logo__glyph.is-entering {
+    animation:
+      logo-enter var(--logo-morph-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      logo-shine 4.5s linear infinite;
+    animation-delay:
+      calc(var(--letter-index) * var(--logo-stagger-ms) + var(--logo-morph-ms) * 0.3),
+      calc(var(--letter-index) * var(--logo-stagger-ms));
+  }
+  .hero-logo__pulse {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100%;
+    height: 320%;
+    border: 2px solid var(--logo-glow);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  .hero-logo__pulse.is-firing { animation: logo-pulse 1.3s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+  .hero-logo__pulse--late.is-firing { animation-delay: 160ms; }
   .start-footer {
     margin-top: var(--space-6);
     text-align: center;
@@ -321,9 +388,34 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(110,110,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
   }
   .template-name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.10em; color: var(--color-text-primary); }
-  .template-desc { font-family: var(--font-ui); letter-spacing: 0; font-size: 14px; line-height: 1.35; color: var(--color-text-secondary); }
+  .template-formats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .format-chip {
+    padding: 2px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-overlay);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary);
+  }
   .template-cta  { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-accent); }
-  .template-icon { font-size: 26px; }
+  .template-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-accent-subtle);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-hover);
+    font-size: 24px;
+    filter: drop-shadow(0 0 8px var(--color-logo-glow));
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+  .template-card:hover .template-icon { transform: scale(1.08) rotate(-4deg); color: var(--color-logo-top); }
   .section-title {
     margin: 0 0 8px;
     font-family: var(--font-display);
@@ -547,6 +639,8 @@
     transition: background var(--transition-fast), color var(--transition-fast);
     white-space: nowrap;
   }
+  .freepad__tool-btn .icon,
+  .freepad__topbar-btn .icon { font-size: var(--icon-size-md); }
   .freepad__tool-btn:hover  { background: var(--color-bg-hover); color: var(--color-text-primary); }
   .freepad__tool-btn--active{ background: var(--color-accent-subtle); color: var(--color-accent); border-color: var(--color-accent); }
   .freepad__tool-color {
@@ -618,7 +712,7 @@
   }
   .freepad__layer-item:hover { background: var(--color-bg-hover); }
   .freepad__layer-item--active { background: var(--color-accent-subtle); border-color: var(--color-accent); }
-  .freepad__layer-icon { font-size: var(--font-size-md); flex-shrink: 0; }
+  .freepad__layer-icon { display: flex; font-size: var(--font-size-md); flex-shrink: 0; color: var(--color-accent-hover); }
   .freepad__layer-name {
     flex: 1; font-size: var(--font-size-sm);
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -649,6 +743,30 @@
   .freepad__lock-indicator--visible { opacity: 1; pointer-events: auto; }
 
   /* 11. Motion */
+  @keyframes logo-float { from { transform: translateY(-5%); } to { transform: translateY(5%); } }
+  @keyframes logo-shine {
+    0%   { background-position: 100% 0, 0 0; }
+    35%  { background-position: 0% 0, 0 0; }
+    100% { background-position: 0% 0, 0 0; }
+  }
+  @keyframes logo-leave {
+    0%   { opacity: 1; transform: perspective(300px) rotateX(0deg) translateY(0%) scale(1) skewX(0deg); filter: blur(0px) brightness(1) hue-rotate(0deg) drop-shadow(0px 0 var(--logo-split-a)) drop-shadow(0px 0 var(--logo-split-b)); }
+    30%  { opacity: 1; transform: perspective(300px) rotateX(28deg) translateY(-6%) scale(1.12) skewX(-14deg); filter: blur(1px) brightness(2) hue-rotate(40deg) drop-shadow(-6px 0 var(--logo-split-a)) drop-shadow(6px 0 var(--logo-split-b)); }
+    100% { opacity: 0; transform: perspective(300px) rotateX(95deg) translateY(-40%) scale(1.5) skewX(25deg); filter: blur(14px) brightness(3) hue-rotate(120deg) drop-shadow(-12px 0 var(--logo-split-a)) drop-shadow(12px 0 var(--logo-split-b)); }
+  }
+  @keyframes logo-enter {
+    0%   { opacity: 0; transform: perspective(300px) rotateX(-100deg) translateY(45%) scale(0.4) skewX(0deg); filter: blur(16px) brightness(3) hue-rotate(140deg) drop-shadow(-10px 0 var(--logo-split-a)) drop-shadow(10px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
+    18%  { opacity: 1; transform: perspective(300px) rotateX(-30deg) translateY(10%) scale(1.25) skewX(18deg); filter: blur(4px) brightness(2.4) hue-rotate(80deg) drop-shadow(-8px 0 var(--logo-split-a)) drop-shadow(8px 0 var(--logo-split-b)); clip-path: inset(0 0 55% 0); }
+    28%  { transform: perspective(300px) rotateX(-10deg) translateY(-4%) scale(1.2) skewX(-22deg); clip-path: inset(45% 0 0 0); }
+    38%  { transform: perspective(300px) rotateX(20deg) translateY(-10%) scale(1.22) skewX(0deg); filter: blur(0px) brightness(2) hue-rotate(30deg) drop-shadow(-4px 0 var(--logo-split-a)) drop-shadow(4px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
+    60%  { transform: perspective(300px) rotateX(-8deg) translateY(3%) scale(0.94) skewX(0deg); filter: blur(0px) brightness(1.4) hue-rotate(0deg) drop-shadow(-1px 0 var(--logo-split-a)) drop-shadow(1px 0 var(--logo-split-b)); }
+    80%  { transform: perspective(300px) rotateX(3deg) translateY(-1%) scale(1.03) skewX(0deg); }
+    100% { opacity: 1; transform: perspective(300px) rotateX(0deg) translateY(0%) scale(1) skewX(0deg); filter: blur(0px) brightness(1) hue-rotate(0deg) drop-shadow(0px 0 var(--logo-split-a)) drop-shadow(0px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
+  }
+  @keyframes logo-pulse {
+    0%   { opacity: 0.95; border-width: 6px; transform: translate(-50%, -50%) scale(0.2); }
+    100% { opacity: 0;    border-width: 1px; transform: translate(-50%, -50%) scale(1.7); }
+  }
   @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -713,52 +831,52 @@
 
     // All supported FreePad layer types (license-confirmed)
     const FREEPAD_LAYER_TYPES = Object.freeze([
-      { type: 'draw',    label: 'Drawing',    icon: '✏️',  extensions: []                        },
-      { type: 'image',   label: 'Image',      icon: '🖼️',  extensions: ['png','jpg','jpeg','gif','webp','svg'] },
-      { type: 'doc',     label: 'Document',   icon: '📄',  extensions: ['txt','html','md']        },
-      { type: 'pdf',     label: 'PDF',        icon: '📕',  extensions: ['pdf']                   },
-      { type: 'sheet',   label: 'Sheet',      icon: '📊',  extensions: ['csv','tsv']             },
-      { type: 'xlsx',    label: 'Spreadsheet',icon: '📈',  extensions: ['xlsx']                  },
-      { type: 'model3d', label: '3D Model',   icon: '🧊',  extensions: ['gltf','glb','obj','stl']},
-      { type: 'dxf',     label: 'CAD/DXF',    icon: '📐',  extensions: ['dxf']                   },
-      { type: 'audio',   label: 'Audio',      icon: '🎵',  extensions: ['mp3','wav','ogg']       },
-      { type: 'video',   label: 'Video',      icon: '🎬',  extensions: ['mp4','webm']            },
-      { type: 'json',    label: 'JSON',       icon: '{}',  extensions: ['json']                  },
-      { type: 'xml',     label: 'XML',        icon: '</>',  extensions: ['xml']                   },
-      { type: 'fpad',    label: 'FreePad',    icon: '🗂️',  extensions: ['fpad']                  },
+      { type: 'draw',    label: 'Drawing',    icon: 'pen',     extensions: []                        },
+      { type: 'image',   label: 'Image',      icon: 'image',   extensions: ['png','jpg','jpeg','gif','webp','svg'] },
+      { type: 'doc',     label: 'Document',   icon: 'doc',     extensions: ['txt','html','md']        },
+      { type: 'pdf',     label: 'PDF',        icon: 'pdf',     extensions: ['pdf']                   },
+      { type: 'sheet',   label: 'Sheet',      icon: 'sheet',   extensions: ['csv','tsv']             },
+      { type: 'xlsx',    label: 'Spreadsheet',icon: 'xlsx',    extensions: ['xlsx']                  },
+      { type: 'model3d', label: '3D Model',   icon: 'cube',    extensions: ['gltf','glb','obj','stl']},
+      { type: 'dxf',     label: 'CAD/DXF',    icon: 'ruler',   extensions: ['dxf']                   },
+      { type: 'audio',   label: 'Audio',      icon: 'audio',   extensions: ['mp3','wav','ogg']       },
+      { type: 'video',   label: 'Video',      icon: 'video',   extensions: ['mp4','webm']            },
+      { type: 'json',    label: 'JSON',       icon: 'braces',  extensions: ['json']                  },
+      { type: 'xml',     label: 'XML',        icon: 'code',    extensions: ['xml']                   },
+      { type: 'fpad',    label: 'FreePad',    icon: 'layers',  extensions: ['fpad']                  },
     ]);
 
     /** Template registry — display metadata and document factory. */
     const TEMPLATES = {
       freepad: {
         label:       'FreePad',
-        description: 'Multi-layer creative workspace — draw, import images, docs, 3D, audio, video, and more.',
-        icon:        '🗂️',
+        icon:        'layers',
+        formats:     FREEPAD_LAYER_TYPES.flatMap(t => t.extensions),
         isFreepad:   true,
         create:      () => ({ layers: [] }),
       },
       doc: {
         label:       'Document',
-        description: 'Word-style page with headings, bold, lists and alignment.',
-        icon:        '📄',
+        icon:        'doc',
+        formats:     ['html', 'txt', 'md', 'docx', 'pdf'],
         create:      () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
       },
       sheet: {
         label:       'Spreadsheet',
-        description: 'Grid with formulas: =SUM(A1:A5), AVERAGE, MIN, MAX, COUNT.',
-        icon:        '📊',
+        icon:        'sheet',
+        formats:     ['csv', 'tsv', 'xlsx'],
         create:      () => ({ cols: SHEET_DEFAULTS.cols, rows: SHEET_DEFAULTS.rows, cells: {} }),
       },
       slides: {
         label:       'Presentation',
-        description: 'Slide deck with full-screen play mode.',
-        icon:        '📽️',
+        icon:        'slides',
+        formats:     ['fpad'],
         create:      () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
       },
       todo: {
         label:       'To-do list',
-        description: 'Checklist with priorities, due dates and filters.',
-        icon:        '✅',
+        icon:        'todo',
+        formats:     ['fpad'],
         create:      () => ({ items: [], filter: 'all' }),
       },
     };
@@ -768,7 +886,7 @@
        All DOM creation goes through el(). Never innerHTML with user data.
        ======================================================================= */
 
-    function el(tag, props = {}, children = []) {
+    function el(tag, props = {}, ...children) {
       const node = document.createElement(tag);
       for (const [key, value] of Object.entries(props)) {
         if (value === undefined || value === null) continue;
@@ -779,7 +897,7 @@
         else if (key in node)  node[key] = value;
         else node.setAttribute(key, value);
       }
-      for (const child of [].concat(children)) {
+      for (const child of children.flat(Infinity)) {
         if (child !== null && child !== false && child !== undefined) node.append(child);
       }
       return node;
@@ -790,6 +908,56 @@
     }
     function formatDate(ts) {
       return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+
+    /* =========================================================================
+       MODULE: icons
+       Original monoline stencil icons (ours, no third-party license). 24×24
+       grid; small bridges left open in outlines for the stencil cut look.
+       ======================================================================= */
+
+    const ICONS = Object.freeze({
+      layers:  ['M12 3l9 5-3.6 2', 'M14.6 11.5L12 13 3 8l9-5', 'M3 12l9 5 9-5', 'M3 16l9 5 9-5'],
+      doc:     ['M6 10.5V3h7l5 5v5.5', 'M18 15.5V21H6v-8.5', 'M13 3v5h5', 'M9 13h6', 'M9 17h4'],
+      sheet:   ['M4 11V4h7', 'M13 4h7v7', 'M20 13v7h-7', 'M11 20H4v-7', 'M12 7.5v9', 'M7.5 12h9'],
+      slides:  ['M3 15V5h8', 'M13 5h8v10H3', 'M12 17v2', 'M8 21h8', 'M10.5 8v4l3.5-2z'],
+      todo:    ['M4 6.5l2 2 3.5-3.5', 'M12 7h8', 'M4 14h5v5H4z', 'M12 16.5h8'],
+      pen:     ['M4 20l1-4L15.5 5.5a2.1 2.1 0 013 3L8 19z', 'M13.5 7.5l3 3'],
+      eraser:  ['M14.5 4.5l5 5L10 19H6.5l-3-3z', 'M9 10l5 5', 'M13 19h7'],
+      image:   ['M3 11V5h18v6', 'M21 13v6H3v-6', 'M3 17l5-5 4 4 3-3 4.5 4.5', 'M16 7.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z'],
+      pdf:     ['M6 10.5V3h7l5 5v5.5', 'M18 15.5V21H6v-8.5', 'M13 3v5h5', 'M8.5 13.5h7v4h-7z'],
+      xlsx:    ['M4 11V4h7', 'M13 4h7v7', 'M20 13v7h-7', 'M11 20H4v-7', 'M8.5 8.5l7 7', 'M15.5 8.5l-7 7'],
+      cube:    ['M12 3l8 4.5v9L12 21l-8-4.5v-9z', 'M4 7.5l8 4.5 8-4.5', 'M12 12v9'],
+      ruler:   ['M4 20V4l16 16z', 'M8 16v-4.5l4.5 4.5z', 'M4 8h2', 'M4 12h2'],
+      audio:   ['M9 17V5l11-2v12', 'M6 14.5a3 3 0 110 6 3 3 0 010-6z', 'M17 12.5a3 3 0 110 6 3 3 0 010-6z'],
+      video:   ['M3 11V6h13v5', 'M16 13v5H3v-5', 'M16 10l5-3v10l-5-3'],
+      braces:  ['M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3', 'M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3'],
+      code:    ['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M13.5 5l-3 14'],
+      lock:    ['M5 11h6', 'M13 11h6v10H5V11', 'M8 11V7.5a4 4 0 018 0V11', 'M12 15v2'],
+      unlock:  ['M5 11h6', 'M13 11h6v10H5V11', 'M8 11V7.5a4 4 0 017.7-1.5', 'M12 15v2'],
+      eye:     ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z', 'M12 9a3 3 0 100 6 3 3 0 000-6z'],
+      'eye-off': ['M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6', 'M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6', 'M3 3l18 18'],
+      undo:    ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 010 11H11'],
+      import:  ['M12 15V3', 'M7 8l5-5 5 5', 'M4 15v5h16v-5'],
+      back:    ['M15 5l-7 7 7 7'],
+      plus:    ['M12 5v14', 'M5 12h14'],
+      'chevron-right': ['M9 6l6 6-6 6'],
+      'chevron-left':  ['M15 6l-6 6 6 6'],
+    });
+
+    /** Builds an inline SVG icon from ICONS. Unknown names fall back to 'doc'. */
+    function svgIcon(name) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('class', 'icon');
+      svg.setAttribute('aria-hidden', 'true');
+      for (const d of ICONS[name] || ICONS.doc) {
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+      }
+      return svg;
     }
 
     /* =========================================================================
@@ -1201,22 +1369,22 @@
     const freePadView = (() => {
       function _getTools(layerType) {
         const common = [
-          { id: 'lock',  icon: '🔒', label: 'Touch Lock', action: 'toggleLock' },
-          { id: 'undo',  icon: '↩️',  label: 'Undo',       action: 'undo'       },
+          { id: 'lock',  icon: 'lock', label: 'Touch Lock', action: 'toggleLock' },
+          { id: 'undo',  icon: 'undo', label: 'Undo',       action: 'undo'       },
         ];
         const specific = {
-          draw:  [{ id: 'pen', icon: '✏️', label: 'Pen', action: 'toolPen' }, { id: 'eraser', icon: '⬜', label: 'Eraser', action: 'toolEraser' }, { id: 'color', icon: null, label: 'Color', action: 'pickColor', isColorSwatch: true }],
-          image: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          doc:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          pdf:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          sheet: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          xlsx:  [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          model3d:[{id:'import',icon:'📁',label:'Import',action:'importFile'}],
-          dxf:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          audio: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          video: [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          json:  [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
-          xml:   [{ id: 'import', icon: '📁', label: 'Import', action: 'importFile' }],
+          draw:  [{ id: 'pen', icon: 'pen', label: 'Pen', action: 'toolPen' }, { id: 'eraser', icon: 'eraser', label: 'Eraser', action: 'toolEraser' }, { id: 'color', icon: null, label: 'Color', action: 'pickColor', isColorSwatch: true }],
+          image: [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          doc:   [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          pdf:   [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          sheet: [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          xlsx:  [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          model3d:[{id:'import',icon:'import',label:'Import',action:'importFile'}],
+          dxf:   [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          audio: [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          video: [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          json:  [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
+          xml:   [{ id: 'import', icon: 'import', label: 'Import', action: 'importFile' }],
           fpad:  [],
         };
         return (specific[layerType] || []).concat(common);
@@ -1226,7 +1394,7 @@
         let _layers     = (doc.data.layers || []).slice();
         let _activeId   = _layers.length ? _layers[_layers.length - 1].id : null;
         let _isPanelOpen = true;
-        let _activeColor = '#000000';
+        let _activeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim();
         let _activeTool  = 'pen';
         let _activeDrawCanvas = null;
 
@@ -1245,20 +1413,20 @@
         // ── Layer item factory ────────────────────────────────────────────────
         function _makeLayerItem(layer) {
           const typeDef = FREEPAD_LAYER_TYPES.find(t => t.type === layer.type);
-          const icon    = typeDef ? typeDef.icon : '📄';
+          const icon    = svgIcon(typeDef ? typeDef.icon : 'doc');
           const isActive = layer.id === _activeId;
 
           const visBtn = el('button', {
             class: 'freepad__layer-ctrl-btn' + (layer.isVisible ? ' freepad__layer-ctrl-btn--on' : ''),
             title: layer.isVisible ? 'Hide' : 'Show',
             onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerVisibility(_layers, layer.id, !layer.isVisible)); _rerenderLayers(); },
-          }, layer.isVisible ? '👁' : '');
+          }, svgIcon(layer.isVisible ? 'eye' : 'eye-off'));
 
           const lockBtn = el('button', {
             class: 'freepad__layer-ctrl-btn' + (layer.isLocked ? ' freepad__layer-ctrl-btn--on' : ''),
             title: layer.isLocked ? 'Unlock' : 'Lock',
             onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerLocked(_layers, layer.id, !layer.isLocked)); _rerenderLayers(); },
-          }, layer.isLocked ? '🔒' : '🔓');
+          }, svgIcon(layer.isLocked ? 'lock' : 'unlock'));
 
           return el('div', {
             class: 'freepad__layer-item' + (isActive ? ' freepad__layer-item--active' : ''),
@@ -1295,7 +1463,7 @@
                 class: 'freepad__tool-btn' + (_activeTool === tool.id ? ' freepad__tool-btn--active' : ''),
                 title: tool.label,
                 onclick: () => _handleToolAction(tool.action),
-              }, tool.icon || tool.label));
+              }, tool.icon ? svgIcon(tool.icon) : tool.label));
             }
           }
         }
@@ -1313,7 +1481,7 @@
           if (!ind) return;
           ind.classList.toggle('freepad__lock-indicator--visible', touchLock.isLocked());
           while (ind.firstChild) ind.removeChild(ind.firstChild);
-          if (touchLock.isLocked()) ind.appendChild(document.createTextNode('🔒 Touch locked — pen active'));
+          if (touchLock.isLocked()) ind.append(svgIcon('lock'), 'Touch locked — pen active');
         }
 
         function _rerenderCanvas() {
@@ -1389,9 +1557,9 @@
         };
 
         const topbar = el('header', { class: 'freepad__topbar' },
-          el('button', { class: 'freepad__topbar-btn', title: 'Back', onclick: onBack }, '←'),
+          el('button', { class: 'freepad__topbar-btn', title: 'Back', onclick: onBack }, svgIcon('back')),
           el('span',   { class: 'freepad__topbar-title', text: doc.title || 'Untitled FreePad' }),
-          el('button', { class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, '+'),
+          el('button', { class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
         );
 
         const toolbar = el('div', { class: 'freepad__toolbar' },
@@ -1405,7 +1573,7 @@
         const layerPanel = el('aside', { class: 'freepad__layer-panel' },
           el('div', { class: 'freepad__layer-panel-header' },
             el('span', { text: 'Layers' }),
-            el('button', { class: 'freepad__layer-add-btn', title: 'Add draw layer', onclick: addLayer }, '+'),
+            el('button', { class: 'freepad__layer-add-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
           ),
           layerList,
         );
@@ -1414,8 +1582,8 @@
           _isPanelOpen = !_isPanelOpen;
           root.classList.toggle('freepad--panel-open', _isPanelOpen);
           while (panelTab.firstChild) panelTab.removeChild(panelTab.firstChild);
-          panelTab.appendChild(document.createTextNode(_isPanelOpen ? '›' : '‹'));
-        }}, '›');
+          panelTab.appendChild(svgIcon(_isPanelOpen ? 'chevron-right' : 'chevron-left'));
+        }}, svgIcon('chevron-right'));
 
         root.appendChild(topbar);
         root.appendChild(toolbar);
@@ -1462,9 +1630,9 @@
           type: 'button',
           onclick: () => router.createDocument(key),
         }, [
-          el('span', { class: 'template-icon', text: tmpl.icon || '' }),
+          el('span', { class: 'template-icon' }, svgIcon(tmpl.icon)),
           el('span', { class: 'template-name', text: tmpl.label }),
-          el('span', { class: 'template-desc', text: tmpl.description }),
+          el('span', { class: 'template-formats' }, tmpl.formats.map(ext => el('span', { class: 'format-chip', text: ext }))),
           el('span', { class: 'template-cta',  text: 'NEW →' }),
         ])
       );
@@ -1480,7 +1648,7 @@
         : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
 
       const logoWrap = el('h1', { class: 'hero-logo', 'aria-label': 'ProtoPad' });
-      logoMorph.mount(logoWrap);
+      logoMorph.mount(logoWrap, { onMorph: starfield.warp });
 
       dom.view.replaceChildren(
         el('section', { class: 'view view--start' }, [
@@ -1817,19 +1985,24 @@
        Cycles the hero PROTOPAD wordmark through a curated font list.
        Every font is measured once and fitted to the same box (same cap
        height, same width) by solving for letter-spacing; any leftover is
-       absorbed by a small horizontal scale. Letters dissolve in a wave
-       from the old font into the new one.
+       absorbed by a small horizontal scale. Each change is a staged event:
+       letters glitch-flip out and in as a wave, the palette shifts, a
+       shockwave fires, and the onMorph callback runs (used for star warp).
+       Tapping the logo triggers the next change immediately.
        ======================================================================= */
 
     const logoMorph = (() => {
-      const WORD          = 'PROTOPAD';
-      const BASE_SIZE_PX  = 100;    // layers render at this size, then scale
-      const MIN_SPACING_EM = 0.04;  // never squeeze letters tighter than this
-      const HOLD_MS       = 4200;   // fully-settled time per font
-      const MORPH_MS      = 1400;   // per-letter dissolve duration
-      const STAGGER_MS    = 90;     // delay between letters in the wave
+      const WORD           = 'PROTOPAD';
+      const BASE_SIZE_PX   = 100;    // layers render at this size, then scale
+      const MIN_SPACING_EM = 0.04;   // never squeeze letters tighter than this
+      const HOLD_MS        = 3800;   // settled time per font
+      const MORPH_MS       = 1100;   // one letter's flip-out / flip-in
+      const STAGGER_MS     = 70;     // delay between letters in the wave
+      const PULSE_AT       = 0.45;   // shockwave fires at this point of the wave
+      const WAVE_MS        = MORPH_MS * 1.3 + STAGGER_MS * (WORD.length - 1);
 
-      // All SIL Open Font License, loaded from Google Fonts in <head>
+      // All SIL Open Font License, loaded from Google Fonts in <head>.
+      // Index N uses palette tokens --logo-pN-* from the stylesheet.
       const FONTS = [
         '"Orbitron", sans-serif',
         '"Cinzel", serif',
@@ -1838,14 +2011,18 @@
         '"Josefin Sans", sans-serif',
         '"Exo 2", sans-serif',
       ];
+      const GLYPH_STATES = ['is-hidden', 'is-leaving', 'is-entering'];
 
       const _measureCtx = document.createElement('canvas').getContext('2d');
-      let _metrics     = null;   // per-font measurements, filled once
-      let _container   = null;
-      let _front       = null;   // { layer, letters, fontIndex }
-      let _back        = null;
-      let _timer       = null;
-      let _mountToken  = 0;
+      let _metrics    = null;   // per-font measurements, filled once
+      let _container  = null;
+      let _pulses     = [];
+      let _onMorph    = null;
+      let _front      = null;   // { layer, glyphs, fontIndex }
+      let _back       = null;
+      let _timer      = null;
+      let _busyUntil  = 0;
+      let _mountToken = 0;
 
       const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1892,61 +2069,103 @@
         slot.layer.style.fontFamily    = FONTS[fontIndex];
         slot.layer.style.letterSpacing = `${fit.spacing}px`;
         slot.layer.style.transform     = fit.transform;
+        slot.layer.style.setProperty('--logo-top',    `var(--logo-p${fontIndex}-top)`);
+        slot.layer.style.setProperty('--logo-bottom', `var(--logo-p${fontIndex}-bottom)`);
       }
 
-      function _setHidden(slot, isHidden) {
-        slot.letters.forEach(letter => letter.classList.toggle('is-hidden', isHidden));
+      function _setGlyphState(slot, state) {
+        slot.glyphs.forEach(glyph => {
+          glyph.classList.remove(...GLYPH_STATES);
+          if (state) glyph.classList.add(state);
+        });
+      }
+
+      function _setGlow(fontIndex) {
+        _container.style.setProperty('--logo-glow', `var(--logo-p${fontIndex}-glow)`);
+      }
+
+      function _firePulses() {
+        _pulses.forEach(pulse => {
+          pulse.classList.remove('is-firing');
+          void pulse.offsetWidth;
+          pulse.classList.add('is-firing');
+        });
       }
 
       function _buildSlot() {
+        const glyphs = [];
         const letters = WORD.split('').map((char, index) => {
-          const letter = el('span', { class: 'hero-logo__letter', text: char });
-          letter.style.transitionDelay = `${index * STAGGER_MS}ms`;
+          const glyph = el('span', { class: 'hero-logo__glyph', text: char });
+          glyphs.push(glyph);
+          const letter = el('span', { class: 'hero-logo__letter' }, glyph);
+          letter.style.setProperty('--letter-index', index);
           return letter;
         });
         const layer = el('span', { class: 'hero-logo__layer', 'aria-hidden': 'true' }, letters);
-        return { layer, letters, fontIndex: 0 };
+        return { layer, glyphs, fontIndex: 0 };
       }
 
-      /** Snap the back layer to the next font, fully hidden, with no transition. */
-      function _prepareBack(fontIndex) {
-        _back.layer.classList.add('is-instant');
-        _setHidden(_back, true);
-        _applyFont(_back, fontIndex);
-        void _back.layer.offsetWidth;
-        _back.layer.classList.remove('is-instant');
+      function _scheduleNext() {
+        clearTimeout(_timer);
+        if (!isReducedMotion()) _timer = setTimeout(_step, WAVE_MS + HOLD_MS);
       }
 
       function _step() {
         if (!_container || !_container.isConnected) return;
-        _prepareBack((_front.fontIndex + 1) % FONTS.length);
-        _setHidden(_front, true);
-        _setHidden(_back, false);
+        const next = (_front.fontIndex + 1) % FONTS.length;
+
+        _setGlyphState(_back, 'is-hidden');
+        _applyFont(_back, next);
+        void _back.layer.offsetWidth;
+
+        _setGlyphState(_front, 'is-leaving');
+        _setGlyphState(_back, 'is-entering');
+        _setGlow(next);
+        setTimeout(_firePulses, WAVE_MS * PULSE_AT);
+        if (_onMorph) _onMorph();
+
         [_front, _back] = [_back, _front];
-        _timer = setTimeout(_step, MORPH_MS + STAGGER_MS * (WORD.length - 1) + HOLD_MS);
+        _busyUntil = performance.now() + WAVE_MS;
+        _scheduleNext();
+      }
+
+      function _onTap() {
+        if (!_front || performance.now() < _busyUntil) return;
+        _step();
       }
 
       function _start(container) {
         const marker = el('span', { class: 'hero-logo__baseline' });
-        const probe  = el('span', { class: 'hero-logo__layer hero-logo__probe', 'aria-hidden': 'true' }, ['P', marker]);
+        const probe  = el('span', { class: 'hero-logo__layer hero-logo__probe', 'aria-hidden': 'true' }, 'P', marker);
         container.append(probe);
         if (!_metrics) _metrics = _measureFonts(probe, marker);
         probe.remove();
 
+        _pulses = [
+          el('span', { class: 'hero-logo__pulse' }),
+          el('span', { class: 'hero-logo__pulse hero-logo__pulse--late' }),
+        ];
         _front = _buildSlot();
         _back  = _buildSlot();
-        container.append(_back.layer, _front.layer);
+        container.append(..._pulses, _back.layer, _front.layer);
         _applyFont(_front, 0);
-        _prepareBack(1);
+        _applyFont(_back, 1);
+        _setGlyphState(_back, 'is-hidden');
+        _setGlyphState(_front, 'is-entering');   // opening entrance
+        _setGlow(0);
         container.classList.add('is-ready');
-
-        if (!isReducedMotion()) _timer = setTimeout(_step, HOLD_MS);
+        container.addEventListener('click', _onTap);
+        _busyUntil = performance.now() + WAVE_MS;
+        _scheduleNext();
       }
 
-      function mount(container) {
+      /** options.onMorph: called at the start of every font change. */
+      function mount(container, options = {}) {
         unmount();
         _container = container;
-        _container.style.setProperty('--logo-morph-ms', `${MORPH_MS}ms`);
+        _onMorph   = typeof options.onMorph === 'function' ? options.onMorph : null;
+        _container.style.setProperty('--logo-morph-ms',   `${MORPH_MS}ms`);
+        _container.style.setProperty('--logo-stagger-ms', `${STAGGER_MS}ms`);
         const token = ++_mountToken;
         _loadFonts()
           .catch(err => console.warn('[logoMorph] Font load failed:', err))
@@ -1960,7 +2179,10 @@
         _mountToken++;
         clearTimeout(_timer);
         _timer = null;
+        if (_container) _container.removeEventListener('click', _onTap);
         _container = null;
+        _front = null;
+        _back = null;
       }
 
       function _onResize() {
@@ -1983,7 +2205,10 @@
       const ctx    = canvas.getContext('2d');
       let _raf     = null;
       let _stars   = [];
-      const STAR_COUNT = 320;
+      let _warpStart = 0;
+      const STAR_COUNT  = 320;
+      const WARP_MS     = 1500;   // length of one warp burst
+      const WARP_SPEED  = 0.09;   // outward push per frame at peak, fraction of distance from center
 
       function _resize() {
         canvas.width  = window.innerWidth;
@@ -2002,20 +2227,59 @@
         }));
       }
 
+      /** 0 → 1 → 0 over one burst; 0 when idle. */
+      function _warpIntensity(ts) {
+        const progress = (ts - _warpStart) / WARP_MS;
+        return progress > 0 && progress < 1 ? Math.sin(Math.PI * progress) : 0;
+      }
+
+      function _respawnNearCenter(s) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.random() * Math.min(canvas.width, canvas.height) * 0.15;
+        s.x = canvas.width / 2 + Math.cos(angle) * radius;
+        s.y = canvas.height / 2 + Math.sin(angle) * radius;
+      }
+
+      function _isOffscreen(s) {
+        return s.x < 0 || s.x > canvas.width || s.y < 0 || s.y > canvas.height;
+      }
+
       function _draw(ts) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const warp = _warpIntensity(ts);
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
         for (const s of _stars) {
           s.flicker += s.flickerSpeed;
-          const a = s.alpha * (0.7 + 0.3 * Math.sin(s.flicker));
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(200, 210, 255, ${a})`;
-          ctx.fill();
-          // slow downward drift — resets to top when off bottom
+          const a = Math.min(1, s.alpha * (0.7 + 0.3 * Math.sin(s.flicker)) + warp * 0.5);
+          const fromX = s.x;
+          const fromY = s.y;
           s.y += s.speed;
-          if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+          s.x += (s.x - cx) * WARP_SPEED * warp;
+          s.y += (s.y - cy) * WARP_SPEED * warp;
+          if (warp > 0.05) {
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(s.x, s.y);
+            ctx.lineWidth = s.r * (1 + warp);
+            ctx.strokeStyle = `rgba(210, 220, 255, ${a})`;
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(200, 210, 255, ${a})`;
+            ctx.fill();
+          }
+          if (_isOffscreen(s)) {
+            if (warp > 0) _respawnNearCenter(s);
+            else { s.y = 0; s.x = Math.random() * canvas.width; }
+          }
         }
         _raf = requestAnimationFrame(_draw);
+      }
+
+      function warp() {
+        _warpStart = performance.now();
       }
 
       function show() {
@@ -2030,7 +2294,7 @@
       }
 
       window.addEventListener('resize', () => { if (_raf) _resize(); });
-      return { show, hide };
+      return { show, hide, warp };
     })();
 
     /* =========================================================================
