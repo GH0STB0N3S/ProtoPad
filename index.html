@@ -246,7 +246,9 @@
   }
 
   /* ── Controls: translucent glass, accent on hover/focus ── */
-  button, select, input[type="text"], input[type="date"] {
+  button, select, input[type="text"], input[type="date"], input[type="search"], input[type="number"], input[type="time"], input[type="url"] {
+    -webkit-appearance: none;
+    appearance: none;
     height: var(--control-height);
     padding: 0 10px;
     border: 1px solid var(--glass-border);
@@ -262,13 +264,16 @@
   }
   select option { background: var(--glass-bg-solid); color: var(--color-text-primary); }
   button:hover, select:hover { border-color: var(--color-accent-border); background: var(--color-bg-hover); }
-  input[type="text"], input[type="date"] {
+  input[type="text"], input[type="date"], input[type="search"], input[type="number"], input[type="time"], input[type="url"], textarea {
     font-family: var(--font-ui);
     font-size: 15px;
     letter-spacing: 0;
     cursor: text;
   }
-  input[type="date"] { color-scheme: dark; }
+  input[type="date"], input[type="time"] { color-scheme: dark; }
+  :root[data-theme="light"] input[type="date"], :root[data-theme="light"] input[type="time"] { color-scheme: light; }
+  textarea { border: 1px solid var(--glass-border); border-radius: var(--radius); background: var(--glass-bg-control); color: var(--color-text-primary); }
+  input::placeholder, textarea::placeholder { color: var(--color-text-secondary); }
   button:focus-visible, select:focus-visible, input:focus-visible {
     outline: none;
     border-color: var(--color-accent);
@@ -1404,15 +1409,20 @@
   .notes {
     --note-rule:   color-mix(in srgb, var(--color-text-secondary) 22%, transparent);
     --note-margin: color-mix(in srgb, var(--color-danger) 45%, transparent);
-    --notes-sidebar-width: 260px;
+    --notes-sidebar-width: 300px;
     --note-header-height: 120px;
+    position: relative;
     display: grid;
-    grid-template-columns: var(--notes-sidebar-width) 1fr;
+    grid-template-columns: 1fr;
     height: 100%;
     min-height: 0;
   }
-  .notes--sidebar-closed { grid-template-columns: 0 1fr; }
+  .notes__scrim { position: absolute; inset: 0; z-index: var(--z-panel); background: color-mix(in srgb, var(--color-bg) 45%, transparent); }
+  .notes--sidebar-closed .notes__scrim, .notes--sidebar-closed .notes__sidebar { display: none; }
   .notes__sidebar {
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: var(--z-panel);
+    width: min(var(--notes-sidebar-width), 85vw);
+    box-shadow: var(--glass-shadow);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -1451,6 +1461,7 @@
   .notes__section .notes__icon-btn, .notes__page-item .notes__icon-btn { opacity: 0; }
   .notes__section:hover .notes__icon-btn, .notes__page-item:hover .notes__icon-btn,
   .notes__section.is-active .notes__icon-btn, .notes__page-item.is-active .notes__icon-btn { opacity: 1; }
+  .notes__section > .icon { font-size: 14px; color: var(--color-accent); flex-shrink: 0; }
   .notes__section-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
   .notes__section-name, .notes__page-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .notes__page-title.is-dated { color: var(--color-text-secondary); }
@@ -1571,11 +1582,6 @@
   .choice-dialog__paper[data-paper="dotted"]  { background-image: radial-gradient(circle, var(--color-text-disabled) 0.8px, transparent 1px); background-size: 8px 8px; }
   .choice-dialog__paper[data-paper="cornell"] { background-image: linear-gradient(90deg, transparent 24%, var(--color-danger) 24% calc(24% + 1px), transparent calc(24% + 1px)), repeating-linear-gradient(to bottom, transparent 0 7px, var(--color-border-subtle) 7px 8px); }
   .choice-dialog__box { position: absolute; height: 10%; border: 1px solid var(--color-accent-border); border-radius: 2px; background: var(--color-accent-subtle); }
-  @media (max-width: 760px) {
-    .notes { grid-template-columns: 1fr; }
-    .notes__sidebar { position: absolute; z-index: var(--z-panel); width: min(300px, 85vw); height: calc(100% - var(--topbar-height)); box-shadow: var(--glass-shadow); }
-    .notes--sidebar-closed .notes__sidebar { display: none; }
-  }
 
   /* 12. Motion */
   @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
@@ -1664,7 +1670,10 @@
 
     const APP_NAME = 'ProtoPad';
     const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
-    const NOTES_PAGE_MARGIN = 24;   // Notes inset from the page edge for imported content
+    const NOTES_PAGE_MARGIN = 24;
+    const NOTES_ZOOM_LIMITS = Object.freeze({ min: 0.5, max: 3 });   // relative to fitting the page width
+    const NOTES_PORTRAIT_ZOOM = 1.6;    // default zoom on a portrait screen, so handwriting and text are a usable size
+    const NOTES_ZOOM_STEP = 1.2;   // Notes inset from the page edge for imported content
     const NOTES_CONTENT_TOP = 140;  // Notes first content line, below the 120px title header
 
     // FreePad layer types and the file extensions each one imports (license-confirmed;
@@ -1697,6 +1706,7 @@
         label:       'Notes',
         icon:        'notebook',
         formats:     ['pdf', 'png', 'jpg', 'jpeg', 'md', 'txt', 'docx', 'html', 'fpad'],
+        opensLatest: true,   // the Notes card reopens the last notebook at its last page
         create:      () => notesModel.createNotebook(),
       },
       doc: {
@@ -3151,6 +3161,7 @@
         const state = {
           strokes: (options.strokes || []).slice(),
           history: [],
+          future: [],
           tool: options.tool || 'pen',
           color: options.color || '#ffffff',
           size: options.size || FREEPAD_DEFAULT_STROKE_WIDTH,
@@ -3169,7 +3180,7 @@
         /* ---- state changes ---- */
 
         function _commit() { if (options.onStrokesChange) options.onStrokesChange(state.strokes); }
-        function _remember() { state.history.push(state.strokes); }
+        function _remember() { state.history.push(state.strokes); state.future = []; }
         function _selected() { return state.strokes.filter(stroke => state.selection.includes(stroke.id)); }
 
         function _replaceSelected(transform) {
@@ -3325,7 +3336,20 @@
         /** Reverts the last action; with no history (fresh mount) removes the newest stroke. */
         function undo() {
           const previous = state.history.pop();
+          if (!previous && !state.strokes.length) return;
+          state.future.push(state.strokes);
           state.strokes = previous || state.strokes.slice(0, -1);
+          state.selection = [];
+          _commit();
+          _redraw();
+        }
+
+        /** Re-applies the last undone action. */
+        function redo() {
+          const next = state.future.pop();
+          if (!next) return;
+          state.history.push(state.strokes);
+          state.strokes = next;
           state.selection = [];
           _commit();
           _redraw();
@@ -3333,6 +3357,7 @@
 
         return {
           undo,
+          redo,
           setColor(next) { state.color = next; },
           setSize(next) { state.size = next; },
           setShapeKind(next) { state.shapeKind = next; },
@@ -6636,7 +6661,21 @@
           pages: asArray(section.pages).map(_notePage).filter(Boolean),
         })).filter(section => section.pages.length);
         if (!sections.length) return notesModel.createNotebook();
-        return { sections, activeSectionId: asString(raw.activeSectionId) || sections[0].id, activePageId: asString(raw.activePageId) || sections[0].pages[0].id };
+        return { sections, activeSectionId: asString(raw.activeSectionId) || sections[0].id, activePageId: asString(raw.activePageId) || sections[0].pages[0].id, ui: _notesUi(raw.ui) };
+      }
+
+      /** The tools and zoom a notebook was last left with. */
+      function _notesUi(raw) {
+        const ui = isPlainObject(raw) ? raw : {};
+        const zoom = Number(ui.zoom);
+        return {
+          mode: ui.mode === 'draw' ? 'draw' : 'type',
+          tool: ['pen', 'highlighter', 'eraser', 'lasso', 'shape'].includes(ui.tool) ? ui.tool : 'pen',
+          shapeKind: ['line', 'arrow', 'rect', 'ellipse'].includes(ui.shapeKind) ? ui.shapeKind : 'line',
+          size: Math.min(40, Math.max(1, asNumber(ui.size, 2))),
+          color: /^#[0-9a-f]{6}$|^(rgb|oklch|hsl)a?\([\d\s.,%/-]+\)$/i.test(asString(ui.color)) ? ui.color : '',
+          zoom: Number.isFinite(zoom) && zoom > 0 ? Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, zoom)) : null,
+        };
       }
 
       const NORMALIZERS = {
@@ -7229,14 +7268,18 @@
 
       function createSession(doc) {
         const notebook = doc.data;
-        const state = { mode: 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: window.innerWidth > 760, recorder: null, objectUrls: [] };
-        const ink = { tool: 'pen', shapeKind: 'line', size: 2, color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim() };
+        const saved = notebook.ui || {};
+        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], zoom: saved.zoom || null };
+        const ink = {
+          tool: saved.tool || 'pen', shapeKind: saved.shapeKind || 'line', size: saved.size || 2,
+          color: saved.color || getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
+        };
         let inkCanvas = null;
 
         const ui = buildLayout();
         dom.view.replaceChildren(ui.root);
         renderSidebar();
-        renderToolbar();
+        setMode(state.mode);
         renderPage();
         const resizeObserver = new ResizeObserver(fitPage);
         resizeObserver.observe(ui.scroller);
@@ -7248,6 +7291,12 @@
         function activePage() { return (notesModel.findPage(notebook, notebook.activePageId) || {}).page || null; }
         function persist() { router.touch(); }
 
+        /** Remembers tools and zoom on the notebook, so it reopens exactly as it was left. */
+        function saveSettings() {
+          notebook.ui = { mode: state.mode, tool: ink.tool, shapeKind: ink.shapeKind, size: ink.size, color: ink.color, zoom: state.zoom };
+          persist();
+        }
+
         function openPage(pageId) {
           const found = notesModel.findPage(notebook, pageId);
           if (!found) return;
@@ -7256,7 +7305,7 @@
           persist();
           renderSidebar();
           renderPage();
-          if (window.innerWidth <= 760) setSidebarOpen(false);
+          setSidebarOpen(false);
         }
 
         /* ---- layout ---- */
@@ -7267,8 +7316,10 @@
           const page = el('div', { class: 'note-page' });
           const sizer = el('div', { class: 'note-page-sizer' }, page);
           const scroller = el('div', { class: 'notes__scroller' }, sizer);
+          const scrim = el('div', { class: 'notes__scrim', 'aria-hidden': 'true' });
+          scrim.addEventListener('pointerdown', () => setSidebarOpen(false));
           const main = el('section', { class: 'notes__main' }, toolbar, scroller);
-          const root = el('div', { class: 'notes' }, sidebar, main);
+          const root = el('div', { class: 'notes notes--sidebar-closed' }, main, scrim, sidebar);
           root.addEventListener('pointerover', onPenPresence);
           root.addEventListener('pointermove', onPenPresence);
           root.addEventListener('pointerleave', (event) => { if (penInput.kindOf(event) === 'pen') setPenNear(false); });
@@ -7282,6 +7333,7 @@
         function setSidebarOpen(isOpen) {
           state.isSidebarOpen = isOpen;
           ui.root.classList.toggle('notes--sidebar-closed', !isOpen);
+          renderToolbar();
         }
 
         function setPenNear(isNear) {
@@ -7301,9 +7353,23 @@
           renderToolbar();
         }
 
-        /** Scales the page down to fit narrow screens; ink and drag math divide the scale back out. */
+        /** Zoom relative to fitting the page width; portrait screens start zoomed in. */
+        function zoomLevel() {
+          if (state.zoom) return state.zoom;
+          return ui.scroller.clientHeight > ui.scroller.clientWidth ? NOTES_PORTRAIT_ZOOM : 1;
+        }
+
+        function zoomBy(factor) {
+          state.zoom = Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, zoomLevel() * factor));
+          fitPage();
+          saveSettings();
+          renderToolbar();
+        }
+
+        /** Scales the page to the screen and zoom; ink and drag math divide the scale back out. */
         function fitPage() {
-          const scale = Math.min(1, (ui.scroller.clientWidth - 24) / PAGE_WIDTH);
+          const fitScale = Math.min(1, (ui.scroller.clientWidth - 24) / PAGE_WIDTH);
+          const scale = fitScale * zoomLevel();
           ui.page.style.setProperty('--note-scale', scale);
           ui.sizer.style.width = `${PAGE_WIDTH * scale}px`;
           ui.sizer.style.height = `${ui.page.offsetHeight * scale}px`;
@@ -7335,7 +7401,17 @@
           const body = ui.sidebar.querySelector('.notes__sidebar-body');
           if (state.query.trim()) body.replaceChildren(searchResults());
           else if (state.isShowingTags) body.replaceChildren(tagSummary());
-          else body.replaceChildren(sectionList(), pageList());
+          else body.replaceChildren(notebookList(), sectionList(), pageList());
+        }
+
+        /** Every notebook; tapping one switches to it at its last page. */
+        function notebookList() {
+          const notebooks = router.documents().filter(item => item.type === 'notes');
+          const items = notebooks.map(item => el('div', { class: 'notes__section' + (item === doc ? ' is-active' : ''), onclick: () => { if (item !== doc) router.openDocument(item.id); } },
+            svgIcon('notebook'), el('span', { class: 'notes__section-name', text: docIndex.displayName(item) })));
+          return el('div', { class: 'notes__group' },
+            el('div', { class: 'notes__group-title' }, el('span', { text: 'NOTEBOOKS' }), sidebarButton('plus', 'New notebook', () => router.createDocument('notes'))),
+            ...items);
         }
 
         function sectionList() {
@@ -7457,6 +7533,14 @@
             inkCanvas.setTool(ink.tool);
           }
           if ('tool' in change) setMode('draw');
+          saveSettings();
+        }
+
+        /** Undo/redo act on the text box being typed in, otherwise on the ink. */
+        function undoOrRedo(isRedo) {
+          const isTyping = state.focusedContent && document.activeElement === state.focusedContent;
+          if (isTyping) { document.execCommand(isRedo ? 'redo' : 'undo'); commitFocused(); return; }
+          if (inkCanvas) inkCanvas[isRedo ? 'redo' : 'undo']();
         }
 
         function renderToolbar() {
@@ -7466,13 +7550,18 @@
           const paper = el('select', { class: 'notes__paper-select', title: 'Paper', onchange: (event) => { page.paper = event.target.value; persist(); renderPaper(); } },
             PAPERS.map(([value, label]) => el('option', { value, text: label, selected: page && page.paper === value })));
           ui.toolbar.replaceChildren(
-            toolButton('menu', 'Sections and pages', () => setSidebarOpen(!state.isSidebarOpen)),
+            toolButton('undo', 'Undo', () => undoOrRedo(false)),
+            toolButton('redo', 'Redo', () => undoOrRedo(true)),
             el('span', { class: 'sep' }),
-            toolButton('type', 'Type: click anywhere on the page to write text', () => setMode('type'), state.mode === 'type'),
-            toolButton('pen', 'Draw with mouse (a pen always draws)', () => setMode('draw'), state.mode === 'draw'),
+            toolButton('notebook', 'Notebooks, sections and pages', () => setSidebarOpen(!state.isSidebarOpen), state.isSidebarOpen),
+            el('span', { class: 'sep' }),
+            toolButton('type', 'Type: tap anywhere on the page to write text', () => { setMode('type'); saveSettings(); }, state.mode === 'type'),
+            toolButton('pen', 'Draw with mouse or finger (a pen always draws)', () => { setMode('draw'); saveSettings(); }, state.mode === 'draw'),
             el('span', { class: 'sep' }),
             ...inkToolbar.render(ink, onInkChange),
-            toolButton('undo', 'Undo ink', () => inkCanvas && inkCanvas.undo()),
+            el('span', { class: 'sep' }),
+            toolButton('zoom-out', 'Zoom out', () => zoomBy(1 / NOTES_ZOOM_STEP)),
+            toolButton('zoom-in', 'Zoom in', () => zoomBy(NOTES_ZOOM_STEP)),
             el('span', { class: 'sep' }),
             tagMenu,
             toolButton('calendar', 'Insert date and time', insertDateStamp),
@@ -10747,7 +10836,7 @@
       const exportChips = (tmpl.exports || []).map(ext => el('span', {
         class: 'format-chip format-chip--export', title: `${tmpl.label} can export .${ext}` }, svgIcon('download'), ext));
       return el('div', { class: 'template-card' },
-        el('button', { type: 'button', class: 'template-card__main', onclick: () => router.createDocument(key) },
+        el('button', { type: 'button', class: 'template-card__main', onclick: () => (tmpl.opensLatest ? router.openLatestOrCreate(key) : router.createDocument(key)) },
           el('span', { class: 'template-icon' }, svgIcon(tmpl.icon)),
           el('span', { class: 'template-name', text: tmpl.label })),
         el('div', { class: 'template-formats' }, openChips, exportChips),
@@ -10936,6 +11025,12 @@
         _open(doc);
       }
 
+      /** Opens the most recently edited document of `type`, or a new one if there is none. */
+      function openLatestOrCreate(type) {
+        const latest = store.data.docs.filter(doc => doc.type === type).sort((a, b) => b.updated - a.updated)[0];
+        if (latest) _open(latest); else createDocument(type);
+      }
+
       function openDocument(id) {
         _open(store.data.docs.find(d => d.id === id) || null);
       }
@@ -10972,7 +11067,7 @@
       });
 
       return {
-        render: _renderApp, touch, createDocument, openDocument, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
+        render: _renderApp, touch, createDocument, openDocument, openLatestOrCreate, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
         current: () => _current, documents: () => store.data.docs,
       };
     })();
@@ -11427,7 +11522,7 @@ Font Name "Marcellus"
 
     const cursor = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
-      const TEXT_TARGETS      = 'input[type="text"], input[type="date"], textarea, [contenteditable="true"]';
+      const TEXT_TARGETS      = 'input[type="text"], input[type="date"], input[type="search"], input[type="number"], input[type="time"], textarea, [contenteditable="true"]';
       const CROSSHAIR_TARGETS = '.freepad-draw-canvas, .model-maker__canvas.is-drawing';
       const POINTER_TARGETS   = 'button, select, a, label, input[type="checkbox"], input[type="color"], .hero-logo, .freepad__layer-item, .presenter__stage';
 
