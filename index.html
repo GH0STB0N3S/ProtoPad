@@ -174,7 +174,8 @@
     overscroll-behavior: none;          /* no pull-to-refresh or bounce while writing with a pen or finger */
     -webkit-tap-highlight-color: transparent;
   }
-  button, a, select, label, input, summary { touch-action: manipulation; }   /* instant taps, no double-tap zoom */
+  button, a, select, label, input, summary { touch-action: manipulation; }
+  .is-picking-color, .is-picking-color * { cursor: crosshair !important; pointer-events: auto !important; }   /* instant taps, no double-tap zoom */
   ::selection { background: var(--color-selection); }
   .icon {
     width: 1em;
@@ -870,6 +871,12 @@
   .presenter--notes { grid-template-columns: 1fr 340px; }
   .presenter__stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: var(--space-3); cursor: pointer; }
   .presenter.is-drawing .presenter__stage { cursor: crosshair; }
+  .presenter.is-laser .presenter__stage { cursor: none; }
+  .presenter__laser {
+    position: fixed; z-index: 2; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+    background: var(--color-danger); box-shadow: 0 0 12px 4px color-mix(in srgb, var(--color-danger) 70%, transparent);
+  }
+  .presenter__controls button.is-on { color: var(--color-accent); }
   .presenter__stage .slide-frame { width: min(100%, calc((100dvh - 90px) * 16 / 9)); }
   .presenter__stage .slide-canvas { border-radius: 0; }
   .presenter__side { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); overflow: auto; border-left: 1px solid var(--glass-border); background: var(--glass-bg-strong); }
@@ -1430,6 +1437,8 @@
     letter-spacing: 0.16em;
     color: var(--color-accent);
   }
+  .settings-sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); }
+  .settings-dialog__hint { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
   .settings-row {
     display: flex;
     align-items: center;
@@ -1533,7 +1542,7 @@
   }
   .notes__toolbar::-webkit-scrollbar { display: none; }
   .notes__tag-select, .notes__paper-select { height: 32px; flex-shrink: 0; }
-  .notes__scroller { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-3) var(--space-6); }
+  .notes__scroller { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-3) var(--space-6); -webkit-touch-callout: none; }
   .note-page-sizer { position: relative; margin: 0 auto; }
   .note-page {
     --note-scale: 1;
@@ -1544,21 +1553,28 @@
     transform: scale(var(--note-scale));
     transform-origin: 0 0;
     background-color: var(--glass-bg-strong);
-    border: 1px solid var(--glass-border);
+    border: 2px solid var(--color-accent);
     border-radius: var(--radius-md);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
+    transition: box-shadow var(--transition-fast);
   }
+  .note-page.is-edge-held { box-shadow: 0 0 0 4px var(--color-accent-glow), var(--glass-shadow); }
   /* Paper pattern starts below the page header. */
   .note-page::before { content: ""; position: absolute; inset: var(--note-header-height) 0 0; border-radius: 0 0 var(--radius-md) var(--radius-md); pointer-events: none; }
   .note-page[data-paper="lined"]::before   { background-image: repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px var(--note-line-height)); }
-  .note-page[data-paper="grid"]::before    { background-image: linear-gradient(var(--note-rule) 1px, transparent 1px), linear-gradient(90deg, var(--note-rule) 1px, transparent 1px); background-size: 24px 24px; }
-  .note-page[data-paper="dotted"]::before  { background-image: radial-gradient(circle, var(--note-rule) 1.3px, transparent 1.6px); background-size: 24px 24px; }
+  .note-page[data-paper="grid"]::before    { background-image: linear-gradient(var(--note-rule) 1px, transparent 1px), linear-gradient(90deg, var(--note-rule) 1px, transparent 1px); background-size: var(--note-grid) var(--note-grid); }
+  .note-page[data-paper="dotted"]::before  { background-image: radial-gradient(circle, var(--note-rule) 1.3px, transparent 1.6px); background-size: var(--note-grid) var(--note-grid); }
   .note-page[data-paper="cornell"]::before {
     background-image:
-      linear-gradient(90deg, transparent 239px, var(--note-margin) 239px 241px, transparent 241px),
+      linear-gradient(90deg, transparent calc(var(--note-cornell-margin) - 1px), var(--note-margin) calc(var(--note-cornell-margin) - 1px) calc(var(--note-cornell-margin) + 1px), transparent calc(var(--note-cornell-margin) + 1px)),
       repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px var(--note-line-height));
   }
   .note-page__header { position: relative; z-index: 1; padding: 36px 48px 0; }
+  .note-page[data-tone="white"] { --paper-color: #fdfdfb; --paper-ink: #1d1d1f; }
+  .note-page[data-tone="cream"] { --paper-color: #f7f1e1; --paper-ink: #2b2620; }
+  .note-page[data-tone="dark"]  { --paper-color: #141419; --paper-ink: #ececf1; }
+  .note-page:not([data-tone="theme"]) { background-color: var(--paper-color); color: var(--paper-ink); --note-rule: color-mix(in srgb, var(--paper-ink) 18%, transparent); }
+  .note-page:not([data-tone="theme"]) .note-box__content, .note-page:not([data-tone="theme"]) .note-page__title { color: var(--paper-ink); }
   .note-page .note-page__title {
     width: 100%; height: auto; padding: 0;
     border: 0; border-bottom: 1px solid var(--glass-border); border-radius: 0;
@@ -1716,6 +1732,7 @@
     const DOUBLE_TAP_MS       = 350;
     const DOUBLE_TAP_SLOP_PX  = 24;
     const UNDO_GROUP_MS       = 700;          // edits closer together than this undo as one step
+    const FOLDER_SYNC_DELAY_MS = 3000;        // write a document's .fpad this long after its last change
     const VERSION_LIMIT       = 20;           // versions kept per document
     const VERSION_INTERVAL_MS = 5 * 60000;    // at most one automatic version per 5 minutes of editing
     const MODEL_SNAP_MM     = 5;       // 3D model snap grid
@@ -1752,6 +1769,13 @@
     const NOTES_ZOOM_LIMITS = Object.freeze({ min: 0.4, max: 3 });   // page scale; 1 = real size
     const NOTES_DEFAULT_SCALE = 1;      // like OneNote: the same comfortable size in any orientation, scroll sideways for the rest
     const NOTES_ZOOM_STEP = 1.2;
+    const NOTES_PAPER_TONES = Object.freeze([['theme', 'Glass paper'], ['white', 'White paper'], ['cream', 'Cream paper'], ['dark', 'Dark paper']]);
+    const NOTES_GRID_SIZE = 24;         // grid and dot spacing, page units
+    const NOTES_CORNELL_MARGIN = 240;   // Cornell cue-column width, page units
+    const NOTES_EDGE_GRAB_PX = 18;      // how close to the page edge a hold counts as grabbing the border (screen px)
+    const NOTES_EDGE_HOLD_MS = 600;     // hold this long on the border to save the page as an image
+    const NOTES_IMAGE_PIXEL_RATIO = 2;  // saved page image resolution per page unit
+    const NOTES_IMAGE_BORDER_WIDTH = 6; // border thickness in the saved image, page units
     const NOTES_LINE_HEIGHT = 32;       // ruled line spacing and text line height, page units
     const NOTES_HEADER_HEIGHT = 120;    // title area above the first line   // Notes inset from the page edge for imported content
     const NOTES_CONTENT_TOP = 140;  // Notes first content line, below the 120px title header
@@ -1930,6 +1954,9 @@
       plus:    ['M12 5v14', 'M5 12h14'],
       folder:   ['M3 6h6l2 2h10v11H3z'],
       history:  ['M4 12a8 8 0 102.3-5.7', 'M4 4v4h4', 'M12 8v4l3 2'],
+      eyedropper: ['M14.5 4.5l5 5', 'M17 2l5 5-3 3-5-5z', 'M14 7l-9 9-1 4 4-1 9-9'],
+      laser:    ['M12 9a3 3 0 110 6 3 3 0 010-6z', 'M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3', 'M5 5l2 2', 'M17 17l2 2', 'M19 5l-2 2', 'M7 17l-2 2'],
+      sync:     ['M20 11a8 8 0 00-14.3-4.9L4 8', 'M4 4v4h4', 'M4 13a8 8 0 0014.3 4.9L20 16', 'M20 20v-4h-4'],
       search:   ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20'],
       'zoom-in':  ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M10.5 7.5v6', 'M7.5 10.5h6'],
       'zoom-out': ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M7.5 10.5h6'],
@@ -6935,6 +6962,7 @@
           title: asString(raw.title),
           createdAt: asNumber(raw.createdAt, Date.now()),
           paper: ['blank', 'lined', 'grid', 'dotted', 'cornell'].includes(raw.paper) ? raw.paper : 'lined',
+          tone: NOTES_PAPER_TONES.some(([id]) => id === raw.tone) ? raw.tone : NOTES_PAPER_TONES[0][0],
           strokes: asArray(raw.strokes).filter(stroke => isPlainObject(stroke) && Array.isArray(stroke.points)),
           boxes: asArray(raw.boxes).filter(isPlainObject).map(item => Object.assign(_placed(item), { id: asString(item.id) || makeId('bx'), html: sanitizedHtml(item.html) })),
           images: media(raw.images).map(item => Object.assign(_placed(item), { id: asString(item.id) || makeId('im'), assetId: item.assetId, mime: asString(item.mime), height: asNumber(item.height, 240) })),
@@ -7271,7 +7299,7 @@
       async function toBlob(doc) {
         const { layers, ...rest } = doc.data;
         const entries = [
-          { name: PATHS.manifest, bytes: encodeJson({ format: FORMAT_ID, version: VERSION, app: APP_NAME, type: doc.type, title: doc.title, updated: doc.updated }) },
+          { name: PATHS.manifest, bytes: encodeJson({ format: FORMAT_ID, version: VERSION, app: APP_NAME, id: doc.id, type: doc.type, title: doc.title, updated: doc.updated }) },
           { name: PATHS.document, bytes: encodeJson(rest) },
         ];
         if (doc.type === 'freepad') entries.push({ name: PATHS.layers, bytes: encodeJson(layers || []) });
@@ -7291,6 +7319,8 @@
         if (manifest.type === 'freepad' && zip.has(PATHS.layers)) raw.layers = JSON.parse(await zip.readText(PATHS.layers));
         return {
           type: manifest.type,
+          id: typeof manifest.id === 'string' && /^[\w-]{1,64}$/.test(manifest.id) ? manifest.id : null,
+          updated: Number.isFinite(Number(manifest.updated)) ? Number(manifest.updated) : 0,
           title: typeof manifest.title === 'string' ? manifest.title : '',
           data: documentSchema.normalize(manifest.type, raw),
           readAsset: async (id, mime) => new Blob([await zip.readBytes(PATHS.assets + id)], { type: mime || '' }),
@@ -7305,7 +7335,7 @@
           if (!parsed.hasAsset(holder.assetId)) { delete holder.assetId; continue; }
           holder.assetId = await assetStore.put(await parsed.readAsset(holder.assetId, holder.mime));
         }
-        return { type: parsed.type, title: parsed.title || fileAccess.baseNameOf(file.name), data: parsed.data, notice: null };
+        return { type: parsed.type, id: parsed.id, updated: parsed.updated, title: parsed.title || fileAccess.baseNameOf(file.name), data: parsed.data, notice: null };
       }
 
       async function save(doc) {
@@ -7314,7 +7344,7 @@
         notify.show(`Saved ${name}`);
       }
 
-      return { save, read, parse, assetIdsOf };
+      return { save, read, parse, assetIdsOf, toBlob };
     })();
 
     /* =========================================================================
@@ -7564,7 +7594,7 @@
       function createSession(doc) {
         const notebook = doc.data;
         const saved = notebook.ui || {};
-        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.scale || null };
+        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.scale || null, edgeHold: null, didEdgeHold: false };
         const ink = {
           tool: saved.tool || 'pen', shapeKind: saved.shapeKind || 'line', size: saved.size || 2,
           color: saved.color || getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
@@ -7618,6 +7648,13 @@
           const root = el('div', { class: 'notes notes--sidebar-closed' }, main, scrim, sidebar);
           root.style.setProperty('--note-line-height', `${NOTES_LINE_HEIGHT}px`);
           root.style.setProperty('--note-header-height', `${NOTES_HEADER_HEIGHT}px`);
+          root.style.setProperty('--note-grid', `${NOTES_GRID_SIZE}px`);
+          root.style.setProperty('--note-cornell-margin', `${NOTES_CORNELL_MARGIN}px`);
+          scroller.addEventListener('pointerdown', onEdgePointerDown, true);
+          scroller.addEventListener('pointermove', onEdgePointerMove, true);
+          scroller.addEventListener('pointerup', cancelEdgeHold, true);
+          scroller.addEventListener('pointercancel', cancelEdgeHold, true);
+          scroller.addEventListener('click', swallowClickAfterEdgeHold, true);
           root.addEventListener('pointerover', onPenPresence);
           root.addEventListener('pointermove', onPenPresence);
           root.addEventListener('pointerleave', (event) => { if (penInput.kindOf(event) === 'pen') setPenNear(false); });
@@ -7625,6 +7662,56 @@
           page.addEventListener('click', onPageClick);
           page.addEventListener('focusin', (event) => { if (event.target.classList.contains('note-box__content')) state.focusedContent = event.target; });
           return { root, sidebar, toolbar, scroller, sizer, page };
+        }
+
+        /* ---- hold the page border to save the page as an image ---- */
+
+        const isNearPageEdge = (event) => {
+          const rect = ui.page.getBoundingClientRect();
+          const isInside = (pad) => event.clientX >= rect.left - pad && event.clientX <= rect.right + pad &&
+            event.clientY >= rect.top - pad && event.clientY <= rect.bottom + pad;
+          return isInside(NOTES_EDGE_GRAB_PX) && !isInside(-NOTES_EDGE_GRAB_PX);
+        };
+
+        /** Finger or mouse only: a pen on the edge keeps drawing. */
+        function onEdgePointerDown(event) {
+          cancelEdgeHold();
+          const kind = penInput.kindOf(event);
+          if (kind === 'pen' || (kind === 'touch' && touchLock.isLocked()) || !isNearPageEdge(event)) return;
+          state.edgeHold = { x: event.clientX, y: event.clientY, timer: setTimeout(onEdgeHeld, NOTES_EDGE_HOLD_MS) };
+        }
+
+        function onEdgePointerMove(event) {
+          const hold = state.edgeHold;
+          if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX) cancelEdgeHold();
+        }
+
+        function cancelEdgeHold() {
+          if (state.edgeHold) clearTimeout(state.edgeHold.timer);
+          state.edgeHold = null;
+        }
+
+        function swallowClickAfterEdgeHold(event) {
+          if (!state.didEdgeHold) return;
+          state.didEdgeHold = false;
+          event.stopPropagation();
+          event.preventDefault();
+        }
+
+        /** Saves the page with its border in the color it shows right now (the accent keeps cycling). */
+        async function onEdgeHeld() {
+          state.edgeHold = null;
+          state.didEdgeHold = true;
+          const borderColor = getComputedStyle(ui.page).borderTopColor;
+          ui.page.classList.add('is-edge-held');
+          try {
+            const blob = await notePageImage.toPng(ui.page, borderColor);
+            fileAccess.download(blob, `${fileAccess.safeFileName(activePage().title)}.png`);
+          } catch (error) {
+            console.warn('Saving the page as an image failed', error);
+          } finally {
+            ui.page.classList.remove('is-edge-held');
+          }
         }
 
         function setSidebarOpen(isOpen) {
@@ -7844,6 +7931,10 @@
             el('option', { value: '', text: 'Tag…' }), notesModel.TAGS.map(tag => el('option', { value: tag.id, text: `${tag.symbol} ${tag.label}` })));
           const paper = el('select', { class: 'notes__paper-select', title: 'Paper', onchange: (event) => { page.paper = event.target.value; persist(); renderPaper(); } },
             PAPERS.map(([value, label]) => el('option', { value, text: label, selected: page && page.paper === value })));
+          const tone = el('select', { class: 'notes__paper-select', title: 'Paper color', onchange: (event) => {
+            if (!NOTES_PAPER_TONES.some(([id]) => id === event.target.value)) return;
+            page.tone = event.target.value; persist(); renderPaper();
+          } }, NOTES_PAPER_TONES.map(([value, label]) => el('option', { value, text: label, selected: page && page.tone === value })));
           ui.toolbar.replaceChildren(
             toolButton('undo', 'Undo', () => undoOrRedo(false)),
             toolButton('redo', 'Redo', () => undoOrRedo(true)),
@@ -7865,7 +7956,7 @@
             toolButton('link', 'Link to another page', insertPageLink),
             toolButton('image', 'Insert image (or paste one)', insertImage),
             toolButton(state.recorder ? 'stop' : 'mic', state.recorder ? 'Stop recording' : 'Record audio', toggleRecording, Boolean(state.recorder)),
-            paper);
+            paper, tone);
         }
 
         /* ---- page rendering ---- */
@@ -7878,6 +7969,7 @@
         function renderPaper() {
           const page = activePage();
           ui.page.dataset.paper = page.paper;
+          ui.page.dataset.tone = page.tone || 'theme';
         }
 
         function renderPage() {
@@ -8264,9 +8356,11 @@
           el('span', { class: 'ink-size__dot' }),
           el('input', { type: 'range', min: SIZE_RANGE.min, max: SIZE_RANGE.max, step: SIZE_RANGE.step, value: ink.size,
             oninput: (event) => onChange({ size: Number(event.target.value) }) }));
-        const color = el('input', { type: 'color', class: 'freepad__tool-color', value: ink.color, title: 'Ink color',
+        const color = el('input', { type: 'color', class: 'freepad__tool-color', value: colorPicker.toHex(ink.color) || '#ffffff', title: 'Ink color',
           oninput: (event) => onChange({ color: event.target.value }) });
-        return [...toolButtons, size, color];
+        const dropper = el('button', { type: 'button', class: 'freepad__tool-btn', title: 'Eyedropper: pick a color from the page',
+          onclick: async () => { const hex = await colorPicker.pick(); if (hex) onChange({ color: hex }); } }, svgIcon('eyedropper'));
+        return [...toolButtons, size, color, dropper];
       }
 
       return { render };
@@ -8345,6 +8439,23 @@
         return pad;
       }
 
+      function _syncControls() {
+        const holder = el('div', { class: 'settings-sync' });
+        async function refresh() {
+          if (!folderSync.isSupported()) { holder.replaceChildren(el('span', { class: 'settings-dialog__hint', text: 'This browser cannot sync a folder. Use Save .fpad, or open ProtoPad in Chrome or Edge.' })); return; }
+          const handle = await folderSync.folder();
+          const act = (label, task) => el('button', { type: 'button', text: label, onclick: async () => {
+            try { await task(); } catch (err) { notify.show(`Sync: ${err.message}`, { isError: true }); }
+            refresh();
+          } });
+          holder.replaceChildren(...(handle
+            ? [el('span', { text: handle.name }), act('Sync now', async () => notify.show(`${await folderSync.pull()} document(s) updated from the folder`)), act('Disconnect', folderSync.disconnect)]
+            : [act('Choose folder', async () => notify.show(`Syncing with ${await folderSync.chooseFolder()}`))]));
+        }
+        refresh();
+        return holder;
+      }
+
       function _content() {
         const penChoices = settings.PEN_ACTIONS;
         return [
@@ -8357,6 +8468,8 @@
           el('h3', { class: 'settings-section', text: 'Display' }),
           _row('Theme', _select('theme', ['dark', 'light', 'system'], { dark: 'Dark', light: 'Light', system: 'Match system' })),
           _row('E-ink mode', _toggle('isEinkMode'), 'High contrast, no animation or transparency. For e-paper screens.'),
+          el('h3', { class: 'settings-section', text: 'Sync' }),
+          _row('Sync folder', _syncControls(), 'Pick a OneDrive, Dropbox or Google Drive folder: every document is kept there as a .fpad and newer copies from your other devices come in. Chrome and Edge.'),
           el('h3', { class: 'settings-section', text: 'Offline' }),
           _row('PDF, Excel and 3D readers', offlineReadersButton()),
         ];
@@ -10361,7 +10474,8 @@
         const controls = el('div', { class: 'presenter__controls' },
           el('button', { type: 'button', class: 'is-ghost', title: 'Previous', onclick: () => step(-1) }, svgIcon('chevron-left')), count,
           el('button', { type: 'button', class: 'is-ghost', title: 'Next', onclick: () => step(1) }, svgIcon('chevron-right')),
-          penButton, el('button', { type: 'button', class: 'is-ghost', title: 'Clear ink on this slide', onclick: clearInk }, svgIcon('eraser')),
+          penButton, el('button', { type: 'button', class: 'is-ghost', title: 'Laser pointer', onclick: toggleLaser }, svgIcon('laser')),
+          el('button', { type: 'button', class: 'is-ghost', title: 'Clear ink on this slide', onclick: clearInk }, svgIcon('eraser')),
           hasNotes ? el('button', { type: 'button', class: 'is-ghost', text: 'Audience window', onclick: openAudienceWindow }) : null,
           el('button', { type: 'button', class: 'is-ghost', text: 'End', onclick: end }));
         const side = hasNotes ? { next: el('div', { class: 'presenter__next' }), notes: el('div', { class: 'presenter__notes' }), timer: el('div', { class: 'presenter__timer', text: '0:00' }) } : {};
@@ -10370,6 +10484,9 @@
             el('div', { class: 'presenter__label', text: 'NOTES' }), side.notes) : null, controls);
         root.addEventListener('keydown', onKeydown);
         stage.addEventListener('click', onStageClick);
+        const laser = el('div', { class: 'presenter__laser', hidden: true });
+        stage.addEventListener('pointermove', (event) => moveLaser(event, laser));
+        root.append(laser);
         document.addEventListener('fullscreenchange', onFullscreenChange);
         return Object.assign({ root, stage, count, penButton }, side);
       }
@@ -10425,6 +10542,20 @@
         const keys = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowDown: 1, ArrowLeft: -1, PageUp: -1, ArrowUp: -1 };
         if (event.key in keys) { event.preventDefault(); step(keys[event.key]); }
         else if (event.key === 'Escape') end();
+      }
+
+      function toggleLaser(event) {
+        session.isLaserOn = !session.isLaserOn;
+        event.currentTarget.classList.toggle('is-on', session.isLaserOn);
+        session.ui.root.querySelector('.presenter__laser').hidden = !session.isLaserOn;
+        session.ui.root.classList.toggle('is-laser', session.isLaserOn);
+      }
+
+      /** The laser dot follows the mouse, finger or hovering pen. */
+      function moveLaser(event, laser) {
+        if (!session || !session.isLaserOn) return;
+        laser.style.left = `${event.clientX}px`;
+        laser.style.top = `${event.clientY}px`;
       }
 
       function togglePen() {
@@ -11208,6 +11339,310 @@
     })();
 
     /* =========================================================================
+       MODULE: colorPicker
+       Eyedropper for ink colors. Chrome and Edge use the browser's EyeDropper
+       (any pixel on screen); everywhere else, including iPhone/iPad, the next
+       tap picks the color of the stroke, picture or text under it.
+       ======================================================================= */
+
+    /* ============================================================
+       MODULE: notePageImage
+       Paints a Notes page (paper, pictures, text, ink, border) onto
+       a canvas and encodes it as PNG. Canvas-only, so nothing taints
+       it and it works the same on Safari, Chrome and Edge.
+       ============================================================ */
+    const notePageImage = (() => {
+      /** Page geometry: rects come back scaled on screen, the image is drawn in page units. */
+      function _frameOf(page) {
+        const rect = page.getBoundingClientRect();
+        const scale = rect.width / page.offsetWidth || 1;
+        return {
+          width: page.offsetWidth, height: page.offsetHeight,
+          localRect: (box) => ({ x: (box.left - rect.left) / scale, y: (box.top - rect.top) / scale, width: box.width / scale, height: box.height / scale }),
+        };
+      }
+
+      function _roundRect(context, frame, inset, radius) {
+        context.beginPath();
+        context.roundRect(inset, inset, frame.width - inset * 2, frame.height - inset * 2, radius);
+      }
+
+      function _paintBackground(context, page, frame, radius) {
+        _roundRect(context, frame, 0, radius);
+        context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+        context.fill();
+        context.fillStyle = getComputedStyle(page).backgroundColor;
+        context.fill();
+      }
+
+      function _paintPaper(context, page, frame) {
+        const style = getComputedStyle(page);
+        const paper = page.dataset.paper;
+        const top = NOTES_HEADER_HEIGHT;
+        context.fillStyle = style.getPropertyValue('--note-rule').trim();
+        const isRuled = paper === 'lined' || paper === 'cornell';
+        const step = isRuled ? NOTES_LINE_HEIGHT : NOTES_GRID_SIZE;
+        if (!['lined', 'cornell', 'grid', 'dotted'].includes(paper)) return;
+        for (let y = top; y < frame.height; y += step) {
+          if (paper === 'dotted') { for (let x = 0; x < frame.width; x += step) context.fillRect(x - 1, y - 1, 2, 2); }
+          else context.fillRect(0, y, frame.width, 1);
+        }
+        if (paper === 'grid') for (let x = 0; x < frame.width; x += step) context.fillRect(x, top, 1, frame.height - top);
+        if (paper === 'cornell') {
+          context.fillStyle = style.getPropertyValue('--note-margin').trim();
+          context.fillRect(NOTES_CORNELL_MARGIN - 1, top, 2, frame.height - top);
+        }
+      }
+
+      function _paintImages(context, page, frame) {
+        for (const image of page.querySelectorAll('img')) {
+          if (!image.complete || !image.naturalWidth) continue;
+          const box = frame.localRect(image.getBoundingClientRect());
+          context.drawImage(image, box.x, box.y, box.width, box.height);
+        }
+      }
+
+      const _fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+
+      /** Text is drawn word by word where the browser laid it out, so wrapping matches the screen. */
+      function _paintTextNode(context, node, frame) {
+        const style = getComputedStyle(node.parentElement);
+        if (style.visibility === 'hidden') return;
+        context.font = _fontOf(style);
+        context.fillStyle = style.color;
+        const range = document.createRange();
+        for (const match of node.textContent.matchAll(/\S+/g)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const rect = range.getClientRects()[0];
+          if (!rect) continue;
+          const box = frame.localRect(rect);
+          context.fillText(match[0], box.x, box.y + box.height / 2);
+        }
+      }
+
+      function _paintText(context, page, frame) {
+        context.textBaseline = 'middle';
+        const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+          acceptNode: (node) => (node.parentElement.closest('svg, audio, button, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+        });
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) _paintTextNode(context, node, frame);
+        for (const input of page.querySelectorAll('input[type="text"]')) {
+          const style = getComputedStyle(input);
+          const box = frame.localRect(input.getBoundingClientRect());
+          context.font = _fontOf(style);
+          context.fillStyle = style.color;
+          context.fillText(input.value, box.x + parseFloat(style.paddingLeft), box.y + box.height / 2);
+        }
+      }
+
+      /** An SVG copy with every color resolved, so CSS variables and currentColor survive as an image. */
+      function _svgImageUrl(svg, box) {
+        const copy = svg.cloneNode(true);
+        const originals = [svg, ...svg.querySelectorAll('*')];
+        [copy, ...copy.querySelectorAll('*')].forEach((node, index) => {
+          const style = getComputedStyle(originals[index]);
+          ['fill', 'stroke', 'stroke-width', 'opacity', 'stroke-linecap', 'stroke-linejoin'].forEach(name => node.style.setProperty(name, style.getPropertyValue(name)));
+        });
+        copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        copy.setAttribute('width', box.width);
+        copy.setAttribute('height', box.height);
+        return URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
+      }
+
+      async function _paintSvgs(context, page, frame) {
+        const svgs = [...page.querySelectorAll('svg')].filter(svg => !svg.parentElement.closest('svg') && !svg.closest('button'));
+        for (const svg of svgs) {
+          const box = frame.localRect(svg.getBoundingClientRect());
+          if (!box.width || !box.height) continue;
+          const url = _svgImageUrl(svg, box);
+          try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            context.drawImage(image, box.x, box.y, box.width, box.height);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+      }
+
+      function _paintBorder(context, frame, radius, color) {
+        context.lineWidth = NOTES_IMAGE_BORDER_WIDTH;
+        context.strokeStyle = color;
+        _roundRect(context, frame, NOTES_IMAGE_BORDER_WIDTH / 2, Math.max(0, radius - NOTES_IMAGE_BORDER_WIDTH / 2));
+        context.stroke();
+      }
+
+      async function toPng(page, borderColor) {
+        const frame = _frameOf(page);
+        const radius = parseFloat(getComputedStyle(page).borderTopLeftRadius) || 0;
+        const canvas = el('canvas', { width: Math.ceil(frame.width * NOTES_IMAGE_PIXEL_RATIO), height: Math.ceil(frame.height * NOTES_IMAGE_PIXEL_RATIO) });
+        const context = canvas.getContext('2d');
+        context.scale(NOTES_IMAGE_PIXEL_RATIO, NOTES_IMAGE_PIXEL_RATIO);
+        _paintBackground(context, page, frame, radius);
+        context.save();
+        _roundRect(context, frame, 0, radius);
+        context.clip();
+        _paintPaper(context, page, frame);
+        _paintImages(context, page, frame);
+        _paintText(context, page, frame);
+        await _paintSvgs(context, page, frame);
+        context.restore();
+        _paintBorder(context, frame, radius, borderColor);
+        return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('The page image could not be encoded'))), 'image/png'));
+      }
+
+      return Object.freeze({ toPng });
+    })();
+
+    const colorPicker = (() => {
+      const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+
+      /** Any CSS color as #rrggbb (null when fully transparent). */
+      function toHex(cssColor) {
+        probe.clearRect(0, 0, 1, 1);
+        probe.fillStyle = '#000';
+        probe.fillStyle = cssColor;
+        probe.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+        return a === 0 ? null : '#' + [r, g, b].map(value => value.toString(16).padStart(2, '0')).join('');
+      }
+
+      function pixelOfImage(image, x, y) {
+        const rect = image.getBoundingClientRect();
+        const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+        const left = rect.left + (rect.width - image.naturalWidth * scale) / 2;
+        const top = rect.top + (rect.height - image.naturalHeight * scale) / 2;
+        probe.clearRect(0, 0, 1, 1);
+        probe.drawImage(image, (x - left) / scale, (y - top) / scale, 1, 1, 0, 0, 1, 1);
+        const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+        return a === 0 ? null : '#' + [r, g, b].map(value => value.toString(16).padStart(2, '0')).join('');
+      }
+
+      /** The color under a point: a stroke's ink, a picture's pixel, text, or the nearest painted background. */
+      function colorAt(x, y) {
+        for (const element of document.elementsFromPoint(x, y)) {
+          if (element.matches('path[stroke]')) return toHex(element.getAttribute('stroke'));
+          if (element.tagName === 'IMG' && element.complete) { try { const hex = pixelOfImage(element, x, y); if (hex) return hex; } catch (err) { console.warn('[color] Picture not readable:', err.message); } }
+          const style = getComputedStyle(element);
+          if (element.matches('[contenteditable], p, span, li, h1, h2, h3') && element.textContent.trim()) return toHex(style.color);
+          const background = toHex(style.backgroundColor);
+          if (background) return background;
+        }
+        return null;
+      }
+
+      function pickByTap() {
+        return new Promise(resolve => {
+          document.documentElement.classList.add('is-picking-color');
+          notify.show('Tap any color on the page');
+          function onPick(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            document.removeEventListener('pointerdown', onPick, true);
+            const hex = colorAt(event.clientX, event.clientY);
+            document.documentElement.classList.remove('is-picking-color');
+            resolve(hex);
+          }
+          document.addEventListener('pointerdown', onPick, true);
+        });
+      }
+
+      /** Resolves with a #rrggbb color, or null if the pick was cancelled. */
+      async function pick() {
+        if (window.EyeDropper) {
+          try { return (await new window.EyeDropper().open()).sRGBHex; }
+          catch (err) { console.warn('[color] Eyedropper closed:', err.message); return null; }
+        }
+        return pickByTap();
+      }
+
+      return Object.freeze({ pick, toHex });
+    })();
+
+    /* =========================================================================
+       MODULE: folderSync
+       Keeps every document as a .fpad file in a folder you choose (for
+       example a OneDrive, Dropbox or Google Drive folder, which then syncs it
+       to your other devices), and pulls in newer copies from that folder.
+       Uses the File System Access API (Chrome and Edge on Windows, macOS,
+       ChromeOS and Android); other browsers keep using Save .fpad.
+       ======================================================================= */
+
+    const folderSync = (() => {
+      const HANDLE_ID = 'setting|sync-folder';
+      const _timers = new Map();
+      let _handle = null;
+
+      const isSupported = () => 'showDirectoryPicker' in window;
+
+      async function folder() {
+        if (_handle) return _handle;
+        try { _handle = await assetStore.get(HANDLE_ID); } catch (err) { _handle = null; }
+        return _handle;
+      }
+
+      async function hasPermission(handle, shouldAsk) {
+        const options = { mode: 'readwrite' };
+        if ((await handle.queryPermission(options)) === 'granted') return true;
+        return shouldAsk ? (await handle.requestPermission(options)) === 'granted' : false;
+      }
+
+      async function chooseFolder() {
+        const handle = await window.showDirectoryPicker({ id: 'protopad-sync', mode: 'readwrite' });
+        await assetStore.put(handle, HANDLE_ID);
+        _handle = handle;
+        await pushAll();
+        await pull();
+        return handle.name;
+      }
+
+      async function disconnect() {
+        await assetStore.remove(HANDLE_ID);
+        _handle = null;
+      }
+
+      const fileNameOf = (doc) => `${fileAccess.safeFileName(docIndex.displayName(doc))} ${doc.id.slice(-6)}.fpad`;
+
+      async function writeDoc(doc) {
+        const handle = await folder();
+        if (!handle || !(await hasPermission(handle, false))) return;
+        const name = fileNameOf(doc);
+        const writable = await (await handle.getFileHandle(name, { create: true })).createWritable();
+        await writable.write(await fpadFile.toBlob(doc));
+        await writable.close();
+        if (doc.syncedName && doc.syncedName !== name) await handle.removeEntry(doc.syncedName).catch(err => console.warn('[sync] Old file not removed:', err.message));
+        doc.syncedName = name;
+      }
+
+      /** Writes a document a few seconds after its last change. */
+      function noteChange(doc) {
+        clearTimeout(_timers.get(doc.id));
+        _timers.set(doc.id, setTimeout(() => writeDoc(doc).catch(err => console.warn('[sync] Write failed:', err.message)), FOLDER_SYNC_DELAY_MS));
+      }
+
+      async function pushAll() {
+        for (const doc of router.documents()) await writeDoc(doc);
+      }
+
+      /** Imports .fpad files that are new or newer than the copy on this device. Returns how many changed. */
+      async function pull(shouldAsk = true) {
+        const handle = await folder();
+        if (!handle || !(await hasPermission(handle, shouldAsk))) return 0;
+        let changed = 0;
+        for await (const entry of handle.values()) {
+          if (entry.kind !== 'file' || !entry.name.endsWith('.fpad')) continue;
+          try { if (router.mergeSyncedDocument(await fpadFile.read(await entry.getFile()), entry.name)) changed++; }
+          catch (err) { console.warn('[sync] Skipped', entry.name, err.message); }
+        }
+        return changed;
+      }
+
+      return Object.freeze({ isSupported, folder, chooseFolder, disconnect, noteChange, pull });
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -11384,6 +11819,7 @@
         _current.updated = Date.now();
         store.schedule();
         versionHistory.noteChange(_current);
+        folderSync.noteChange(_current);
         clearTimeout(_historyTimer);
         if (_history) _historyTimer = setTimeout(_history.commit, UNDO_GROUP_MS);
       }
@@ -11419,6 +11855,17 @@
         doc.folder = folder;
         doc.tags = tags;
         store.flush();
+      }
+
+      /** Adds or updates a document read from the sync folder; true when something changed. */
+      function mergeSyncedDocument(result, fileName) {
+        const existing = result.id && store.data.docs.find(doc => doc.id === result.id);
+        if (existing && existing.updated >= result.updated) return false;
+        if (existing) Object.assign(existing, { title: result.title, data: result.data, updated: result.updated, syncedName: fileName });
+        else store.data.docs.push({ id: result.id || makeId('doc'), type: result.type, title: result.title, updated: result.updated || Date.now(), data: result.data, syncedName: fileName });
+        store.flush();
+        if (!_current || _current === existing) _renderApp();
+        return true;
       }
 
       function saveCurrent() {
@@ -11499,7 +11946,7 @@
       });
 
       return {
-        render: _renderApp, touch, undo, redo, createDocument, openDocument, openLatestOrCreate, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
+        render: _renderApp, touch, undo, redo, createDocument, openDocument, openLatestOrCreate, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch, mergeSyncedDocument,
         current: () => _current, documents: () => store.data.docs,
       };
     })();
@@ -12059,6 +12506,7 @@ Font Name "Marcellus"
     todoReminders.check();
     shortcuts.install();
     pwa.install();
+    folderSync.pull(false).catch(err => console.warn('[sync] Startup sync skipped:', err.message));
 
   })();
   </script>

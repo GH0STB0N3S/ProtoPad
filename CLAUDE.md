@@ -140,6 +140,7 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | To-do lists | TXT, MD, CSV, JSON (#tags kept) | Ours | Ours |
 | To-do lists (export) | CSV, MD | Ours | Ours |
 | Notes | PDF (printouts), images, DOCX, MD, TXT, HTML | PDF.js / ours | Apache 2.0 / Ours |
+| Notes (export) | PNG (hold the page border; border saved in its current color) | Ours | Ours |
 | Images | PNG, JPG, GIF, WEBP, SVG | Native browser | Free |
 | 3D Models | GLTF, GLB, OBJ, STL | Three.js 0.187.0 + loaders | MIT |
 | 3D Models (export) | STL, OBJ (vertex colors), GLB | Ours (surface nets + own writers) | Ours |
@@ -152,6 +153,8 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | Native | .fpad | Ours (ZIP via CompressionStream) | Ours |
 
 Third-party libraries load from a CDN only when a file needs them (MODULE: libraries); everything else works offline.
+
+Folder sync: Settings → Sync writes every document as `.fpad` into a folder you pick (put it inside OneDrive/Dropbox/iCloud Drive to sync devices). Uses the File System Access API `showDirectoryPicker`, so Chrome/Edge desktop only; elsewhere use .fpad export/import. Eyedropper uses the EyeDropper API where present, otherwise tap-to-pick on the page.
 
 Installable app: `manifest.webmanifest`, `sw.js` and `icon.svg` / `icon-192.png` / `icon-512.png` sit beside `index.html`. They are optional extras for install and offline caching when served over https; `index.html` alone still runs everything.
 
