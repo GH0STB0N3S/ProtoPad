@@ -153,6 +153,8 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 
 Third-party libraries load from a CDN only when a file needs them (MODULE: libraries); everything else works offline.
 
+Installable app: `manifest.webmanifest`, `sw.js` and `icon.svg` / `icon-192.png` / `icon-512.png` sit beside `index.html`. They are optional extras for install and offline caching when served over https; `index.html` alone still runs everything.
+
 Blocked: **Mammoth.js** (previously listed for DOCX) is BSD-2-Clause, not on the permitted list. Replaced by our own DOCX reader. **dxf-parser** (MIT) was permitted but unnecessary; DXF is read by our own parser.
 
 `.fpad` layout: `manifest.json` (format `protopad.fpad`, version, type, title), `content/document.json`, `layers.json` (FreePad), `assets/<id>` (binary layer files).

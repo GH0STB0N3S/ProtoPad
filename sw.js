@@ -1,0 +1,32 @@
+/* ProtoPad service worker: keeps the app shell available offline.
+   Same-origin GET requests are served from the cache and refreshed in the
+   background (stale-while-revalidate). Heavy libraries are cached by the
+   app itself in IndexedDB, so CDN requests pass straight through. */
+const CACHE_NAME = 'protopad-shell-v1';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then(names => Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+    const cached = await cache.match(request, { ignoreSearch: true });
+    const refresh = fetch(request).then((response) => {
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    }).catch((err) => {
+      console.warn('[sw] Network unavailable:', err.message);
+      return cached;
+    });
+    return cached || refresh;
+  }));
+});

@@ -7,6 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>ProtoPad</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#07070b">
 
   <style>
   /* ==========================================================================
@@ -515,6 +519,30 @@
   .recent-title { flex: 1; min-width: 160px; font-size: 17px; font-weight: 600; color: var(--color-text-primary); }
   .recent-date  { font-size: 14px; color: var(--color-text-secondary); }
   .empty-note   { color: var(--color-text-secondary); }
+  .library { display: flex; flex-direction: column; gap: var(--space-2); }
+  .library-search { width: 100%; height: 40px; }
+  .library-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .library-chip { height: 28px; padding: 0 12px; border-radius: 14px; font-family: var(--font-ui); font-size: var(--font-size-sm); letter-spacing: 0; }
+  .recent-main { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
+  .recent-title.is-dated { color: var(--color-text-secondary); font-weight: 500; }
+  .recent-snippet { font-size: var(--font-size-sm); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+  .recent-meta:empty { display: none; }
+  .recent-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 10px; background: var(--glass-bg-control); font-size: var(--font-size-xs); color: var(--color-accent); }
+  .recent-chip .icon { font-size: 12px; }
+  .recent-row button.is-ghost { width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .start-footer__link { height: auto; padding: 0; font: inherit; letter-spacing: inherit; color: var(--color-accent); }
+  .history-dialog, .shortcuts-dialog { width: min(560px, calc(100vw - 2 * var(--space-4))); }
+  .history-dialog__note { margin: 0; padding: var(--space-3) var(--space-4) 0; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+  .history-list { list-style: none; margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); max-height: 60dvh; overflow: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+  .history-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); }
+  .history-row__time { flex: 1; font-size: var(--font-size-sm); }
+  .history-row__reason { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .shortcuts-dialog__body { padding: var(--space-3) var(--space-4) var(--space-4); max-height: 70dvh; overflow: auto; }
+  .shortcuts-dialog__body h3 { margin: var(--space-3) 0 var(--space-1); font-family: var(--font-display); font-size: 10px; letter-spacing: 0.16em; color: var(--color-accent); }
+  .shortcuts-dialog__body dl { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--space-3); margin: 0; font-size: var(--font-size-sm); }
+  .shortcuts-dialog__body dd { margin: 0; color: var(--color-text-secondary); }
+  .shortcuts-dialog__body kbd { padding: 1px 6px; border: 1px solid var(--glass-border); border-radius: 4px; font-family: var(--font-mono); font-size: var(--font-size-xs); }
 
   /* 5. Document */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
@@ -1578,7 +1606,8 @@
       <span class="brand">PROTOPAD</span>
       <input type="text" id="title-input" aria-label="Document title" hidden>
       <span class="grow"></span>
-      <button id="save-button" class="topbar-btn" type="button" title="Save as .fpad" hidden></button>
+      <button id="history-button" class="topbar-btn is-ghost" type="button" title="Version history (Ctrl+Shift+H)" hidden></button>
+      <button id="save-button" class="topbar-btn" type="button" title="Save as .fpad (Ctrl+S)" hidden></button>
       <span class="saved-label" id="saved-label" hidden>Saved <span class="saved-time" id="saved-time"></span></span>
       <button id="lock-button" class="topbar-btn" type="button" title="Touch lock"></button>
       <button id="settings-button" class="topbar-btn is-ghost" type="button" title="Settings"></button>
@@ -1626,6 +1655,8 @@
     const FREEPAD_GRID_UNITS         = 24;      // grid square, canvas units
     const FREEPAD_RULER_MAJOR_UNITS  = 100;     // labelled ruler tick spacing, canvas units
     const FREEPAD_EXPORT_JPEG_QUALITY = 0.92;
+    const VERSION_LIMIT       = 20;           // versions kept per document
+    const VERSION_INTERVAL_MS = 5 * 60000;    // at most one automatic version per 5 minutes of editing
     const MODEL_SNAP_MM     = 5;       // 3D model snap grid
     const MODEL_TEXT_DEPTH  = 0.15;    // half-depth of 3D text, model units
     const DOC_READING_WPM   = 238;     // average adult silent reading speed
@@ -1802,6 +1833,8 @@
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
       plus:    ['M12 5v14', 'M5 12h14'],
+      folder:   ['M3 6h6l2 2h10v11H3z'],
+      history:  ['M4 12a8 8 0 102.3-5.7', 'M4 4v4h4', 'M12 8v4l3 2'],
       search:   ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20'],
       'zoom-in':  ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M10.5 7.5v6', 'M7.5 10.5h6'],
       'zoom-out': ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M7.5 10.5h6'],
@@ -4194,6 +4227,7 @@
         const topbar = el('header', { class: 'freepad__topbar' },
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Back', onclick: () => { _disposeLayers(); onBack(); } }, svgIcon('back')),
           el('span',   { class: 'freepad__topbar-title', text: doc.title }),
+          el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Version history', onclick: () => versionHistory.open(doc) }, svgIcon('history')),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Save as .fpad', onclick: _saveFpad }, svgIcon('download')),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Settings', onclick: settingsDialog.open }, svgIcon('gear')),
           el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
@@ -5931,6 +5965,14 @@
         return fragment;
       }
 
+      const BLOCK_BREAK = /<\/(p|li|h\d|td|th|div|pre|blockquote)>|<br\s*\/?>/gi;
+
+      /** Plain text of stored HTML for search and previews; blocks are separated by spaces. */
+      function htmlToText(html) {
+        const spaced = String(html || '').replace(BLOCK_BREAK, ' $&');
+        return (new DOMParser().parseFromString(spaced, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+
       /** Live contentEditable markup back to stored form: sanitized, editor-only attributes dropped. */
       function editableToHtml(element) {
         return fragmentToHtml(sanitizeHtml(element.innerHTML));
@@ -6434,7 +6476,7 @@
       }
 
       return {
-        sanitizeHtml, fragmentToHtml, editableToHtml, textToFragment, markdownToFragment, markdownToPlainText,
+        sanitizeHtml, fragmentToHtml, editableToHtml, htmlToText, textToFragment, markdownToFragment, markdownToPlainText,
         parseDelimited, docxToFragment, pptxToSlides, odpToSlides, pdfToPages, xlsxToRows, xlsxToSheets,
         todoItemsFromText, todoItemsFromRows, todoItemsFromJson, prettyJson, prettyXml, parseDxf,
       };
@@ -7052,13 +7094,7 @@
         return null;
       }
 
-      const BLOCK_BREAK = /<\/(p|li|h\d|td|th|div|pre|blockquote)>|<br\s*\/?>/gi;
-
-      /** Plain text of stored HTML (used by search and tag summary); blocks are separated by spaces. */
-      function textOf(html) {
-        const spaced = (html || '').replace(BLOCK_BREAK, ' $&');
-        return (new DOMParser().parseFromString(spaced, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
-      }
+      const textOf = (html) => fileFormats.htmlToText(html);
 
       /** Up to ~120 characters of `text` around `at`, starting on a word boundary. */
       function snippetAround(text, at) {
@@ -7735,6 +7771,20 @@
        ======================================================================= */
 
     /** Modal list of choices; resolves through onPick. One factory for both pickers. */
+    /** Shows a modal dialog. Esc, a tap anywhere outside it, or its close button closes it; it removes itself when closed. */
+    function showDialog(dialog) {
+      dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
+      dialog.addEventListener('pointerdown', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const isOutside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+        if (isOutside) dialog.close();
+      });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      cursor.refreshHost();
+    }
+
     function openChoiceDialog(title, choices, onPick) {
       const dialog = el('dialog', { class: 'settings-dialog choice-dialog', 'aria-label': title },
         el('header', { class: 'settings-dialog__header' },
@@ -7743,10 +7793,7 @@
         el('div', { class: 'choice-dialog__grid' }, choices.map(choice => el('button', {
           type: 'button', class: 'choice-dialog__item', onclick: () => { dialog.close(); onPick(choice.value); },
         }, choice.preview || null, el('span', { text: choice.label })))));
-      dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
-      document.body.appendChild(dialog);
-      dialog.showModal();
-      cursor.refreshHost();
+      showDialog(dialog);
     }
 
     const templatePicker = {
@@ -7909,10 +7956,7 @@
             el('h2', { text: 'Settings' }),
             el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
           el('div', { class: 'settings-dialog__body' }, _content()));
-        dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
-        document.body.appendChild(dialog);
-        dialog.showModal();
-        cursor.refreshHost();
+        showDialog(dialog);
       }
 
       return { open };
@@ -8478,10 +8522,7 @@
             el('form', { class: 'fields-dialog__form', method: 'dialog', onsubmit: () => fillFields(names, inputs) },
               names.map((name, i) => el('label', { class: 'fields-dialog__row' }, el('span', { text: name }), inputs[i])),
               el('button', { type: 'submit', class: 'is-on', text: 'Fill in' })));
-          dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
-          document.body.appendChild(dialog);
-          dialog.showModal();
-          cursor.refreshHost();
+          showDialog(dialog);
         }
 
         /** Replaces each filled field with plain text; empty inputs leave the field in place. */
@@ -9202,10 +9243,7 @@
               type: typeSelect.value, labelCol: Number(labelSelect.value), valueCol: Number(valueSelect.value), title: titleInput.value.trim().slice(0, 80) }) },
               row('Type', typeSelect), row('Labels from', labelSelect), row('Values from', valueSelect), row('Title', titleInput),
               el('button', { type: 'submit', class: 'is-on', text: 'Add chart' })));
-          dialog.addEventListener('close', () => { dialog.remove(); cursor.refreshHost(); });
-          document.body.appendChild(dialog);
-          dialog.showModal();
-          cursor.refreshHost();
+          showDialog(dialog);
         }
 
         function addChart(chart) {
@@ -10337,6 +10375,339 @@
     })();
 
     /* =========================================================================
+       MODULE: docIndex
+       Display names and searchable text for every document type, used by
+       the start page search and the version history dialog.
+       ======================================================================= */
+
+    const docIndex = (() => {
+      const SNIPPET_BEFORE = 40;
+      const SNIPPET_AFTER = 90;
+      const list = (value) => (Array.isArray(value) ? value : []);
+
+      /** A document's title, or its type and date when it has none (never "Untitled"). */
+      function displayName(doc) {
+        return doc.title || `${(TEMPLATES[doc.type] || { label: doc.type }).label} · ${formatDate(doc.updated)}`;
+      }
+
+      const LAYER_TEXT = (layer) => [layer.name, fileFormats.htmlToText((layer.content || {}).html),
+        list((layer.content || {}).rows).flat().join(' '), (layer.content || {}).text || ''].join(' ');
+
+      const TEXT_OF = {
+        doc: (data) => fileFormats.htmlToText(data.html),
+        sheet: (data) => (Array.isArray(data.sheets) ? data.sheets : [data]).flatMap(sheet => [sheet.name || '', ...Object.values(sheet.cells || {})]).join(' '),
+        slides: (data) => list(data.slides).flatMap(slide => [slide.title, slide.body, slide.body2, slide.notes]).join(' '),
+        todo: (data) => list(data.items).flatMap(item => [item.text, item.notes, list(item.tags).join(' '), ...list(item.subtasks).map(sub => sub.text)]).join(' '),
+        notes: (data) => list(data.sections).flatMap(section => [section.name, ...list(section.pages).flatMap(page => [page.title, ...list(page.boxes).map(box => fileFormats.htmlToText(box.html))])]).join(' '),
+        freepad: (data) => list(data.layers).map(LAYER_TEXT).join(' '),
+        model: () => '',
+      };
+
+      function textOf(doc) {
+        try {
+          return (TEXT_OF[doc.type] || (() => ''))(doc.data || {}).replace(/\s+/g, ' ').trim();
+        } catch (err) {
+          console.warn('[search] Could not read a document:', err.message);
+          return '';
+        }
+      }
+
+      /** Documents whose name or content contains `query`, each with a short snippet around the match. */
+      function search(docs, query) {
+        const needle = query.trim().toLowerCase();
+        if (!needle) return docs.map(doc => ({ doc, snippet: '' }));
+        return docs.flatMap(doc => {
+          const text = textOf(doc);
+          const at = text.toLowerCase().indexOf(needle);
+          const isNameMatch = displayName(doc).toLowerCase().includes(needle) || (doc.folder || '').toLowerCase().includes(needle);
+          if (at < 0 && !isNameMatch) return [];
+          const snippet = at < 0 ? '' : (at > SNIPPET_BEFORE ? '…' : '') + text.slice(Math.max(0, at - SNIPPET_BEFORE), at + SNIPPET_AFTER);
+          return [{ doc, snippet }];
+        });
+      }
+
+      return Object.freeze({ displayName, textOf, search });
+    })();
+
+    /* =========================================================================
+       MODULE: versionHistory
+       Snapshots of a document's data, saved on the device (IndexedDB via
+       assetStore): one when it is opened and then at most every few minutes
+       while it changes. Restoring first saves the current state, so nothing
+       is lost. Each document keeps its newest VERSION_LIMIT versions.
+       ======================================================================= */
+
+    const versionHistory = (() => {
+      const _pending = new Set();
+      const versionsOf = (doc) => (Array.isArray(doc.versions) ? doc.versions : []);
+
+      async function snapshot(doc, reason) {
+        if (_pending.has(doc.id)) return;
+        _pending.add(doc.id);
+        try {
+          const id = makeId('ver');
+          await assetStore.put(new Blob([JSON.stringify(doc.data)], { type: 'application/json' }), id);
+          const versions = [{ id, at: Date.now(), reason }, ...versionsOf(doc)];
+          versions.slice(VERSION_LIMIT).forEach(old => assetStore.remove(old.id).catch(err => console.warn('[versions] Cleanup failed:', err.message)));
+          doc.versions = versions.slice(0, VERSION_LIMIT);
+          store.schedule();
+        } catch (err) {
+          console.warn('[versions] Snapshot failed:', err.message);
+        } finally {
+          _pending.delete(doc.id);
+        }
+      }
+
+      const isDue = (doc) => !versionsOf(doc).length || Date.now() - versionsOf(doc)[0].at >= VERSION_INTERVAL_MS;
+      const noteOpened = (doc) => { if (isDue(doc)) snapshot(doc, 'Opened'); };
+      const noteChange = (doc) => { if (isDue(doc)) snapshot(doc, 'Edited'); };
+
+      function removeAll(doc) {
+        versionsOf(doc).forEach(version => assetStore.remove(version.id).catch(err => console.warn('[versions] Cleanup failed:', err.message)));
+      }
+
+      async function dataOf(doc, versionId) {
+        const blob = await assetStore.get(versionId, 'application/json');
+        return documentSchema.normalize(doc.type, JSON.parse(await blob.text()));
+      }
+
+      async function restore(doc, versionId) {
+        const data = await dataOf(doc, versionId);
+        await snapshot(doc, 'Before restore');
+        router.replaceData(doc.id, data);
+        notify.show('Version restored — the state before it is in the history too');
+      }
+
+      async function saveCopy(doc, version) {
+        router.createDocument(doc.type, { title: `${docIndex.displayName(doc)} (${formatDate(version.at)} ${formatTime(version.at)})`, data: await dataOf(doc, version.id) });
+      }
+
+      function versionRow(doc, version, dialog) {
+        const act = (task) => async () => {
+          dialog.close();
+          try { await task(); } catch (err) { notify.show(`Couldn't open that version: ${err.message}`, { isError: true }); }
+        };
+        return el('li', { class: 'history-row' },
+          el('span', { class: 'history-row__time', text: `${formatDate(version.at)} · ${formatTime(version.at)}` }),
+          el('span', { class: 'history-row__reason', text: version.reason }),
+          el('button', { type: 'button', text: 'Restore', onclick: act(() => restore(doc, version.id)) }),
+          el('button', { type: 'button', class: 'is-ghost', text: 'Open as copy', onclick: act(() => saveCopy(doc, version)) }));
+      }
+
+      function open(doc) {
+        if (!doc) return;
+        const versions = versionsOf(doc);
+        const dialog = el('dialog', { class: 'settings-dialog history-dialog', 'aria-label': 'Version history' },
+          el('header', { class: 'settings-dialog__header' }, el('h2', { text: 'Version history' }),
+            el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+          el('p', { class: 'history-dialog__note', text: `Saved on this device when you open a document and every ${VERSION_INTERVAL_MS / 60000} minutes while you edit. The newest ${VERSION_LIMIT} are kept.` }),
+          versions.length ? el('ul', { class: 'history-list' }) : el('p', { class: 'history-dialog__note', text: 'No versions yet.' }));
+        const list = dialog.querySelector('.history-list');
+        if (list) list.append(...versions.map(version => versionRow(doc, version, dialog)));
+        showDialog(dialog);
+      }
+
+      return Object.freeze({ noteOpened, noteChange, removeAll, open });
+    })();
+
+    /* =========================================================================
+       MODULE: library
+       The start page's document list: search across names and contents,
+       folder and tag filters, and organizing documents into folders/tags.
+       One delegated click handler serves every row.
+       ======================================================================= */
+
+    const library = (() => {
+      const state = { query: '', folder: '', tag: '' };
+      const MAX_FOLDER_LENGTH = 40;
+      const NO_FOLDER = '\u0000none';
+
+      const foldersOf = (docs) => [...new Set(docs.map(doc => doc.folder).filter(Boolean))].sort();
+      const tagsOf = (docs) => [...new Set(docs.flatMap(doc => doc.tags || []))].sort();
+
+      function matchesFilters(doc) {
+        const isFolderMatch = !state.folder || (state.folder === NO_FOLDER ? !doc.folder : doc.folder === state.folder);
+        return isFolderMatch && (!state.tag || (doc.tags || []).includes(state.tag));
+      }
+
+      function docRow({ doc, snippet }) {
+        const template = TEMPLATES[doc.type] || { label: doc.type };
+        return el('div', { class: 'recent-row', dataset: { id: doc.id } },
+          el('span', { class: 'recent-type', text: template.label.toUpperCase() }),
+          el('span', { class: 'recent-main' },
+            el('span', { class: 'recent-title' + (doc.title ? '' : ' is-dated'), text: docIndex.displayName(doc) }),
+            snippet ? el('span', { class: 'recent-snippet', text: snippet }) : null,
+            el('span', { class: 'recent-meta' },
+              doc.folder ? el('span', { class: 'recent-chip' }, svgIcon('folder'), doc.folder) : null,
+              (doc.tags || []).map(tag => el('span', { class: 'recent-chip', text: `#${tag}` })))),
+          el('span', { class: 'recent-date', text: formatDate(doc.updated) }),
+          el('button', { type: 'button', text: 'Open', dataset: { action: 'open' } }),
+          el('button', { type: 'button', class: 'is-ghost', title: 'Folder and tags', dataset: { action: 'organize' } }, svgIcon('folder')),
+          el('button', { type: 'button', class: 'is-danger', text: 'Delete', dataset: { action: 'delete' } }));
+      }
+
+      function filterChips(docs) {
+        const chip = (label, isOn, onClick) => el('button', { type: 'button', class: 'library-chip' + (isOn ? ' is-on' : ''), text: label, onclick: onClick });
+        const folders = foldersOf(docs);
+        const tags = tagsOf(docs);
+        if (!folders.length && !tags.length) return null;
+        return el('div', { class: 'library-filters' },
+          chip('All', !state.folder && !state.tag, () => setFilter({ folder: '', tag: '' })),
+          folders.map(folder => chip(folder, state.folder === folder, () => setFilter({ folder: state.folder === folder ? '' : folder }))),
+          folders.length ? chip('No folder', state.folder === NO_FOLDER, () => setFilter({ folder: state.folder === NO_FOLDER ? '' : NO_FOLDER })) : null,
+          tags.map(tag => chip(`#${tag}`, state.tag === tag, () => setFilter({ tag: state.tag === tag ? '' : tag }))));
+      }
+
+      let _host = null;
+
+      function setFilter(change) {
+        Object.assign(state, change);
+        renderList();
+      }
+
+      function renderList() {
+        if (!_host) return;
+        const docs = router.documents();
+        const results = docIndex.search(docs.filter(matchesFilters), state.query);
+        const rows = results.length
+          ? results.map(docRow)
+          : [el('p', { class: 'empty-note', text: docs.length ? 'Nothing matches.' : 'No documents yet. Pick a template above, or open a file.' })];
+        _host.list.replaceChildren(...rows);
+        const filters = filterChips(docs);
+        _host.filters.replaceChildren(...(filters ? [filters] : []));
+      }
+
+      function onListClick(event) {
+        const button = event.target.closest('button[data-action]');
+        const row = button && button.closest('[data-id]');
+        if (!row) return;
+        const id = row.dataset.id;
+        if (button.dataset.action === 'open') router.openDocument(id);
+        else if (button.dataset.action === 'delete') router.deleteDocument(id);
+        else openOrganizer(router.documents().find(doc => doc.id === id));
+      }
+
+      function openOrganizer(doc) {
+        const docs = router.documents();
+        const folderInput = el('input', { type: 'text', value: doc.folder || '', maxlength: MAX_FOLDER_LENGTH, 'aria-label': 'Folder', autocomplete: 'off' });
+        folderInput.setAttribute('list', 'library-folders');
+        const tagsInput = el('input', { type: 'text', value: (doc.tags || []).join(', '), placeholder: 'comma, separated', 'aria-label': 'Tags', autocomplete: 'off' });
+        const row = (label, control) => el('label', { class: 'fields-dialog__row' }, el('span', { text: label }), control);
+        const dialog = el('dialog', { class: 'settings-dialog fields-dialog', 'aria-label': 'Folder and tags' },
+          el('header', { class: 'settings-dialog__header' }, el('h2', { text: docIndex.displayName(doc) }),
+            el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+          el('form', { class: 'fields-dialog__form', method: 'dialog', onsubmit: () => {
+            router.updateDocumentMeta(doc.id, {
+              folder: folderInput.value.trim().slice(0, MAX_FOLDER_LENGTH),
+              tags: [...new Set(tagsInput.value.split(',').map(todoModel.cleanTag).filter(Boolean))],
+            });
+            renderList();
+          } },
+            row('Folder', folderInput), el('datalist', { id: 'library-folders' }, foldersOf(docs).map(folder => el('option', { value: folder }))),
+            row('Tags', tagsInput), el('button', { type: 'submit', class: 'is-on', text: 'Save' })));
+        showDialog(dialog);
+      }
+
+      /** The search box, filters and list; re-renders itself as the user types. */
+      function render() {
+        const search = el('input', { type: 'search', id: 'library-search', class: 'library-search', value: state.query,
+          placeholder: 'Search all documents (Ctrl+K)', 'aria-label': 'Search all documents', autocomplete: 'off' });
+        const filters = el('div');
+        const list = el('div', { class: 'library-list' });
+        search.addEventListener('input', () => { state.query = search.value; renderList(); });
+        list.addEventListener('click', onListClick);
+        _host = { filters, list };
+        renderList();
+        return el('div', { class: 'library' }, search, filters, list);
+      }
+
+      return Object.freeze({ render });
+    })();
+
+    /* =========================================================================
+       MODULE: pwa
+       Installable app support: registers the service worker (sw.js) when
+       served over http(s), and keeps the browser's install prompt so the
+       start page can offer an Install button.
+       ======================================================================= */
+
+    const pwa = (() => {
+      let _installEvent = null;
+      const _listeners = new Map();
+      const notifyListeners = () => _listeners.forEach(listener => listener(Boolean(_installEvent)));
+
+      function install() {
+        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+          navigator.serviceWorker.register('sw.js').catch(err => console.warn('[pwa] Service worker not registered:', err.message));
+        }
+        window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); _installEvent = event; notifyListeners(); });
+        window.addEventListener('appinstalled', () => { _installEvent = null; notifyListeners(); notify.show('ProtoPad is installed'); });
+      }
+
+      async function promptInstall() {
+        if (!_installEvent) return;
+        const event = _installEvent;
+        _installEvent = null;
+        notifyListeners();
+        await event.prompt();
+      }
+
+      /** Calls `listener(canInstall)` now and whenever installing becomes possible or not; listeners are keyed by name, so re-rendering replaces rather than adds. */
+      function onAvailabilityChange(listener) {
+        _listeners.set(listener.name, listener);
+        listener(Boolean(_installEvent));
+      }
+
+      return Object.freeze({ install, promptInstall, onAvailabilityChange });
+    })();
+
+    /* =========================================================================
+       MODULE: shortcuts
+       App-wide keyboard shortcuts and the shortcut help dialog. Editors keep
+       their own keys (listed here so help is in one place).
+       ======================================================================= */
+
+    const shortcuts = (() => {
+      const HELP = Object.freeze([
+        ['Everywhere', [['Ctrl + S', 'Save as .fpad'], ['Ctrl + K', 'Search all documents'], ['Ctrl + Shift + H', 'Version history'],
+          ['Ctrl + Shift + L', 'Touch lock'], ['Ctrl + ,', 'Settings'], ['?', 'This list']]],
+        ['Document', [['Ctrl + F', 'Find and replace'], ['Ctrl + B / I / U', 'Bold, italic, underline'], ['Ctrl + Z / Y', 'Undo, redo']]],
+        ['Spreadsheet', [['Enter / ↓ / ↑', 'Move between rows'], ['Tab', 'Accept a function suggestion']]],
+        ['Presentation', [['→ / Space', 'Next slide'], ['←', 'Previous slide'], ['Esc', 'End the show']]],
+        ['3D model', [['Ctrl + Z / Y', 'Undo, redo']]],
+        ['FreePad and Notes', [['Ctrl + wheel', 'Zoom (FreePad)'], ['Two-finger tap', 'Undo the last stroke'], ['Pen barrel button', 'Lasso (changeable in Settings)'], ['Pen eraser end', 'Erase']]],
+      ]);
+
+      const isTyping = (target) => Boolean(target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
+
+      function openHelp() {
+        const dialog = el('dialog', { class: 'settings-dialog shortcuts-dialog', 'aria-label': 'Keyboard shortcuts' },
+          el('header', { class: 'settings-dialog__header' }, el('h2', { text: 'Keyboard shortcuts' }),
+            el('button', { type: 'button', class: 'is-ghost', title: 'Close', onclick: () => dialog.close() }, svgIcon('close'))),
+          el('div', { class: 'shortcuts-dialog__body' }, HELP.map(([group, keys]) => el('section', {},
+            el('h3', { text: group }),
+            el('dl', {}, keys.flatMap(([combo, action]) => [el('dt', {}, el('kbd', { text: combo })), el('dd', { text: action })]))))));
+        showDialog(dialog);
+      }
+
+      function onKeydown(event) {
+        const isModified = event.ctrlKey || event.metaKey;
+        const key = event.key.toLowerCase();
+        const run = (action) => { event.preventDefault(); action(); };
+        if (isModified && key === 's') run(router.saveCurrent);
+        else if (isModified && key === 'k') run(router.focusSearch);
+        else if (isModified && event.shiftKey && key === 'h') run(() => versionHistory.open(router.current()));
+        else if (isModified && event.shiftKey && key === 'l') run(touchLock.toggle);
+        else if (isModified && key === ',') run(settingsDialog.open);
+        else if (!isModified && event.key === '?' && !isTyping(event.target) && !document.querySelector('dialog[open]')) run(openHelp);
+      }
+
+      const install = () => document.addEventListener('keydown', onKeydown);
+
+      return Object.freeze({ install, openHelp });
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -10411,6 +10782,14 @@
       return button;
     }
 
+    /** Shown only while the browser offers to install ProtoPad as an app. */
+    function installButton() {
+      const button = el('button', { type: 'button', class: 'start-offline', title: 'Install ProtoPad as an app on this device', hidden: true, onclick: pwa.promptInstall },
+        svgIcon('download'), el('span', { text: 'Install app' }));
+      pwa.onAvailabilityChange(function showWhenInstallable(canInstall) { button.hidden = !canInstall; });
+      return button;
+    }
+
     function attachDropTarget(target) {
       const setActive = (isActive) => target.classList.toggle('is-drop-target', isActive);
       target.addEventListener('dragover', (event) => { event.preventDefault(); setActive(true); });
@@ -10425,16 +10804,6 @@
     views.start = () => {
       const cards = Object.entries(TEMPLATES).map(([key, tmpl]) => templateCard(key, tmpl));
 
-      const recent = store.data.docs.length
-        ? store.data.docs.map(doc => el('div', { class: 'recent-row' }, [
-            el('span', { class: 'recent-type',  text: (TEMPLATES[doc.type] || { label: doc.type }).label.toUpperCase() }),
-            el('span', { class: 'recent-title', text: doc.title }),
-            el('span', { class: 'recent-date',  text: formatDate(doc.updated) }),
-            el('button', { type: 'button', text: 'Open',   onclick: () => router.openDocument(doc.id) }),
-            el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => router.deleteDocument(doc.id) }),
-          ]))
-        : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above, or open a file.' });
-
       const logoWrap = el('h1', { class: 'hero-logo', 'aria-label': 'ProtoPad' });
       logoMorph.mount(logoWrap);
 
@@ -10446,9 +10815,10 @@
         el('div', { class: 'template-grid' }, cards),
         el('div', { class: 'start-actions' },
           el('h2', { class: 'section-title', text: 'RECENT' }),
-          el('div', { class: 'start-actions__buttons' }, offlineReadersButton(), openButton)),
-        ...([].concat(recent)),
-        el('footer', { class: 'start-footer', text: 'The one pad for everything.' }),
+          el('div', { class: 'start-actions__buttons' }, installButton(), offlineReadersButton(), openButton)),
+        library.render(),
+        el('footer', { class: 'start-footer' }, 'The one pad for everything. · ',
+          el('button', { type: 'button', class: 'is-ghost start-footer__link', text: 'Keyboard shortcuts (?)', onclick: shortcuts.openHelp })),
       ]);
       attachDropTarget(section);
       dom.view.replaceChildren(section);
@@ -10485,6 +10855,7 @@
         dom.topbar.classList.toggle('is-in-document', !isStart);
         dom.homeButton.hidden  = !_current || isFreepad;
         dom.saveButton.hidden  = !_current || isFreepad;
+        document.getElementById('history-button').hidden = !_current || isFreepad;
         dom.titleInput.hidden  = !_current || isFreepad;
 
         // Remove any previous FreePad node
@@ -10510,11 +10881,43 @@
         if (!_current) return;
         _current.updated = Date.now();
         store.schedule();
+        versionHistory.noteChange(_current);
+      }
+
+      /** Replaces a document's data (version restore) and shows it again. */
+      function replaceData(id, data) {
+        const doc = store.data.docs.find(item => item.id === id);
+        if (!doc) return;
+        doc.data = data;
+        doc.updated = Date.now();
+        store.flush();
+        if (_current === doc) _renderApp();
+      }
+
+      function updateDocumentMeta(id, { folder, tags }) {
+        const doc = store.data.docs.find(item => item.id === id);
+        if (!doc) return;
+        doc.folder = folder;
+        doc.tags = tags;
+        store.flush();
+      }
+
+      function saveCurrent() {
+        if (!_current) return;
+        store.flush();
+        fpadFile.save(_current).catch(err => notify.show(`Couldn't save: ${err.message}`, { isError: true }));
+      }
+
+      function focusSearch() {
+        if (_current) closeDocument();
+        const search = document.getElementById('library-search');
+        if (search) search.focus();
       }
 
       function _open(doc) {
         if (_current) store.flush();
         doc.data = documentSchema.normalize(doc.type, doc.data);
+        versionHistory.noteOpened(doc);
         _current = doc;
         _renderApp();
       }
@@ -10545,8 +10948,9 @@
 
       function deleteDocument(id) {
         const doc = store.data.docs.find(d => d.id === id);
-        if (!doc || !confirm(`Delete "${doc.title}"?`)) return;
+        if (!doc || !confirm(`Delete "${docIndex.displayName(doc)}"?`)) return;
         store.data.docs = store.data.docs.filter(d => d !== doc);
+        versionHistory.removeAll(doc);
         fpadFile.assetIdsOf(doc).forEach(id => assetStore.remove(id).catch(err => console.warn('[router] Asset cleanup failed:', err)));
         if (_current === doc) _current = null;
         store.flush();
@@ -10557,11 +10961,9 @@
       document.getElementById('settings-button').replaceChildren(svgIcon('gear'));
       document.getElementById('settings-button').addEventListener('click', settingsDialog.open);
       dom.saveButton.replaceChildren(...iconLabel('download', 'Save .fpad'));
-      dom.saveButton.addEventListener('click', () => {
-        if (!_current) return;
-        store.flush();
-        fpadFile.save(_current).catch(err => notify.show(`Couldn't save: ${err.message}`, { isError: true }));
-      });
+      dom.saveButton.addEventListener('click', saveCurrent);
+      document.getElementById('history-button').replaceChildren(svgIcon('history'));
+      document.getElementById('history-button').addEventListener('click', () => versionHistory.open(_current));
       dom.homeButton.addEventListener('click', closeDocument);
       dom.titleInput.addEventListener('input', e => {
         if (!_current) return;
@@ -10569,7 +10971,10 @@
         touch();
       });
 
-      return { render: _renderApp, touch, createDocument, openDocument, deleteDocument, current: () => _current };
+      return {
+        render: _renderApp, touch, createDocument, openDocument, deleteDocument, replaceData, updateDocumentMeta, saveCurrent, focusSearch,
+        current: () => _current, documents: () => store.data.docs,
+      };
     })();
 
     /* =========================================================================
@@ -11125,6 +11530,8 @@ Font Name "Marcellus"
     cursor.install();
     router.render();
     todoReminders.check();
+    shortcuts.install();
+    pwa.install();
 
   })();
   </script>
