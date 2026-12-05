@@ -229,9 +229,15 @@
     text-align: center;
     padding: 40px 0 10px;
   }
-  .hero h1 {
-    margin: 0;
-    font-family: var(--font-display);
+  /* Morph container: two layers stacked, we crossfade between them */
+  .hero-logo {
+    position: relative;
+    display: inline-block;
+    min-height: clamp(40px, 8vw, 72px);
+    margin: 0 auto;
+  }
+  .hero-logo__layer {
+    display: block;
     font-size: clamp(28px, 6vw, 52px);
     font-weight: 700;
     letter-spacing: 0.22em;
@@ -239,10 +245,18 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    filter: drop-shadow(0 0 24px rgba(110, 110, 255, 0.5));
-    animation: brand-breathe 8s ease-in-out infinite;
+    filter: drop-shadow(0 0 28px rgba(110, 110, 255, 0.55));
+    transition: opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    user-select: none;
   }
-  .hero p { margin: 10px 0 0; color: var(--color-text-secondary); font-size: 16px; letter-spacing: 0.04em; }
+  /* Second layer sits on top of first, absolutely positioned */
+  .hero-logo__layer--b {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .hero p { margin: 14px 0 0; color: var(--color-text-secondary); font-size: 16px; letter-spacing: 0.04em; }
   .template-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -614,7 +628,7 @@
   </style>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Cinzel:wght@700&family=Rajdhani:wght@700&family=Exo+2:wght@700&family=Josefin+Sans:wght@700&family=Syncopate:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -1437,10 +1451,15 @@
           ]))
         : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
 
+      const logoA = el('span', { class: 'hero-logo__layer hero-logo__layer--a', text: 'PROTOPAD' });
+      const logoB = el('span', { class: 'hero-logo__layer hero-logo__layer--b', text: 'PROTOPAD' });
+      const logoWrap = el('h1', { class: 'hero-logo' }, [logoA, logoB]);
+      logoMorph.mount(logoA, logoB);
+
       dom.view.replaceChildren(
         el('section', { class: 'view view--start' }, [
           el('div', { class: 'hero' }, [
-            el('h1', { text: 'PROTOPAD' }),
+            logoWrap,
             el('p',  { text: 'The one pad for everything.' }),
           ]),
           el('div', { class: 'template-grid' }, cards),
@@ -1650,8 +1669,9 @@
         const isFreepad = _current && _current.type === 'freepad';
         const isStart   = !_current;
 
-        // Starfield: only on start page
+        // Starfield + logo morph: only on start page
         isStart ? starfield.show() : starfield.hide();
+        if (!isStart) logoMorph.unmount();
 
         // Hide/show the shell topbar (FreePad has its own)
         dom.topbar.hidden      = isFreepad;
@@ -1766,6 +1786,79 @@
       });
 
       return { open };
+    })();
+
+    /* =========================================================================
+       MODULE: logoMorph
+       Slowly cycles the hero PROTOPAD wordmark through a curated font list.
+       Two span layers crossfade so the transition is a smooth dissolve.
+       ======================================================================= */
+
+    const logoMorph = (() => {
+      // Curated fonts — all SIL OFL / loaded via Google Fonts above
+      const FONTS = [
+        { family: '"Orbitron", sans-serif',      spacing: '0.22em' },
+        { family: '"Cinzel", serif',             spacing: '0.18em' },
+        { family: '"Syncopate", sans-serif',     spacing: '0.28em' },
+        { family: '"Rajdhani", sans-serif',      spacing: '0.20em' },
+        { family: '"Josefin Sans", sans-serif',  spacing: '0.26em' },
+        { family: '"Exo 2", sans-serif',         spacing: '0.16em' },
+      ];
+
+      const HOLD_MS    = 4800;  // how long each font stays fully visible
+      const FADE_MS    = 1600;  // matches CSS transition duration
+
+      let _layerA, _layerB;
+      let _index   = 0;
+      let _timer   = null;
+      let _mounted = false;
+
+      function _applyFont(el, font) {
+        el.style.fontFamily      = font.family;
+        el.style.letterSpacing   = font.spacing;
+      }
+
+      function _step() {
+        if (!_mounted) return;
+        const next = (_index + 1) % FONTS.length;
+
+        // Prepare the hidden layer with the incoming font
+        _applyFont(_layerB, FONTS[next]);
+        // Force a reflow so the transition fires cleanly
+        void _layerB.offsetWidth;
+
+        // Crossfade: fade B in, A out
+        _layerA.style.opacity = '0';
+        _layerB.style.opacity = '1';
+
+        setTimeout(() => {
+          if (!_mounted) return;
+          // Snap A to the new font while invisible, then swap roles
+          _applyFont(_layerA, FONTS[next]);
+          _layerA.style.transition = 'none';
+          _layerA.style.opacity    = '1';
+          void _layerA.offsetWidth;
+          _layerA.style.transition = '';
+
+          _layerB.style.opacity = '0';
+
+          _index = next;
+          _timer = setTimeout(_step, HOLD_MS);
+        }, FADE_MS + 60);
+      }
+
+      function mount(a, b) {
+        _layerA = a; _layerB = b; _mounted = true;
+        _applyFont(_layerA, FONTS[0]);
+        _timer = setTimeout(_step, HOLD_MS);
+      }
+
+      function unmount() {
+        _mounted = false;
+        clearTimeout(_timer);
+      }
+
+      return { mount, unmount };
     })();
 
     /* =========================================================================
