@@ -50,15 +50,15 @@
     --color-danger:          #ff5c6c;
 
     /* Glass */
-    --glass-bg:              rgba(18, 18, 26, 0.55);
-    --glass-bg-strong:       rgba(12, 12, 18, 0.72);
+    --glass-bg:              rgba(32, 32, 46, 0.52);
+    --glass-bg-strong:       rgba(22, 22, 32, 0.70);
     --glass-bg-solid:        rgba(14, 14, 22, 0.94);
-    --glass-bg-control:      rgba(255, 255, 255, 0.05);
+    --glass-bg-control:      rgba(255, 255, 255, 0.07);
     --glass-tint-canvas:     rgba(5, 5, 10, 0.35);
-    --glass-border:          rgba(255, 255, 255, 0.10);
-    --glass-highlight:       inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --glass-border:          rgba(255, 255, 255, 0.13);
+    --glass-highlight:       inset 0 1px 0 rgba(255, 255, 255, 0.12);
     --glass-shadow:          0 8px 32px rgba(0, 0, 0, 0.45);
-    --glass-blur:            blur(18px) saturate(140%);
+    --glass-blur:            blur(28px) saturate(160%);
 
     /* Logo box: every font is fitted into exactly this size */
     --logo-width:  min(620px, 88vw);
@@ -209,10 +209,14 @@
   .topbar {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: var(--space-2);
     min-height: var(--topbar-height);
-    padding: var(--space-2) var(--space-4);
+    padding:
+      max(var(--space-2), env(safe-area-inset-top))
+      max(var(--space-4), env(safe-area-inset-right))
+      var(--space-2)
+      max(var(--space-4), env(safe-area-inset-left));
     background: var(--glass-bg-strong);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
@@ -229,15 +233,26 @@
     text-shadow: 0 0 12px var(--color-accent-glow);
     animation: brand-breathe 8s ease-in-out infinite;
   }
+  .topbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+  .topbar-btn .icon { font-size: var(--icon-size-md); }
   .saved-label {
+    flex-shrink: 0;
     font-family: var(--font-display);
     font-size: 9px;
     letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
     color: var(--color-text-secondary);
   }
+  .topbar.is-in-document .grow { display: none; }
   #title-input {
-    width: 260px;
-    max-width: 40vw;
+    flex: 1;
+    min-width: 0;
     border-color: transparent;
     background: transparent;
     box-shadow: none;
@@ -246,6 +261,14 @@
     color: var(--color-text-primary);
   }
   #title-input:focus-visible { background: var(--glass-bg-control); }
+  @media (max-width: 700px) {
+    .topbar.is-in-document .brand { display: none; }
+    .topbar-btn__label { display: none; }
+    .topbar-btn { width: var(--control-height); justify-content: center; padding: 0; }
+  }
+  @media (max-width: 420px) {
+    .saved-time { display: none; }
+  }
 
   /* 4. Start page */
   .view { max-width: 980px; margin: 0 auto; padding: 22px 16px 60px; }
@@ -312,8 +335,6 @@
     box-shadow: var(--glass-shadow), 0 0 24px var(--color-accent-subtle), var(--glass-highlight);
   }
   .template-card:active { transform: translateY(-1px); }
-  .template-card--freepad { border-color: var(--color-accent-border); background: var(--color-accent-subtle); }
-  .template-card--freepad:hover { background: var(--color-accent-subtle); }
   .template-name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.10em; color: var(--color-text-primary); }
   .template-formats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .format-chip {
@@ -762,12 +783,12 @@
 
   <div id="app">
     <header class="topbar" id="app-topbar">
-      <button id="home-button" class="is-ghost" hidden>← Start</button>
+      <button id="home-button" class="topbar-btn is-ghost" type="button" title="Back to start" hidden></button>
       <span class="brand">PROTOPAD</span>
-      <input type="text" id="title-input" placeholder="Untitled" hidden>
+      <input type="text" id="title-input" placeholder="Untitled" aria-label="Document title" hidden>
       <span class="grow"></span>
-      <span class="saved-label" id="saved-label"></span>
-      <button id="lock-button" type="button">Touch lock</button>
+      <span class="saved-label" id="saved-label" hidden>Saved <span class="saved-time" id="saved-time"></span></span>
+      <button id="lock-button" class="topbar-btn" type="button" title="Touch lock"></button>
     </header>
 
     <main id="view"></main>
@@ -832,7 +853,6 @@
         label:       'FreePad',
         icon:        'layers',
         formats:     FREEPAD_LAYER_TYPES.flatMap(t => t.extensions),
-        isFreepad:   true,
         create:      () => ({ layers: [] }),
       },
       doc: {
@@ -925,6 +945,11 @@
       'chevron-left':  ['M15 6l-6 6 6 6'],
     });
 
+    /** Icon plus a text label that hides on narrow screens; for topbar buttons. */
+    function iconLabel(iconName, label) {
+      return [svgIcon(iconName), el('span', { class: 'topbar-btn__label', text: label })];
+    }
+
     /** Builds an inline SVG icon from ICONS. Unknown names fall back to 'doc'. */
     function svgIcon(name) {
       const NS = 'http://www.w3.org/2000/svg';
@@ -962,7 +987,8 @@
       function _flush() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(_data));
-          document.getElementById('saved-label').textContent = 'SAVED ' + formatTime(Date.now());
+          document.getElementById('saved-time').textContent = formatTime(Date.now());
+          document.getElementById('saved-label').hidden = false;
         } catch (err) {
           console.warn('[store] Could not write data:', err);
         }
@@ -996,7 +1022,9 @@
       function _applyButton() {
         const btn = document.getElementById('lock-button');
         if (!btn) return;
-        btn.textContent = isLocked() ? 'Touch locked' : 'Touch lock';
+        btn.replaceChildren(...iconLabel(isLocked() ? 'lock' : 'unlock', isLocked() ? 'Locked' : 'Touch lock'));
+        btn.title = isLocked() ? 'Touch locked: tap to unlock' : 'Touch lock';
+        btn.setAttribute('aria-pressed', String(isLocked()));
         btn.classList.toggle('is-on', isLocked());
       }
 
@@ -1606,7 +1634,7 @@
     views.start = () => {
       const cards = Object.entries(TEMPLATES).map(([key, tmpl]) =>
         el('button', {
-          class: 'template-card' + (tmpl.isFreepad ? ' template-card--freepad' : ''),
+          class: 'template-card',
           type: 'button',
           onclick: () => router.createDocument(key),
         }, [
@@ -1845,6 +1873,7 @@
 
         // Hide/show the shell topbar (FreePad has its own)
         dom.topbar.hidden      = isFreepad;
+        dom.topbar.classList.toggle('is-in-document', !isStart);
         dom.homeButton.hidden  = !_current || isFreepad;
         dom.titleInput.hidden  = !_current || isFreepad;
 
@@ -1911,6 +1940,7 @@
         _renderApp();
       }
 
+      dom.homeButton.replaceChildren(...iconLabel('back', 'Start'));
       dom.homeButton.addEventListener('click', closeDocument);
       dom.titleInput.addEventListener('input', e => {
         if (!_current) return;
