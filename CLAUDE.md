@@ -131,7 +131,9 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | Documents (export) | DOCX, PDF (print), MD, HTML, TXT | Ours | Ours |
 | FreePad (export) | PNG, PDF (flattened) | Ours | Ours |
 | Spreadsheets | CSV, TSV | Ours | Ours |
-| Spreadsheets | XLSX | SheetJS 0.20.3 (cdn.sheetjs.com) | Apache 2.0 |
+| Spreadsheets | XLSX (all sheets, formulas kept) | SheetJS 0.20.3 (cdn.sheetjs.com) | Apache 2.0 |
+| Spreadsheets (export) | XLSX, CSV | SheetJS / ours | Apache 2.0 / Ours |
+| Spreadsheet formulas | Parser and evaluator | Ours (no eval) | Ours |
 | Presentations | PPTX, ODP | Ours (ZIP + XML reader) | Ours |
 | Presentations | PDF, MD, TXT | PDF.js / ours | Apache 2.0 / Ours |
 | To-do lists | TXT, MD, CSV, JSON | Ours | Ours |
