@@ -137,7 +137,8 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 | Presentations | PPTX, ODP | Ours (ZIP + XML reader) | Ours |
 | Presentations | PDF, MD, TXT | PDF.js / ours | Apache 2.0 / Ours |
 | Presentations (export) | PPTX (with notes and pictures), PDF (print) | Ours | Ours |
-| To-do lists | TXT, MD, CSV, JSON | Ours | Ours |
+| To-do lists | TXT, MD, CSV, JSON (#tags kept) | Ours | Ours |
+| To-do lists (export) | CSV, MD | Ours | Ours |
 | Notes | PDF (printouts), images, DOCX, MD, TXT, HTML | PDF.js / ours | Apache 2.0 / Ours |
 | Images | PNG, JPG, GIF, WEBP, SVG | Native browser | Free |
 | 3D Models | GLTF, GLB, OBJ, STL | Three.js 0.187.0 + loaders | MIT |

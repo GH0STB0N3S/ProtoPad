@@ -741,26 +741,55 @@
   }
 
   /* 8. To-do */
+  .todo-quick { flex: 1 1 260px; }
+  .todo-group { margin-bottom: var(--space-3); }
+  .todo-group__title, .todo-column__title { margin: var(--space-2) 0; font-family: var(--font-display); font-size: 10px; font-weight: 500; letter-spacing: 0.16em; color: var(--color-accent); }
   .todo-list { margin: 0; padding: 0; list-style: none; }
   .todo-item {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    margin-bottom: 8px; padding: 8px 10px;
+    margin-bottom: 8px; padding: 6px 10px;
     background: var(--glass-bg);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border); border-left: 3px solid var(--todo-priority-color, var(--glass-border)); border-radius: var(--radius-md);
     box-shadow: var(--glass-highlight);
   }
-  .todo-item input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
-  .todo-item.is-done .todo-text { color: var(--color-text-secondary); text-decoration: line-through; }
+  .todo-item__main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .todo-item input[type="checkbox"], .todo-subtasks input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+  .todo-item.is-done .todo-item__main .todo-text, .todo-subtasks .is-done .todo-text { color: var(--color-text-secondary); text-decoration: line-through; }
   .todo-text { flex: 1; min-width: 160px; border-color: transparent; background: transparent; box-shadow: none; color: var(--color-text-primary); }
   .todo-text:focus-visible { background: var(--glass-bg-control); }
-  .todo-priority { height: 28px; padding: 0 6px; font-size: 9px; }
-  .priority-2 { color: var(--color-danger); }
-  .priority-1 { color: var(--color-accent); }
-  .priority-0 { color: var(--color-text-secondary); }
-  .todo-due.is-overdue { border-color: var(--color-danger); color: var(--color-danger); }
-  .todo-delete { width: 30px; height: 30px; padding: 0; font-size: 14px; color: var(--color-danger); }
+  .priority-2 { --todo-priority-color: var(--color-danger); }
+  .priority-1 { --todo-priority-color: var(--color-accent); }
+  .priority-0 { --todo-priority-color: var(--color-text-disabled); }
+  .todo-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .todo-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border: 1px solid var(--glass-border); border-radius: 11px; background: var(--glass-bg-control); box-shadow: none;
+    font-family: var(--font-ui); font-size: var(--font-size-xs); letter-spacing: 0; color: var(--color-text-secondary);
+  }
+  button.todo-chip { cursor: pointer; color: var(--color-accent); }
+  .todo-chip.is-overdue { border-color: var(--color-danger); color: var(--color-danger); }
+  .todo-expand, .todo-delete { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .todo-expand .icon, .todo-delete .icon { font-size: 14px; }
+  .todo-details { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--glass-border); }
+  .todo-details__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-2); }
+  .todo-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .todo-subtasks { margin: 0; padding: 0 0 0 var(--space-4); list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .todo-subtasks li { display: flex; align-items: center; gap: 6px; }
+  .todo-subtasks__add input { flex: 1; height: 30px; }
+  .todo-notes { min-height: 60px; resize: vertical; background: var(--glass-bg-control); color: var(--color-text-primary); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); padding: var(--space-2); font-family: var(--font-ui); }
+  .todo-details > .is-danger { align-self: flex-start; }
+  .todo-board { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: var(--space-3); overflow-x: auto; }
+  .todo-column { min-height: 200px; padding: var(--space-2); border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: var(--glass-bg); }
+  .todo-card {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-2); padding: var(--space-2);
+    background: var(--glass-bg-strong); border: 1px solid var(--glass-border); border-left: 3px solid var(--todo-priority-color); border-radius: var(--radius-sm);
+    cursor: grab;
+  }
+  .todo-card.is-done .todo-card__text { color: var(--color-text-secondary); text-decoration: line-through; }
+  .todo-card__moves { display: flex; justify-content: space-between; }
+  .todo-card__moves button { width: 28px; height: 28px; padding: 0; }
+  @media (max-width: 700px) { .todo-board { grid-template-columns: repeat(3, 80vw); } }
 
   /* 9. Presenter (full-screen slideshow, notes view, audience window) */
   .presenter {
@@ -1575,6 +1604,8 @@
     const SHEET_MAX_CELL_LENGTH   = 10000;
     const SHEET_CURRENCY          = 'USD';
     const PRIORITY_LABELS = { 2: 'High', 1: 'Medium', 0: 'Low' };
+    const TODO_DEFAULT_REMINDER_TIME = '09:00';   // reminder time for tasks with a date but no time
+    const TODO_MAX_TIMER_MS = 86400000;            // re-check reminders at least daily
 
     // FreePad constants
     const FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX = 8;
@@ -1658,7 +1689,8 @@
         label:       'To-do list',
         icon:        'todo',
         formats:     ['txt', 'md', 'csv', 'json', 'fpad'],
-        create:      () => ({ items: [], filter: 'all' }),
+        exports:     ['csv', 'md'],
+        create:      () => ({ items: [], filter: 'all', view: 'list', sort: 'smart', groupBy: 'none', tagFilter: '' }),
       },
     };
 
@@ -5711,12 +5743,14 @@
 
       const PRIORITY_WORDS = { high: 2, medium: 1, med: 1, normal: 1, low: 0 };
 
-      function todoItem(text, fields = {}) {
+      function todoItem(rawText, fields = {}) {
         const priority = typeof fields.pri === 'number' ? fields.pri : PRIORITY_WORDS[String(fields.pri || '').toLowerCase()];
         const due = String(fields.due || '').match(/^\d{4}-\d{2}-\d{2}/);
+        const { text, tags } = todoModel.parseQuickText(`${rawText} ${String(fields.tags || '').split(/[\s,]+/).filter(Boolean).map(tag => '#' + tag.replace(/^#/, '')).join(' ')}`);
         return {
-          id: Date.now() + Math.random(),
-          text: String(text).trim(),
+          id: makeId('task'),
+          text,
+          tags,
           done: [true, 'true', 'yes', 'x', 'done', '1', 1].includes(typeof fields.done === 'string' ? fields.done.toLowerCase() : fields.done),
           pri: [0, 1, 2].includes(priority) ? priority : 1,
           due: due ? due[0] : '',
@@ -5745,6 +5779,7 @@
         done: ['done', 'completed', 'complete', 'checked', 'status'],
         pri:  ['priority', 'pri', 'importance'],
         due:  ['due', 'due date', 'duedate', 'deadline', 'date'],
+        tags: ['tags', 'tag', 'labels', 'label'],
       };
 
       function _fieldIndexes(headerRow) {
@@ -5765,7 +5800,7 @@
         return dataRows
           .filter(row => row.some(cell => String(cell).trim()))
           .map(row => todoItem(hasHeader ? at(row, 'text') : row[0], {
-            done: at(row, 'done', ''), pri: at(row, 'pri', ''), due: at(row, 'due', ''),
+            done: at(row, 'done', ''), pri: at(row, 'pri', ''), due: at(row, 'due', ''), tags: at(row, 'tags', ''),
           }))
           .filter(item => item.text);
       }
@@ -6028,8 +6063,12 @@
           };
         },
         todo:    (raw) => ({
-          items: asArray(raw.items).filter(isPlainObject).map(item => fileFormats.todoItemsFromJson(JSON.stringify([item]))[0]).filter(Boolean),
+          items: asArray(raw.items).filter(isPlainObject).map(todoModel.normalizeItem),
           filter: ['all', 'active', 'done'].includes(raw.filter) ? raw.filter : 'all',
+          view: raw.view === 'board' ? 'board' : 'list',
+          sort: todoModel.isKnown(todoModel.SORTS, raw.sort) ? raw.sort : 'smart',
+          groupBy: todoModel.isKnown(todoModel.GROUPS, raw.groupBy) ? raw.groupBy : 'none',
+          tagFilter: todoModel.cleanTag(asString(raw.tagFilter)),
         }),
         freepad: (raw) => ({ layers: asArray(raw.layers).map(_layer).filter(Boolean), view: _freePadView(raw.view) }),
         notes:   _notebook,
@@ -9354,6 +9393,395 @@
     })();
 
     /* =========================================================================
+       MODULE: todoModel
+       Pure to-do operations. Item: { id, text, done, status, pri, due,
+       dueTime, tags, subtasks: [{ id, text, done }], repeat, notes,
+       createdAt, remindedFor }. `status` is the board column; done items
+       are always in "done".
+       ======================================================================= */
+
+    const todoModel = (() => {
+      const STATUSES = Object.freeze([{ id: 'todo', label: 'To do' }, { id: 'doing', label: 'Doing' }, { id: 'done', label: 'Done' }]);
+      const REPEATS = Object.freeze([
+        { id: 'none', label: 'Does not repeat' }, { id: 'daily', label: 'Every day' }, { id: 'weekdays', label: 'Every weekday' },
+        { id: 'weekly', label: 'Every week' }, { id: 'monthly', label: 'Every month' }, { id: 'yearly', label: 'Every year' },
+      ]);
+      const SORTS = Object.freeze([
+        { id: 'smart', label: 'Smart order' }, { id: 'due', label: 'Due date' }, { id: 'priority', label: 'Priority' },
+        { id: 'name', label: 'Name' }, { id: 'newest', label: 'Newest' },
+      ]);
+      const GROUPS = Object.freeze([{ id: 'none', label: 'No groups' }, { id: 'tag', label: 'By tag' }, { id: 'due', label: 'By due date' }, { id: 'priority', label: 'By priority' }]);
+      const TAG_PATTERN = /(^|\s)#([\w-]{1,32})/g;
+      const DATE = /^\d{4}-\d{2}-\d{2}$/;
+      const TIME = /^\d{2}:\d{2}$/;
+
+      const isKnown = (list, id) => list.some(item => item.id === id);
+      const isoDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const today = () => isoDate(new Date());
+      const cleanTag = (tag) => String(tag).replace(/^#/, '').trim().toLowerCase().replace(/[^\w-]/g, '').slice(0, 32);
+
+      /** "Call Brad #warner #sales" → text without tags plus the tags. */
+      function parseQuickText(input) {
+        const tags = [];
+        const text = String(input).replace(TAG_PATTERN, (_, space, tag) => { tags.push(cleanTag(tag)); return space; }).replace(/\s+/g, ' ').trim();
+        return { text, tags: [...new Set(tags)] };
+      }
+
+      function normalizeItem(raw) {
+        const source = raw && typeof raw === 'object' ? raw : {};
+        const isDone = source.done === true || source.status === 'done';
+        const subtasks = (Array.isArray(source.subtasks) ? source.subtasks : []).filter(sub => sub && typeof sub === 'object')
+          .map(sub => ({ id: typeof sub.id === 'string' && sub.id ? sub.id : makeId('sub'), text: String(sub.text || '').slice(0, 500), done: sub.done === true }));
+        return {
+          id: typeof source.id === 'string' && source.id ? source.id : makeId('task'),
+          text: String(source.text || '').slice(0, 1000),
+          done: isDone,
+          status: isDone ? 'done' : (source.status === 'doing' ? 'doing' : 'todo'),
+          pri: [0, 1, 2].includes(source.pri) ? source.pri : 1,
+          due: DATE.test(source.due) ? source.due : '',
+          dueTime: TIME.test(source.dueTime) ? source.dueTime : '',
+          tags: [...new Set((Array.isArray(source.tags) ? source.tags : []).map(cleanTag).filter(Boolean))].slice(0, 20),
+          subtasks,
+          repeat: isKnown(REPEATS, source.repeat) ? source.repeat : 'none',
+          notes: String(source.notes || '').slice(0, 5000),
+          createdAt: Number.isFinite(source.createdAt) ? source.createdAt : Date.now(),
+          remindedFor: typeof source.remindedFor === 'string' ? source.remindedFor : '',
+        };
+      }
+
+      function nextDueDate(due, repeat) {
+        const date = new Date(`${due || today()}T00:00:00`);
+        if (repeat === 'daily') date.setDate(date.getDate() + 1);
+        else if (repeat === 'weekly') date.setDate(date.getDate() + 7);
+        else if (repeat === 'monthly') date.setMonth(date.getMonth() + 1);
+        else if (repeat === 'yearly') date.setFullYear(date.getFullYear() + 1);
+        else if (repeat === 'weekdays') do { date.setDate(date.getDate() + 1); } while (date.getDay() === 0 || date.getDay() === 6);
+        return isoDate(date);
+      }
+
+      /** Completing a repeating task: it is marked done and the next one is returned (or null). */
+      function nextOccurrence(item) {
+        if (item.repeat === 'none') return null;
+        return normalizeItem(Object.assign({}, item, {
+          id: makeId('task'), done: false, status: 'todo', due: nextDueDate(item.due, item.repeat), remindedFor: '', createdAt: Date.now(),
+          subtasks: item.subtasks.map(sub => ({ id: makeId('sub'), text: sub.text, done: false })),
+        }));
+      }
+
+      const isOverdue = (item) => Boolean(item.due) && !item.done && item.due < today();
+
+      const COMPARE = {
+        smart: (a, b) => (Number(a.done) - Number(b.done)) || (Number(isOverdue(b)) - Number(isOverdue(a))) || (b.pri - a.pri) || ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0),
+        due: (a, b) => ((a.due || '9999') + (a.dueTime || '99')).localeCompare((b.due || '9999') + (b.dueTime || '99')),
+        priority: (a, b) => (b.pri - a.pri),
+        name: (a, b) => a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }),
+        newest: (a, b) => b.createdAt - a.createdAt,
+      };
+
+      function dueGroup(item) {
+        if (!item.due) return 'No date';
+        if (isOverdue(item)) return 'Overdue';
+        if (item.due === today()) return 'Today';
+        const days = (new Date(`${item.due}T00:00:00`) - new Date(`${today()}T00:00:00`)) / 86400000;
+        return days <= 7 ? 'Next 7 days' : 'Later';
+      }
+
+      /** [{ label, items }] after filter, tag filter, sort and grouping. */
+      function arrange(items, { filter, tagFilter, sort, groupBy }) {
+        const visible = items.filter(item => (filter === 'all' || (filter === 'done' ? item.done : !item.done)) && (!tagFilter || item.tags.includes(tagFilter)));
+        const sorted = visible.slice().sort(COMPARE[sort] || COMPARE.smart);
+        if (groupBy === 'none') return [{ label: '', items: sorted }];
+        const keysOf = {
+          tag: (item) => (tagFilter ? [`#${tagFilter}`] : item.tags.length ? item.tags.map(tag => `#${tag}`) : ['No tag']),
+          due: (item) => [dueGroup(item)],
+          priority: (item) => [PRIORITY_LABELS[item.pri]],
+        }[groupBy];
+        const groups = new Map();
+        sorted.forEach(item => keysOf(item).forEach(key => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }));
+        const order = { due: ['Overdue', 'Today', 'Next 7 days', 'Later', 'No date'], priority: [PRIORITY_LABELS[2], PRIORITY_LABELS[1], PRIORITY_LABELS[0]] }[groupBy];
+        const labels = [...groups.keys()].sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b) : a.localeCompare(b)));
+        return labels.map(label => ({ label, items: groups.get(label) }));
+      }
+
+      const allTags = (items) => [...new Set(items.flatMap(item => item.tags))].sort();
+
+      /** When a reminder is due (ms), or null without a due date. Date-only tasks remind at the default time. */
+      function reminderTime(item) {
+        if (!item.due || item.done) return null;
+        return new Date(`${item.due}T${item.dueTime || TODO_DEFAULT_REMINDER_TIME}:00`).getTime();
+      }
+      const reminderKey = (item) => `${item.due}T${item.dueTime || TODO_DEFAULT_REMINDER_TIME}`;
+
+      return Object.freeze({ STATUSES, REPEATS, SORTS, GROUPS, isKnown, today, cleanTag, parseQuickText, normalizeItem, nextOccurrence, isOverdue, arrange, allTags, reminderTime, reminderKey });
+    })();
+
+    /* =========================================================================
+       MODULE: todoReminders
+       Due-date reminders across every to-do list while the app is open:
+       a system notification when allowed, otherwise an in-app toast.
+       Each due time reminds once (item.remindedFor).
+       ======================================================================= */
+
+    const todoReminders = (() => {
+      let _timer = null;
+
+      const isSupported = () => 'Notification' in window;
+      const isAllowed = () => isSupported() && Notification.permission === 'granted';
+
+      async function requestPermission() {
+        if (!isSupported()) { notify.show('This browser cannot show notifications; reminders will appear inside ProtoPad'); return false; }
+        const result = await Notification.requestPermission();
+        if (result !== 'granted') notify.show('Notifications are blocked; reminders will appear inside ProtoPad');
+        return result === 'granted';
+      }
+
+      async function _show(item, listTitle) {
+        const body = `${listTitle ? listTitle + ' · ' : ''}Due ${item.due}${item.dueTime ? ' ' + item.dueTime : ''}`;
+        if (isAllowed()) {
+          try {
+            const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+            if (registration) await registration.showNotification(item.text, { body, tag: item.id });
+            else new Notification(item.text, { body, tag: item.id });
+            return;
+          } catch (err) {
+            console.warn('[reminders] Notification failed:', err.message);
+          }
+        }
+        notify.show(`Reminder: ${item.text} — ${body}`);
+      }
+
+      /** Fires reminders that are due and schedules a check for the next one. */
+      function check() {
+        clearTimeout(_timer);
+        const now = Date.now();
+        let nextAt = Infinity;
+        let hasChanges = false;
+        for (const doc of store.data.docs.filter(item => item.type === 'todo')) {
+          for (const item of (doc.data.items || []).map(todoModel.normalizeItem)) {
+            const at = todoModel.reminderTime(item);
+            if (at === null || item.remindedFor === todoModel.reminderKey(item)) continue;
+            if (at <= now) {
+              _show(item, doc.title);
+              const stored = doc.data.items.find(candidate => candidate.id === item.id);
+              if (stored) { stored.remindedFor = todoModel.reminderKey(item); hasChanges = true; }
+            } else nextAt = Math.min(nextAt, at);
+          }
+        }
+        if (hasChanges) store.schedule();
+        if (nextAt !== Infinity) _timer = setTimeout(check, Math.min(nextAt - now, TODO_MAX_TIMER_MS));
+      }
+
+      return Object.freeze({ check, requestPermission, isAllowed, isSupported });
+    })();
+
+    /* =========================================================================
+       MODULE: todoExport
+       To-do export as CSV (re-importable) and Markdown checklists.
+       ======================================================================= */
+
+    const todoExport = (() => {
+      const quoteCsv = (text) => (/[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+      const tagText = (item) => item.tags.map(tag => `#${tag}`).join(' ');
+
+      function toCsv(items) {
+        const header = ['Task', 'Done', 'Status', 'Priority', 'Due', 'Time', 'Tags', 'Repeat', 'Subtasks', 'Notes'];
+        const rows = items.map(item => [item.text, item.done ? 'yes' : 'no', item.status, PRIORITY_LABELS[item.pri], item.due, item.dueTime, tagText(item), item.repeat,
+          item.subtasks.map(sub => `${sub.done ? '[x]' : '[ ]'} ${sub.text}`).join('; '), item.notes]);
+        return new Blob([[header, ...rows].map(row => row.map(cell => quoteCsv(String(cell))).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
+      }
+
+      function toMarkdown(items, title) {
+        const lines = [`# ${title || 'To-do list'}`, ''];
+        for (const item of items) {
+          const details = [item.due && `due ${item.due}${item.dueTime ? ' ' + item.dueTime : ''}`, item.pri !== 1 && `${PRIORITY_LABELS[item.pri].toLowerCase()} priority`, item.repeat !== 'none' && item.repeat].filter(Boolean);
+          lines.push(`- [${item.done ? 'x' : ' '}] ${item.text}${item.tags.length ? ' ' + tagText(item) : ''}${details.length ? ` _(${details.join(', ')})_` : ''}`);
+          item.subtasks.forEach(sub => lines.push(`  - [${sub.done ? 'x' : ' '}] ${sub.text}`));
+        }
+        return new Blob([lines.join('\n') + '\n'], { type: 'text/markdown' });
+      }
+
+      return Object.freeze({ toCsv, toMarkdown });
+    })();
+
+    /* =========================================================================
+       MODULE: todoView
+       To-do list: quick add with #tags, list and board views, subtasks,
+       repeating tasks, due dates with reminders, sort, group, tag filter
+       and export.
+       ======================================================================= */
+
+    const todoView = (() => {
+      const FILTERS = [['all', 'All'], ['active', 'Active'], ['done', 'Done']];
+      const EXPORTS = [{ value: 'csv', label: 'CSV' }, { value: 'md', label: 'Markdown checklist' }];
+
+      function render(doc) {
+        const data = doc.data;
+        const ui = { expanded: new Set(), body: el('div', { class: 'todo-body' }), counter: el('div', { class: 'caption' }), controls: el('div', { class: 'toolbar' }) };
+        const quickText = el('input', { type: 'text', class: 'todo-quick', placeholder: 'Add a task — use #tags', 'aria-label': 'New task', autocomplete: 'off' });
+        const quickDue = el('input', { type: 'date', 'aria-label': 'Due date' });
+        const quickPriority = el('select', { 'aria-label': 'Priority' }, [2, 1, 0].map(value => el('option', { value, text: PRIORITY_LABELS[value], selected: value === 1 })));
+
+        const save = () => { router.touch(); todoReminders.check(); };
+        const changed = () => { save(); draw(); };
+        const find = (id) => data.items.find(item => item.id === id);
+
+        function addTask() {
+          const { text, tags } = todoModel.parseQuickText(quickText.value);
+          if (!text) return;
+          data.items.push(todoModel.normalizeItem({ text, tags, due: quickDue.value, pri: Number(quickPriority.value), status: 'todo' }));
+          quickText.value = '';
+          changed();
+          quickText.focus();
+        }
+        quickText.addEventListener('keydown', (event) => { if (event.key === 'Enter') addTask(); });
+
+        function setDone(item, isDone) {
+          item.done = isDone;
+          item.status = isDone ? 'done' : (item.status === 'done' ? 'todo' : item.status);
+          if (isDone) {
+            const next = todoModel.nextOccurrence(item);
+            if (next) { data.items.push(next); notify.show(`Next "${item.text}" is due ${next.due}`); }
+          }
+          changed();
+        }
+
+        function setStatus(item, status) {
+          if (status === 'done' && !item.done) { setDone(item, true); return; }
+          item.status = status;
+          item.done = status === 'done';
+          changed();
+        }
+
+        /* ---- list rows ---- */
+
+        function chips(item) {
+          const done = item.subtasks.filter(sub => sub.done).length;
+          return el('span', { class: 'todo-chips' },
+            item.tags.map(tag => el('button', { type: 'button', class: 'todo-chip', text: `#${tag}`, title: 'Show only this tag', onclick: () => { data.tagFilter = tag; changed(); } })),
+            item.due ? el('span', { class: 'todo-chip' + (todoModel.isOverdue(item) ? ' is-overdue' : ''), text: item.due + (item.dueTime ? ` ${item.dueTime}` : '') }) : null,
+            item.repeat !== 'none' ? el('span', { class: 'todo-chip', text: `↻ ${item.repeat}` }) : null,
+            item.subtasks.length ? el('span', { class: 'todo-chip', text: `${done}/${item.subtasks.length}` }) : null);
+        }
+
+        function itemRow(item) {
+          const isOpen = ui.expanded.has(item.id);
+          return el('li', { class: `todo-item priority-${item.pri}` + (item.done ? ' is-done' : ''), dataset: { id: item.id } },
+            el('div', { class: 'todo-item__main' },
+              el('input', { type: 'checkbox', checked: item.done, 'aria-label': 'Done', onchange: (event) => setDone(item, event.target.checked) }),
+              el('input', { type: 'text', class: 'todo-text', value: item.text, 'aria-label': 'Task', oninput: (event) => { item.text = event.target.value.slice(0, 1000); save(); } }),
+              chips(item),
+              el('button', { type: 'button', class: 'is-ghost todo-expand', title: isOpen ? 'Hide details' : 'Details, subtasks, repeat', 'aria-expanded': String(isOpen),
+                onclick: () => { if (isOpen) ui.expanded.delete(item.id); else ui.expanded.add(item.id); draw(); } }, svgIcon(isOpen ? 'chevron-up' : 'chevron-down'))),
+            isOpen ? details(item) : null);
+        }
+
+        function details(item) {
+          const field = (label, control) => el('label', { class: 'todo-field' }, el('span', { text: label }), control);
+          const pick = (list, value, onChange) => el('select', { onchange: (event) => onChange(event.target.value) }, list.map(([id, label]) => el('option', { value: id, text: label, selected: String(id) === String(value) })));
+          return el('div', { class: 'todo-details' },
+            el('div', { class: 'todo-details__grid' },
+              field('Priority', pick([[2, PRIORITY_LABELS[2]], [1, PRIORITY_LABELS[1]], [0, PRIORITY_LABELS[0]]], item.pri, (value) => { item.pri = Number(value); changed(); })),
+              field('Due', el('input', { type: 'date', value: item.due, onchange: (event) => { item.due = event.target.value; item.remindedFor = ''; changed(); } })),
+              field('Remind at', el('input', { type: 'time', value: item.dueTime, onchange: (event) => { item.dueTime = event.target.value; item.remindedFor = ''; changed(); } })),
+              field('Repeat', pick(todoModel.REPEATS.map(repeat => [repeat.id, repeat.label]), item.repeat, (value) => { item.repeat = value; changed(); })),
+              field('Tags', el('input', { type: 'text', value: item.tags.join(', '), placeholder: 'comma, separated',
+                onchange: (event) => { item.tags = [...new Set(event.target.value.split(',').map(todoModel.cleanTag).filter(Boolean))]; changed(); } }))),
+            subtaskList(item),
+            el('textarea', { class: 'todo-notes', placeholder: 'Notes', 'aria-label': 'Notes', value: item.notes, oninput: (event) => { item.notes = event.target.value.slice(0, 5000); save(); } }),
+            el('button', { type: 'button', class: 'is-danger', text: 'Delete task', onclick: () => { data.items = data.items.filter(other => other !== item); changed(); } }));
+        }
+
+        function subtaskList(item) {
+          const input = el('input', { type: 'text', placeholder: 'Add a subtask', 'aria-label': 'New subtask' });
+          const add = () => { const text = input.value.trim(); if (!text) return; item.subtasks.push({ id: makeId('sub'), text, done: false }); changed(); };
+          input.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
+          return el('ul', { class: 'todo-subtasks' },
+            item.subtasks.map(sub => el('li', { class: sub.done ? 'is-done' : '' },
+              el('input', { type: 'checkbox', checked: sub.done, 'aria-label': 'Subtask done', onchange: (event) => { sub.done = event.target.checked; changed(); } }),
+              el('input', { type: 'text', class: 'todo-text', value: sub.text, 'aria-label': 'Subtask', oninput: (event) => { sub.text = event.target.value.slice(0, 500); save(); } }),
+              el('button', { type: 'button', class: 'is-ghost todo-delete', title: 'Remove subtask', onclick: () => { item.subtasks = item.subtasks.filter(other => other !== sub); changed(); } }, svgIcon('close')))),
+            el('li', { class: 'todo-subtasks__add' }, input));
+        }
+
+        /* ---- board ---- */
+
+        function boardCard(item) {
+          const index = todoModel.STATUSES.findIndex(status => status.id === item.status);
+          const move = (delta) => setStatus(item, todoModel.STATUSES[index + delta].id);
+          return el('div', { class: `todo-card priority-${item.pri}` + (item.done ? ' is-done' : ''), draggable: true, dataset: { id: item.id } },
+            el('div', { class: 'todo-card__text', text: item.text }), chips(item),
+            el('div', { class: 'todo-card__moves' },
+              index > 0 ? el('button', { type: 'button', class: 'is-ghost', title: `Move to ${todoModel.STATUSES[index - 1].label}`, onclick: () => move(-1) }, svgIcon('chevron-left')) : el('span'),
+              index < todoModel.STATUSES.length - 1 ? el('button', { type: 'button', class: 'is-ghost', title: `Move to ${todoModel.STATUSES[index + 1].label}`, onclick: () => move(1) }, svgIcon('chevron-right')) : el('span')));
+        }
+
+        function board(items) {
+          return el('div', { class: 'todo-board' }, todoModel.STATUSES.map(status => {
+            const cards = items.filter(item => item.status === status.id);
+            return el('section', { class: 'todo-column', dataset: { status: status.id } },
+              el('h3', { class: 'todo-column__title', text: `${status.label} · ${cards.length}` }), cards.map(boardCard));
+          }));
+        }
+
+        ui.body.addEventListener('dragstart', (event) => { const card = event.target.closest('.todo-card'); if (card) event.dataTransfer.setData('text/plain', card.dataset.id); });
+        ui.body.addEventListener('dragover', (event) => { if (event.target.closest('.todo-column')) event.preventDefault(); });
+        ui.body.addEventListener('drop', (event) => {
+          const column = event.target.closest('.todo-column');
+          const item = column && find(event.dataTransfer.getData('text/plain'));
+          if (!item) return;
+          event.preventDefault();
+          setStatus(item, column.dataset.status);
+        });
+
+        /* ---- controls ---- */
+
+        function renderControls() {
+          const select = (label, list, value, onChange) => el('select', { title: label, 'aria-label': label, onchange: (event) => onChange(event.target.value) },
+            list.map(item => el('option', { value: item.id, text: item.label, selected: item.id === value })));
+          const tags = todoModel.allTags(data.items);
+          ui.controls.replaceChildren(
+            ...FILTERS.map(([id, label]) => el('button', { type: 'button', class: data.filter === id ? 'is-on' : '', text: label, onclick: () => { data.filter = id; changed(); } })),
+            el('span', { class: 'sep' }),
+            el('button', { type: 'button', class: data.view === 'list' ? 'is-on' : '', text: 'List', onclick: () => { data.view = 'list'; changed(); } }),
+            el('button', { type: 'button', class: data.view === 'board' ? 'is-on' : '', text: 'Board', onclick: () => { data.view = 'board'; changed(); } }),
+            el('span', { class: 'sep' }),
+            select('Sort', todoModel.SORTS, data.sort, (id) => { data.sort = id; changed(); }),
+            select('Group', todoModel.GROUPS, data.groupBy, (id) => { data.groupBy = id; changed(); }),
+            select('Tag', [{ id: '', label: 'All tags' }, ...tags.map(tag => ({ id: tag, label: `#${tag}` }))], data.tagFilter, (id) => { data.tagFilter = id; changed(); }),
+            el('span', { class: 'sep' }),
+            ...(todoReminders.isAllowed() ? [] : [el('button', { type: 'button', text: 'Turn on reminders', title: 'Allow notifications when tasks are due', onclick: async () => { await todoReminders.requestPermission(); draw(); } })]),
+            el('button', { type: 'button', text: 'Export', onclick: () => openChoiceDialog('Export to-do list', EXPORTS, exportAs) }),
+            el('button', { type: 'button', class: 'is-danger', text: 'Clear done', onclick: () => { data.items = data.items.filter(item => !item.done); changed(); } }));
+        }
+
+        function exportAs(format) {
+          const name = fileAccess.safeFileName(doc.title || 'To-do list');
+          fileAccess.download(format === 'csv' ? todoExport.toCsv(data.items) : todoExport.toMarkdown(data.items, doc.title), `${name}.${format}`);
+        }
+
+        function draw() {
+          renderControls();
+          const options = { filter: data.filter, tagFilter: data.tagFilter, sort: data.sort, groupBy: data.view === 'board' ? 'none' : data.groupBy };
+          const groups = todoModel.arrange(data.items, options);
+          if (data.view === 'board') ui.body.replaceChildren(board(groups[0].items));
+          else ui.body.replaceChildren(...groups.map(group => el('section', { class: 'todo-group' },
+            group.label ? el('h3', { class: 'todo-group__title', text: `${group.label} · ${group.items.length}` }) : null,
+            el('ul', { class: 'todo-list' }, group.items.map(itemRow)))));
+          const left = data.items.filter(item => !item.done).length;
+          const overdue = data.items.filter(todoModel.isOverdue).length;
+          ui.counter.textContent = `${left} LEFT  ·  ${data.items.length - left} DONE` + (overdue ? `  ·  ${overdue} OVERDUE` : '');
+        }
+
+        dom.view.replaceChildren(el('div', { class: 'view todo-view' },
+          el('div', { class: 'toolbar' }, quickText, quickPriority, quickDue, el('button', { type: 'button', class: 'is-on', text: 'Add', onclick: addTask })),
+          ui.controls, ui.body, ui.counter));
+        draw();
+      }
+
+      return Object.freeze({ render });
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -9480,51 +9908,7 @@
 
     views.slides = (doc) => slidesView.render(doc);
 
-    views.todo = (doc) => {
-      const data  = doc.data;
-      const today = new Date().toISOString().slice(0, 10);
-      const newText     = el('input',  { type: 'text', placeholder: 'new task', style: 'flex:1 1 220px' });
-      const newPriority = el('select', {}, [2,1,0].map(v => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === 1 })));
-      const newDue      = el('input',  { type: 'date' });
-      const list        = el('ul',     { class: 'todo-list' });
-      const counter     = el('div',    { class: 'caption' });
-      const filterBtns  = ['all','active','done'].map(f =>
-        el('button', { type: 'button', dataset: { filter: f }, text: f[0].toUpperCase() + f.slice(1), onclick: () => { data.filter = f; router.touch(); draw(); } }));
-
-      function visibleItems() { return data.items.filter(item => data.filter === 'all' || (data.filter === 'done' ? item.done : !item.done)); }
-      function itemRow(item) {
-        const checkbox = el('input', { type: 'checkbox', checked: item.done, onchange: e => { item.done = e.target.checked; router.touch(); draw(); } });
-        const text     = el('input', { type: 'text', class: 'todo-text', value: item.text, oninput: e => { item.text = e.target.value; router.touch(); } });
-        const priority = el('select', { class: `todo-priority priority-${item.pri}`, onchange: e => { item.pri = Number(e.target.value); router.touch(); draw(); } },
-          [2,1,0].map(v => el('option', { value: v, text: PRIORITY_LABELS[v], selected: v === item.pri })));
-        const overdue  = item.due && item.due < today && !item.done;
-        const due      = el('input', { type: 'date', class: 'todo-due' + (overdue ? ' is-overdue' : ''), value: item.due || '', onchange: e => { item.due = e.target.value; router.touch(); draw(); } });
-        const remove   = el('button', { type: 'button', class: 'todo-delete', text: '×', onclick: () => { data.items = data.items.filter(x => x !== item); router.touch(); draw(); } });
-        return el('li', { class: 'todo-item' + (item.done ? ' is-done' : '') }, [checkbox, text, priority, due, remove]);
-      }
-      function draw() {
-        filterBtns.forEach(b => b.classList.toggle('is-on', b.textContent.toLowerCase() === data.filter));
-        const rows = visibleItems().slice().sort((a, b) => (Number(a.done) - Number(b.done)) || (b.pri - a.pri)).map(itemRow);
-        list.replaceChildren(...rows);
-        const left = data.items.filter(i => !i.done).length;
-        counter.textContent = `${left} LEFT  ·  ${data.items.length - left} DONE`;
-      }
-      function add() {
-        const text = newText.value.trim(); if (!text) return;
-        data.items.push({ id: Date.now() + Math.random(), text, done: false, pri: Number(newPriority.value), due: newDue.value });
-        newText.value = ''; router.touch(); draw();
-      }
-      newText.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-
-      dom.view.replaceChildren(
-        el('div', { class: 'view' }, [
-          el('div', { class: 'toolbar' }, [newText, newPriority, newDue, el('button', { type: 'button', text: 'Add', onclick: add })]),
-          el('div', { class: 'toolbar' }, [...filterBtns, el('span', { class: 'sep' }), el('button', { type: 'button', class: 'is-danger', text: 'Clear done', onclick: () => { data.items = data.items.filter(i => !i.done); router.touch(); draw(); } })]),
-          list, counter,
-        ])
-      );
-      draw();
-    };
+    views.todo = (doc) => todoView.render(doc);
 
     /* =========================================================================
        MODULE: router
@@ -9575,6 +9959,7 @@
 
       function _open(doc) {
         if (_current) store.flush();
+        doc.data = documentSchema.normalize(doc.type, doc.data);
         _current = doc;
         _renderApp();
       }
@@ -10184,6 +10569,7 @@ Font Name "Marcellus"
     appearance.apply();
     cursor.install();
     router.render();
+    todoReminders.check();
 
   })();
   </script>
