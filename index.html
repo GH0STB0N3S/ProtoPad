@@ -43,16 +43,15 @@
     --color-logo-top:        #ffffff;
     --color-logo-bottom:     #7a7aff;
     --color-logo-glow:       rgba(110, 110, 255, 0.55);
-    --logo-shine:            rgba(255, 255, 255, 0.95);
-    --logo-split-a:          #ff2d6f;
-    --logo-split-b:          #23e6ff;
-    /* One palette per logo font, in logoMorph FONTS order */
-    --logo-p0-top: #ffffff; --logo-p0-bottom: #7a7aff; --logo-p0-glow: rgba(110, 110, 255, 0.6);
-    --logo-p1-top: #fff6d8; --logo-p1-bottom: #e0a83a; --logo-p1-glow: rgba(240, 170, 60, 0.6);
-    --logo-p2-top: #e8ffff; --logo-p2-bottom: #29d3ff; --logo-p2-glow: rgba(40, 200, 255, 0.6);
-    --logo-p3-top: #ffe3f6; --logo-p3-bottom: #ff3fb4; --logo-p3-glow: rgba(255, 60, 180, 0.6);
-    --logo-p4-top: #eafff4; --logo-p4-bottom: #2fe39a; --logo-p4-glow: rgba(50, 230, 150, 0.6);
-    --logo-p5-top: #fff0e0; --logo-p5-bottom: #ff7a2f; --logo-p5-glow: rgba(255, 120, 50, 0.6);
+    --logo-highlight:        rgba(255, 255, 255, 0.55);
+    /* RGB light flow: loops seamlessly (first stop = last stop) */
+    --logo-rgb-1: #ff4d7d;
+    --logo-rgb-2: #ffb347;
+    --logo-rgb-3: #4dffb8;
+    --logo-rgb-4: #4dc3ff;
+    --logo-rgb-5: #a55dff;
+    --logo-flow-period: 900px;   /* gradient tile width, in logo layer units */
+    --logo-flow-ms: 14s;          /* deliberately out of sync with font changes */
 
     /* Logo box: every font is fitted into exactly this size */
     --logo-width:  min(620px, 88vw);
@@ -126,6 +125,11 @@
     syntax: '<color>';
     inherits: true;
     initial-value: transparent;
+  }
+  @property --flow {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
   }
 
   /* 2. Base */
@@ -267,8 +271,9 @@
     padding: 40px 0 10px;
   }
   /* Morphing logo
-     Fixed box; JS fits each font into it exactly. Every font change is an
-     event: 3D glitch flip per letter, palette shift, shockwave, star warp. */
+     Fixed box; JS fits each font into it exactly. Font changes are a liquid
+     morph (blur + alpha threshold); color is an RGB light flow on its own
+     clock, independent of the font changes. */
   .hero-logo {
     position: relative;
     width: var(--logo-width);
@@ -276,12 +281,17 @@
     margin: 0 auto;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    --logo-glow: var(--logo-p0-glow);
-    filter: drop-shadow(0 0 16px var(--logo-glow)) drop-shadow(0 0 44px var(--logo-glow));
+    filter: drop-shadow(0 0 14px var(--logo-glow)) drop-shadow(0 0 40px var(--logo-glow));
     opacity: 0;
-    transition: opacity var(--transition-normal), --logo-glow 1.2s ease;
+    transition: opacity var(--transition-normal);
+    animation:
+      logo-flow var(--logo-flow-ms) linear infinite,
+      logo-glow-cycle var(--logo-flow-ms) linear infinite;
   }
   .hero-logo.is-ready { opacity: 1; }
+  .hero-logo__morph { position: absolute; inset: 0; }
+  .hero-logo__morph.is-morphing { filter: url(#logo-threshold); }
+  .hero-logo__defs { position: absolute; width: 0; height: 0; }
   .hero-logo__layer {
     position: absolute;
     left: 0;
@@ -298,51 +308,24 @@
   .hero-logo__baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
   .hero-logo__letter {
     display: inline-block;
-    animation: logo-float 3.2s ease-in-out infinite alternate;
-    animation-delay: calc(var(--letter-index) * -0.4s);
+    animation: logo-float 3.6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--letter-index) * -0.45s);
   }
   .hero-logo__glyph {
     display: inline-block;
+    opacity: 0;
     background-image:
-      linear-gradient(105deg, transparent 42%, var(--logo-shine) 50%, transparent 58%),
-      linear-gradient(180deg, var(--logo-top) 15%, var(--logo-bottom) 90%);
-    background-size: 300% 100%, 100% 100%;
-    background-repeat: no-repeat;
+      linear-gradient(180deg, var(--logo-highlight) 0%, transparent 55%),
+      linear-gradient(90deg,
+        var(--logo-rgb-1), var(--logo-rgb-2), var(--logo-rgb-3),
+        var(--logo-rgb-4), var(--logo-rgb-5), var(--logo-rgb-1));
+    background-size: 100% 100%, var(--logo-flow-period) 100%;
+    background-repeat: no-repeat, repeat-x;
+    background-position: 0 0, calc(var(--flow) - var(--glyph-x, 0px)) 0;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: logo-shine 4.5s linear infinite;
-    animation-delay: calc(var(--letter-index) * var(--logo-stagger-ms));
   }
-  .hero-logo__glyph.is-hidden { opacity: 0; }
-  .hero-logo__glyph.is-leaving {
-    animation:
-      logo-leave var(--logo-morph-ms) cubic-bezier(0.55, 0, 0.75, 0.2) both,
-      logo-shine 4.5s linear infinite;
-    animation-delay: calc(var(--letter-index) * var(--logo-stagger-ms));
-  }
-  .hero-logo__glyph.is-entering {
-    animation:
-      logo-enter var(--logo-morph-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both,
-      logo-shine 4.5s linear infinite;
-    animation-delay:
-      calc(var(--letter-index) * var(--logo-stagger-ms) + var(--logo-morph-ms) * 0.3),
-      calc(var(--letter-index) * var(--logo-stagger-ms));
-  }
-  .hero-logo__pulse {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 100%;
-    height: 320%;
-    border: 2px solid var(--logo-glow);
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.2);
-  }
-  .hero-logo__pulse.is-firing { animation: logo-pulse 1.3s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
-  .hero-logo__pulse--late.is-firing { animation-delay: 160ms; }
   .start-footer {
     margin-top: var(--space-6);
     text-align: center;
@@ -743,31 +726,17 @@
   .freepad__lock-indicator--visible { opacity: 1; pointer-events: auto; }
 
   /* 11. Motion */
-  @keyframes logo-float { from { transform: translateY(-5%); } to { transform: translateY(5%); } }
-  @keyframes logo-shine {
-    0%   { background-position: 100% 0, 0 0; }
-    35%  { background-position: 0% 0, 0 0; }
-    100% { background-position: 0% 0, 0 0; }
+  @keyframes logo-float { from { transform: translateY(-3%); } to { transform: translateY(3%); } }
+  @keyframes logo-flow { to { --flow: var(--logo-flow-period); } }
+  @keyframes logo-glow-cycle {
+    0%   { --logo-glow: var(--logo-rgb-5); }
+    20%  { --logo-glow: var(--logo-rgb-4); }
+    40%  { --logo-glow: var(--logo-rgb-3); }
+    60%  { --logo-glow: var(--logo-rgb-2); }
+    80%  { --logo-glow: var(--logo-rgb-1); }
+    100% { --logo-glow: var(--logo-rgb-5); }
   }
-  @keyframes logo-leave {
-    0%   { opacity: 1; transform: perspective(300px) rotateX(0deg) translateY(0%) scale(1) skewX(0deg); filter: blur(0px) brightness(1) hue-rotate(0deg) drop-shadow(0px 0 var(--logo-split-a)) drop-shadow(0px 0 var(--logo-split-b)); }
-    30%  { opacity: 1; transform: perspective(300px) rotateX(28deg) translateY(-6%) scale(1.12) skewX(-14deg); filter: blur(1px) brightness(2) hue-rotate(40deg) drop-shadow(-6px 0 var(--logo-split-a)) drop-shadow(6px 0 var(--logo-split-b)); }
-    100% { opacity: 0; transform: perspective(300px) rotateX(95deg) translateY(-40%) scale(1.5) skewX(25deg); filter: blur(14px) brightness(3) hue-rotate(120deg) drop-shadow(-12px 0 var(--logo-split-a)) drop-shadow(12px 0 var(--logo-split-b)); }
-  }
-  @keyframes logo-enter {
-    0%   { opacity: 0; transform: perspective(300px) rotateX(-100deg) translateY(45%) scale(0.4) skewX(0deg); filter: blur(16px) brightness(3) hue-rotate(140deg) drop-shadow(-10px 0 var(--logo-split-a)) drop-shadow(10px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
-    18%  { opacity: 1; transform: perspective(300px) rotateX(-30deg) translateY(10%) scale(1.25) skewX(18deg); filter: blur(4px) brightness(2.4) hue-rotate(80deg) drop-shadow(-8px 0 var(--logo-split-a)) drop-shadow(8px 0 var(--logo-split-b)); clip-path: inset(0 0 55% 0); }
-    28%  { transform: perspective(300px) rotateX(-10deg) translateY(-4%) scale(1.2) skewX(-22deg); clip-path: inset(45% 0 0 0); }
-    38%  { transform: perspective(300px) rotateX(20deg) translateY(-10%) scale(1.22) skewX(0deg); filter: blur(0px) brightness(2) hue-rotate(30deg) drop-shadow(-4px 0 var(--logo-split-a)) drop-shadow(4px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
-    60%  { transform: perspective(300px) rotateX(-8deg) translateY(3%) scale(0.94) skewX(0deg); filter: blur(0px) brightness(1.4) hue-rotate(0deg) drop-shadow(-1px 0 var(--logo-split-a)) drop-shadow(1px 0 var(--logo-split-b)); }
-    80%  { transform: perspective(300px) rotateX(3deg) translateY(-1%) scale(1.03) skewX(0deg); }
-    100% { opacity: 1; transform: perspective(300px) rotateX(0deg) translateY(0%) scale(1) skewX(0deg); filter: blur(0px) brightness(1) hue-rotate(0deg) drop-shadow(0px 0 var(--logo-split-a)) drop-shadow(0px 0 var(--logo-split-b)); clip-path: inset(0 0 0 0); }
-  }
-  @keyframes logo-pulse {
-    0%   { opacity: 0.95; border-width: 6px; transform: translate(-50%, -50%) scale(0.2); }
-    100% { opacity: 0;    border-width: 1px; transform: translate(-50%, -50%) scale(1.7); }
-  }
-  @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
+  @keyframes brand-breathe  @keyframes brand-breathe { 0%, 100% { letter-spacing: 0.16em; } 50% { letter-spacing: 0.19em; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -1648,7 +1617,7 @@
         : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
 
       const logoWrap = el('h1', { class: 'hero-logo', 'aria-label': 'ProtoPad' });
-      logoMorph.mount(logoWrap, { onMorph: starfield.warp });
+      logoMorph.mount(logoWrap);
 
       dom.view.replaceChildren(
         el('section', { class: 'view view--start' }, [
@@ -1985,24 +1954,25 @@
        Cycles the hero PROTOPAD wordmark through a curated font list.
        Every font is measured once and fitted to the same box (same cap
        height, same width) by solving for letter-spacing; any leftover is
-       absorbed by a small horizontal scale. Each change is a staged event:
-       letters glitch-flip out and in as a wave, the palette shifts, a
-       shockwave fires, and the onMorph callback runs (used for star warp).
-       Tapping the logo triggers the next change immediately.
+       absorbed by a small horizontal scale. Changes are a liquid morph:
+       outgoing and incoming glyphs blur toward each other while an SVG
+       alpha threshold keeps edges crisp, so shapes melt into one another.
+       Runs letter by letter as a slow wave. Tap the logo to morph now.
+       Color is handled entirely in CSS (RGB flow) on its own clock.
        ======================================================================= */
 
     const logoMorph = (() => {
       const WORD           = 'PROTOPAD';
       const BASE_SIZE_PX   = 100;    // layers render at this size, then scale
       const MIN_SPACING_EM = 0.04;   // never squeeze letters tighter than this
-      const HOLD_MS        = 3800;   // settled time per font
-      const MORPH_MS       = 1100;   // one letter's flip-out / flip-in
-      const STAGGER_MS     = 70;     // delay between letters in the wave
-      const PULSE_AT       = 0.45;   // shockwave fires at this point of the wave
-      const WAVE_MS        = MORPH_MS * 1.3 + STAGGER_MS * (WORD.length - 1);
+      const HOLD_MS        = 4000;   // settled time per font
+      const MORPH_MS       = 1700;   // one letter's melt from old font to new
+      const STAGGER_MS     = 110;    // delay between letters in the wave
+      const MAX_BLUR_PX    = 100;
+      const WAVE_MS        = MORPH_MS + STAGGER_MS * (WORD.length - 1);
+      const SVG_NS         = 'http://www.w3.org/2000/svg';
 
-      // All SIL Open Font License, loaded from Google Fonts in <head>.
-      // Index N uses palette tokens --logo-pN-* from the stylesheet.
+      // All SIL Open Font License, loaded from Google Fonts in <head>
       const FONTS = [
         '"Orbitron", sans-serif',
         '"Cinzel", serif',
@@ -2011,20 +1981,20 @@
         '"Josefin Sans", sans-serif',
         '"Exo 2", sans-serif',
       ];
-      const GLYPH_STATES = ['is-hidden', 'is-leaving', 'is-entering'];
 
       const _measureCtx = document.createElement('canvas').getContext('2d');
       let _metrics    = null;   // per-font measurements, filled once
       let _container  = null;
-      let _pulses     = [];
-      let _onMorph    = null;
-      let _front      = null;   // { layer, glyphs, fontIndex }
+      let _morphEl    = null;
+      let _front      = null;   // { layer, letters, glyphs, fontIndex }
       let _back       = null;
       let _timer      = null;
-      let _busyUntil  = 0;
+      let _raf        = null;
+      let _isMorphing = false;
       let _mountToken = 0;
 
       const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
       function _loadFonts() {
         return Promise.all(FONTS.map(family =>
@@ -2062,6 +2032,12 @@
         };
       }
 
+      /** Tells each glyph its x offset so the RGB gradient reads as one continuous band. */
+      function _alignGradient(slot) {
+        const offsets = slot.letters.map(letter => letter.offsetLeft);
+        slot.glyphs.forEach((glyph, index) => glyph.style.setProperty('--glyph-x', `${offsets[index]}px`));
+      }
+
       function _applyFont(slot, fontIndex) {
         const box = _container.getBoundingClientRect();
         const fit = _fitToBox(_metrics[fontIndex], box.width, box.height);
@@ -2069,27 +2045,33 @@
         slot.layer.style.fontFamily    = FONTS[fontIndex];
         slot.layer.style.letterSpacing = `${fit.spacing}px`;
         slot.layer.style.transform     = fit.transform;
-        slot.layer.style.setProperty('--logo-top',    `var(--logo-p${fontIndex}-top)`);
-        slot.layer.style.setProperty('--logo-bottom', `var(--logo-p${fontIndex}-bottom)`);
+        _alignGradient(slot);
       }
 
-      function _setGlyphState(slot, state) {
-        slot.glyphs.forEach(glyph => {
-          glyph.classList.remove(...GLYPH_STATES);
-          if (state) glyph.classList.add(state);
-        });
+      /** amount 0 = gone, 1 = fully present; in between = blurred, partly transparent. */
+      function _setPresence(glyph, amount) {
+        if (amount <= 0 || amount >= 1) {
+          glyph.style.filter  = '';
+          glyph.style.opacity = amount >= 1 ? '1' : '0';
+          return;
+        }
+        glyph.style.filter  = `blur(${Math.min(8 / amount - 8, MAX_BLUR_PX)}px)`;
+        glyph.style.opacity = String(Math.pow(amount, 0.4));
       }
 
-      function _setGlow(fontIndex) {
-        _container.style.setProperty('--logo-glow', `var(--logo-p${fontIndex}-glow)`);
-      }
-
-      function _firePulses() {
-        _pulses.forEach(pulse => {
-          pulse.classList.remove('is-firing');
-          void pulse.offsetWidth;
-          pulse.classList.add('is-firing');
-        });
+      function _buildThresholdFilter() {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'hero-logo__defs');
+        svg.setAttribute('aria-hidden', 'true');
+        const filter = document.createElementNS(SVG_NS, 'filter');
+        filter.setAttribute('id', 'logo-threshold');
+        filter.setAttribute('color-interpolation-filters', 'sRGB');
+        const matrix = document.createElementNS(SVG_NS, 'feColorMatrix');
+        matrix.setAttribute('type', 'matrix');
+        matrix.setAttribute('values', '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140');
+        filter.appendChild(matrix);
+        svg.appendChild(filter);
+        return svg;
       }
 
       function _buildSlot() {
@@ -2102,36 +2084,46 @@
           return letter;
         });
         const layer = el('span', { class: 'hero-logo__layer', 'aria-hidden': 'true' }, letters);
-        return { layer, glyphs, fontIndex: 0 };
+        return { layer, letters, glyphs, fontIndex: 0 };
+      }
+
+      /** Melts outgoing glyphs into incoming ones as a left-to-right wave. */
+      function _runMorph(outgoing, incoming, token) {
+        _isMorphing = true;
+        _morphEl.classList.add('is-morphing');
+        const startedAt = performance.now();
+
+        function tick(now) {
+          if (token !== _mountToken) return;
+          const elapsed = now - startedAt;
+          incoming.glyphs.forEach((glyph, index) => {
+            const progress = clamp01((elapsed - index * STAGGER_MS) / MORPH_MS);
+            _setPresence(glyph, progress);
+            if (outgoing) _setPresence(outgoing.glyphs[index], 1 - progress);
+          });
+          if (elapsed < WAVE_MS) {
+            _raf = requestAnimationFrame(tick);
+            return;
+          }
+          _morphEl.classList.remove('is-morphing');
+          _isMorphing = false;
+          _scheduleNext();
+        }
+        _raf = requestAnimationFrame(tick);
       }
 
       function _scheduleNext() {
         clearTimeout(_timer);
-        if (!isReducedMotion()) _timer = setTimeout(_step, WAVE_MS + HOLD_MS);
+        if (!isReducedMotion()) _timer = setTimeout(_step, HOLD_MS);
       }
 
       function _step() {
-        if (!_container || !_container.isConnected) return;
-        const next = (_front.fontIndex + 1) % FONTS.length;
-
-        _setGlyphState(_back, 'is-hidden');
-        _applyFont(_back, next);
-        void _back.layer.offsetWidth;
-
-        _setGlyphState(_front, 'is-leaving');
-        _setGlyphState(_back, 'is-entering');
-        _setGlow(next);
-        setTimeout(_firePulses, WAVE_MS * PULSE_AT);
-        if (_onMorph) _onMorph();
-
+        if (!_container || !_container.isConnected || _isMorphing) return;
+        clearTimeout(_timer);
+        _applyFont(_back, (_front.fontIndex + 1) % FONTS.length);
+        const outgoing = _front;
         [_front, _back] = [_back, _front];
-        _busyUntil = performance.now() + WAVE_MS;
-        _scheduleNext();
-      }
-
-      function _onTap() {
-        if (!_front || performance.now() < _busyUntil) return;
-        _step();
+        _runMorph(outgoing, _front, _mountToken);
       }
 
       function _start(container) {
@@ -2141,31 +2133,19 @@
         if (!_metrics) _metrics = _measureFonts(probe, marker);
         probe.remove();
 
-        _pulses = [
-          el('span', { class: 'hero-logo__pulse' }),
-          el('span', { class: 'hero-logo__pulse hero-logo__pulse--late' }),
-        ];
-        _front = _buildSlot();
-        _back  = _buildSlot();
-        container.append(..._pulses, _back.layer, _front.layer);
+        _front   = _buildSlot();
+        _back    = _buildSlot();
+        _morphEl = el('span', { class: 'hero-logo__morph' }, _back.layer, _front.layer);
+        container.append(_buildThresholdFilter(), _morphEl);
         _applyFont(_front, 0);
-        _applyFont(_back, 1);
-        _setGlyphState(_back, 'is-hidden');
-        _setGlyphState(_front, 'is-entering');   // opening entrance
-        _setGlow(0);
         container.classList.add('is-ready');
-        container.addEventListener('click', _onTap);
-        _busyUntil = performance.now() + WAVE_MS;
-        _scheduleNext();
+        container.addEventListener('click', _step);
+        _runMorph(null, _front, _mountToken);   // opening: logo condenses out of nothing
       }
 
-      /** options.onMorph: called at the start of every font change. */
-      function mount(container, options = {}) {
+      function mount(container) {
         unmount();
         _container = container;
-        _onMorph   = typeof options.onMorph === 'function' ? options.onMorph : null;
-        _container.style.setProperty('--logo-morph-ms',   `${MORPH_MS}ms`);
-        _container.style.setProperty('--logo-stagger-ms', `${STAGGER_MS}ms`);
         const token = ++_mountToken;
         _loadFonts()
           .catch(err => console.warn('[logoMorph] Font load failed:', err))
@@ -2178,11 +2158,13 @@
       function unmount() {
         _mountToken++;
         clearTimeout(_timer);
-        _timer = null;
-        if (_container) _container.removeEventListener('click', _onTap);
-        _container = null;
-        _front = null;
-        _back = null;
+        cancelAnimationFrame(_raf);
+        if (_container) _container.removeEventListener('click', _step);
+        _container  = null;
+        _morphEl    = null;
+        _front      = null;
+        _back       = null;
+        _isMorphing = false;
       }
 
       function _onResize() {
@@ -2205,10 +2187,7 @@
       const ctx    = canvas.getContext('2d');
       let _raf     = null;
       let _stars   = [];
-      let _warpStart = 0;
-      const STAR_COUNT  = 320;
-      const WARP_MS     = 1500;   // length of one warp burst
-      const WARP_SPEED  = 0.09;   // outward push per frame at peak, fraction of distance from center
+      const STAR_COUNT = 320;
 
       function _resize() {
         canvas.width  = window.innerWidth;
@@ -2227,59 +2206,20 @@
         }));
       }
 
-      /** 0 → 1 → 0 over one burst; 0 when idle. */
-      function _warpIntensity(ts) {
-        const progress = (ts - _warpStart) / WARP_MS;
-        return progress > 0 && progress < 1 ? Math.sin(Math.PI * progress) : 0;
-      }
-
-      function _respawnNearCenter(s) {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = Math.random() * Math.min(canvas.width, canvas.height) * 0.15;
-        s.x = canvas.width / 2 + Math.cos(angle) * radius;
-        s.y = canvas.height / 2 + Math.sin(angle) * radius;
-      }
-
-      function _isOffscreen(s) {
-        return s.x < 0 || s.x > canvas.width || s.y < 0 || s.y > canvas.height;
-      }
-
-      function _draw(ts) {
+      function _draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const warp = _warpIntensity(ts);
-        const cx = canvas.width / 2;
-        const cy = canvas.height / 2;
         for (const s of _stars) {
           s.flicker += s.flickerSpeed;
-          const a = Math.min(1, s.alpha * (0.7 + 0.3 * Math.sin(s.flicker)) + warp * 0.5);
-          const fromX = s.x;
-          const fromY = s.y;
+          const a = s.alpha * (0.7 + 0.3 * Math.sin(s.flicker));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(200, 210, 255, ${a})`;
+          ctx.fill();
+          // slow downward drift — resets to top when off bottom
           s.y += s.speed;
-          s.x += (s.x - cx) * WARP_SPEED * warp;
-          s.y += (s.y - cy) * WARP_SPEED * warp;
-          if (warp > 0.05) {
-            ctx.beginPath();
-            ctx.moveTo(fromX, fromY);
-            ctx.lineTo(s.x, s.y);
-            ctx.lineWidth = s.r * (1 + warp);
-            ctx.strokeStyle = `rgba(210, 220, 255, ${a})`;
-            ctx.stroke();
-          } else {
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(200, 210, 255, ${a})`;
-            ctx.fill();
-          }
-          if (_isOffscreen(s)) {
-            if (warp > 0) _respawnNearCenter(s);
-            else { s.y = 0; s.x = Math.random() * canvas.width; }
-          }
+          if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
         }
         _raf = requestAnimationFrame(_draw);
-      }
-
-      function warp() {
-        _warpStart = performance.now();
       }
 
       function show() {
@@ -2294,7 +2234,7 @@
       }
 
       window.addEventListener('resize', () => { if (_raf) _resize(); });
-      return { show, hide, warp };
+      return { show, hide };
     })();
 
     /* =========================================================================
