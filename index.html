@@ -2061,9 +2061,10 @@
         _undoCallback = typeof fn === 'function' ? fn : null;
       }
 
-      /** The lock button is the one thing a single finger can still press, so you can always unlock. */
-      const _isOnLockButton = (event) => event.target instanceof Element && Boolean(event.target.closest('#lock-button'));
-      const _isBlockedTouch = (event) => isLocked() && event.pointerType === 'touch' && !_isOnLockButton(event);
+      /** The lock guards the page you write on; buttons, menus and dialogs keep working under a finger. */
+      const TOUCH_LOCK_EXEMPT = 'button, select, input:not([type="range"]), a, label, summary, dialog, [role="menu"], [role="tab"]';
+      const _isOnControl = (event) => event.target instanceof Element && Boolean(event.target.closest(TOUCH_LOCK_EXEMPT));
+      const _isBlockedTouch = (event) => isLocked() && event.pointerType === 'touch' && !_isOnControl(event);
 
       /** Locked touches never reach a view: no taps, no drawing, no drags. */
       function _swallowPointer(event) {
@@ -2084,7 +2085,7 @@
       }
 
       function _onTouchStart(event) {
-        if (!isLocked() || (event.touches.length === 1 && _isOnLockButton(event))) return;
+        if (!isLocked() || (event.touches.length === 1 && _isOnControl(event))) return;
         event.preventDefault();
         if (event.touches.length !== 2) { _gesture = null; return; }
         const midpoint = _midpointOf(event.touches);

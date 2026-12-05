@@ -92,7 +92,7 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 - `pointerType === 'pen'` activates drawing mode automatically in FreePad.
 - Pen pressure mapped to stroke weight where the tool supports it.
 - Mouse and touch never accidentally draw.
-- Touch lock: only two-finger scroll allowed when locked. No zoom. No single-finger interaction.
+- Touch lock: on the page/canvas only two-finger scroll is allowed when locked. No zoom. No single-finger interaction with content. Buttons, menus and dialogs still answer a finger (the lock is palm rejection, not a screen lock).
 - Two-finger tap = undo last pen stroke. Fires only when movement delta is under 8px — otherwise it is a scroll.
 - Pen always works regardless of lock state.
 
