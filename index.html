@@ -1459,7 +1459,6 @@
     --note-rule:   color-mix(in srgb, var(--color-text-secondary) 22%, transparent);
     --note-margin: color-mix(in srgb, var(--color-danger) 45%, transparent);
     --notes-sidebar-width: 300px;
-    --note-header-height: 120px;
     position: relative;
     display: grid;
     grid-template-columns: 1fr;
@@ -1548,13 +1547,13 @@
   }
   /* Paper pattern starts below the page header. */
   .note-page::before { content: ""; position: absolute; inset: var(--note-header-height) 0 0; border-radius: 0 0 var(--radius-md) var(--radius-md); pointer-events: none; }
-  .note-page[data-paper="lined"]::before   { background-image: repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px 32px); }
+  .note-page[data-paper="lined"]::before   { background-image: repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px var(--note-line-height)); }
   .note-page[data-paper="grid"]::before    { background-image: linear-gradient(var(--note-rule) 1px, transparent 1px), linear-gradient(90deg, var(--note-rule) 1px, transparent 1px); background-size: 24px 24px; }
   .note-page[data-paper="dotted"]::before  { background-image: radial-gradient(circle, var(--note-rule) 1.3px, transparent 1.6px); background-size: 24px 24px; }
   .note-page[data-paper="cornell"]::before {
     background-image:
       linear-gradient(90deg, transparent 239px, var(--note-margin) 239px 241px, transparent 241px),
-      repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px 32px);
+      repeating-linear-gradient(to bottom, var(--note-rule) 0 1px, transparent 1px var(--note-line-height));
   }
   .note-page__header { position: relative; z-index: 1; padding: 36px 48px 0; }
   .note-page .note-page__title {
@@ -1564,7 +1563,8 @@
     font-family: var(--font-ui); font-size: 28px; font-weight: 600; color: var(--color-text-primary);
   }
   .note-page .note-page__title:focus-visible { box-shadow: none; border-bottom-color: var(--color-accent); }
-  .note-page__stamp { margin-top: var(--space-1); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .note-page__stamp { position: absolute; top: 12px; right: 48px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+  .notes__zoom-label { width: auto; min-width: 52px; font-size: var(--font-size-xs); }
   .note-page__content { position: absolute; inset: 0; }
   .note-ink { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
   .note-ink .freepad-draw-canvas { pointer-events: none; }
@@ -1580,13 +1580,13 @@
   }
   .note-box:hover .note-box__handle, .note-box:focus-within .note-box__handle { opacity: 1; }
   .note-box__content {
-    min-height: 32px;
-    padding: var(--space-1) var(--space-2);
+    min-height: var(--note-line-height);
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     outline: none;
-    font-size: 16px;
-    line-height: 32px;
+    font-size: 18px;
+    line-height: var(--note-line-height);
     color: var(--color-text-primary);
   }
   .note-box:hover .note-box__content, .note-box__content:focus { border-color: var(--color-accent-border); }
@@ -1726,9 +1726,11 @@
     const APP_NAME = 'ProtoPad';
     const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
     const NOTES_PAGE_MARGIN = 24;
-    const NOTES_ZOOM_LIMITS = Object.freeze({ min: 0.5, max: 3 });   // relative to fitting the page width
-    const NOTES_PORTRAIT_ZOOM = 1.6;    // default zoom on a portrait screen, so handwriting and text are a usable size
-    const NOTES_ZOOM_STEP = 1.2;   // Notes inset from the page edge for imported content
+    const NOTES_ZOOM_LIMITS = Object.freeze({ min: 0.4, max: 3 });   // page scale; 1 = real size
+    const NOTES_DEFAULT_SCALE = 1;      // like OneNote: the same comfortable size in any orientation, scroll sideways for the rest
+    const NOTES_ZOOM_STEP = 1.2;
+    const NOTES_LINE_HEIGHT = 32;       // ruled line spacing and text line height, page units
+    const NOTES_HEADER_HEIGHT = 120;    // title area above the first line   // Notes inset from the page edge for imported content
     const NOTES_CONTENT_TOP = 140;  // Notes first content line, below the 120px title header
 
     // FreePad layer types and the file extensions each one imports (license-confirmed;
@@ -6931,14 +6933,14 @@
       /** The tools and zoom a notebook was last left with. */
       function _notesUi(raw) {
         const ui = isPlainObject(raw) ? raw : {};
-        const zoom = Number(ui.zoom);
+        const scale = Number(ui.scale);
         return {
           mode: ui.mode === 'draw' ? 'draw' : 'type',
           tool: ['pen', 'highlighter', 'eraser', 'lasso', 'shape'].includes(ui.tool) ? ui.tool : 'pen',
           shapeKind: ['line', 'arrow', 'rect', 'ellipse'].includes(ui.shapeKind) ? ui.shapeKind : 'line',
           size: Math.min(40, Math.max(1, asNumber(ui.size, 2))),
           color: /^#[0-9a-f]{6}$|^(rgb|oklch|hsl)a?\([\d\s.,%/-]+\)$/i.test(asString(ui.color)) ? ui.color : '',
-          zoom: Number.isFinite(zoom) && zoom > 0 ? Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, zoom)) : null,
+          scale: Number.isFinite(scale) && scale > 0 ? Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, scale)) : null,
         };
       }
 
@@ -7474,7 +7476,6 @@
       const PAGE_WIDTH = NOTES_PAGE_WIDTH;
       const MIN_PAGE_HEIGHT = 1400;
       const PAGE_GROWTH = 400;
-      const TAP_SLOP_PX = 6;
       const NEW_BOX_WIDTH = 420;
       const PAPERS = [['blank', 'Blank'], ['lined', 'Lined'], ['grid', 'Grid'], ['dotted', 'Dotted'], ['cornell', 'Cornell']];
       const formatStamp = (ts) => new Date(ts).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -7538,7 +7539,7 @@
       function createSession(doc) {
         const notebook = doc.data;
         const saved = notebook.ui || {};
-        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], zoom: saved.zoom || null };
+        const state = { mode: saved.mode || 'type', isPenNear: false, focusedContent: null, query: '', isShowingTags: false, isSidebarOpen: false, recorder: null, objectUrls: [], scale: saved.scale || null };
         const ink = {
           tool: saved.tool || 'pen', shapeKind: saved.shapeKind || 'line', size: saved.size || 2,
           color: saved.color || getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim(),
@@ -7562,7 +7563,7 @@
 
         /** Remembers tools and zoom on the notebook, so it reopens exactly as it was left. */
         function saveSettings() {
-          notebook.ui = { mode: state.mode, tool: ink.tool, shapeKind: ink.shapeKind, size: ink.size, color: ink.color, zoom: state.zoom };
+          notebook.ui = { mode: state.mode, tool: ink.tool, shapeKind: ink.shapeKind, size: ink.size, color: ink.color, scale: state.scale };
           persist();
         }
 
@@ -7590,10 +7591,11 @@
           sidebar.addEventListener('keydown', (event) => { if (event.key === 'Escape') setSidebarOpen(false); });
           const main = el('section', { class: 'notes__main' }, toolbar, scroller);
           const root = el('div', { class: 'notes notes--sidebar-closed' }, main, scrim, sidebar);
+          root.style.setProperty('--note-line-height', `${NOTES_LINE_HEIGHT}px`);
+          root.style.setProperty('--note-header-height', `${NOTES_HEADER_HEIGHT}px`);
           root.addEventListener('pointerover', onPenPresence);
           root.addEventListener('pointermove', onPenPresence);
           root.addEventListener('pointerleave', (event) => { if (penInput.kindOf(event) === 'pen') setPenNear(false); });
-          page.addEventListener('pointerdown', onPagePointerDown);
           page.addEventListener('paste', onPaste);
           page.addEventListener('click', onPageClick);
           page.addEventListener('focusin', (event) => { if (event.target.classList.contains('note-box__content')) state.focusedContent = event.target; });
@@ -7623,14 +7625,13 @@
           renderToolbar();
         }
 
-        /** Zoom relative to fitting the page width; portrait screens start zoomed in. */
+        /** Page scale, independent of screen size and orientation (rotating keeps the same size). */
         function zoomLevel() {
-          if (state.zoom) return state.zoom;
-          return ui.scroller.clientHeight > ui.scroller.clientWidth ? NOTES_PORTRAIT_ZOOM : 1;
+          return state.scale || NOTES_DEFAULT_SCALE;
         }
 
         function zoomBy(factor) {
-          state.zoom = Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, zoomLevel() * factor));
+          state.scale = Math.min(NOTES_ZOOM_LIMITS.max, Math.max(NOTES_ZOOM_LIMITS.min, zoomLevel() * factor));
           fitPage();
           saveSettings();
           renderToolbar();
@@ -7638,8 +7639,7 @@
 
         /** Scales the page to the screen and zoom; ink and drag math divide the scale back out. */
         function fitPage() {
-          const fitScale = Math.min(1, (ui.scroller.clientWidth - 24) / PAGE_WIDTH);
-          const scale = fitScale * zoomLevel();
+          const scale = zoomLevel();
           ui.page.style.setProperty('--note-scale', scale);
           ui.sizer.style.width = `${PAGE_WIDTH * scale}px`;
           ui.sizer.style.height = `${ui.page.offsetHeight * scale}px`;
@@ -7831,6 +7831,8 @@
             ...inkToolbar.render(ink, onInkChange),
             el('span', { class: 'sep' }),
             toolButton('zoom-out', 'Zoom out', () => zoomBy(1 / NOTES_ZOOM_STEP)),
+            el('button', { type: 'button', class: 'freepad__tool-btn notes__zoom-label', title: 'Actual size', text: `${Math.round(zoomLevel() * 100)}%`,
+              onclick: () => { state.scale = NOTES_DEFAULT_SCALE; fitPage(); saveSettings(); renderToolbar(); } }),
             toolButton('zoom-in', 'Zoom in', () => zoomBy(NOTES_ZOOM_STEP)),
             el('span', { class: 'sep' }),
             tagMenu,
@@ -7916,7 +7918,9 @@
 
         function addBoxAt(point) {
           const page = activePage();
-          const item = { id: makeId('bx'), x: Math.max(0, point.x - 8), y: Math.max(0, point.y - 12), width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - point.x), html: '<p><br></p>' };
+          const row = Math.max(0, Math.floor((point.y - NOTES_HEADER_HEIGHT) / NOTES_LINE_HEIGHT));
+          const x = Math.max(0, Math.min(point.x - 8, PAGE_WIDTH - NEW_BOX_WIDTH / 2));
+          const item = { id: makeId('bx'), x, y: NOTES_HEADER_HEIGHT + row * NOTES_LINE_HEIGHT - 1, width: Math.min(NEW_BOX_WIDTH, PAGE_WIDTH - x), html: '<p><br></p>' };
           page.boxes.push(item);
           const element = renderBox(page, item);
           ui.page.querySelector('.note-page__content').appendChild(element);
@@ -7924,21 +7928,17 @@
           persist();
         }
 
-        /** Tap on empty paper (mouse or finger, Type mode) starts a new text container there. */
-        function onPagePointerDown(event) {
+        /** Tapping empty paper in Type mode starts typing on the line you tapped (a pen never makes boxes). */
+        function startTypingAt(event) {
           const isBlank = event.target === ui.page || event.target.classList.contains('note-page__content');
-          if (!isBlank || state.mode !== 'type' || penInput.kindOf(event) === 'pen') return;
-          const start = { x: event.clientX, y: event.clientY };
-          const point = toPage(event);
-          const finish = (upEvent) => {
-            ui.page.removeEventListener('pointerup', finish);
-            if (Math.hypot(upEvent.clientX - start.x, upEvent.clientY - start.y) <= TAP_SLOP_PX) addBoxAt(point);
-          };
-          ui.page.addEventListener('pointerup', finish);
+          if (!isBlank || state.mode !== 'type' || event.pointerType === 'pen') return false;
+          addBoxAt(toPage(event));
+          return true;
         }
 
         /** To Do tags toggle; page links open their page. */
         function onPageClick(event) {
+          if (startTypingAt(event)) return;
           const tag = event.target.closest('[data-tag="todo"]');
           if (tag) {
             tag.dataset.done = tag.dataset.done === 'true' ? 'false' : 'true';
