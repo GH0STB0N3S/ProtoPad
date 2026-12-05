@@ -750,12 +750,59 @@
   }
   .freepad__tool-color:hover { border-color: var(--color-accent); }
 
-  /* 10c. Canvas area */
+  /* 10c. Canvas area: zoom/pan vars are set by freePadView */
   .freepad__canvas-area {
+    --fp-pan-x: 0px; --fp-pan-y: 0px;
+    --fp-grid-size: 24px; --fp-ruler-major: 100px;
+    --fp-ruler-thickness: 22px;
     grid-column: 1;
     position: relative; overflow: hidden;
     background: var(--glass-tint-canvas);
   }
+  .freepad__canvas-area.is-grid {
+    background-image:
+      linear-gradient(var(--color-border-subtle) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px);
+    background-size: var(--fp-grid-size) var(--fp-grid-size);
+    background-position: var(--fp-pan-x) var(--fp-pan-y);
+  }
+  .freepad__ruler {
+    position: absolute; z-index: 4; display: none; overflow: hidden;
+    pointer-events: none;
+    background-color: var(--glass-bg-strong);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    font-size: 10px; color: var(--color-text-secondary);
+  }
+  .freepad__canvas-area.is-ruler .freepad__ruler { display: block; }
+  .freepad__ruler--top {
+    top: 0; left: 0; right: 0; height: var(--fp-ruler-thickness);
+    border-bottom: 1px solid var(--glass-border);
+    background-image:
+      linear-gradient(90deg, var(--color-text-secondary) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px);
+    background-size: var(--fp-ruler-major) 100%, calc(var(--fp-ruler-major) / 10) 35%;
+    background-position: var(--fp-pan-x) 0, var(--fp-pan-x) 100%;
+    background-repeat: repeat-x;
+  }
+  .freepad__ruler--left {
+    top: 0; left: 0; bottom: 0; width: var(--fp-ruler-thickness);
+    border-right: 1px solid var(--glass-border);
+    background-image:
+      linear-gradient(var(--color-text-secondary) 1px, transparent 1px),
+      linear-gradient(var(--color-border-subtle) 1px, transparent 1px);
+    background-size: 100% var(--fp-ruler-major), 35% calc(var(--fp-ruler-major) / 10);
+    background-position: 0 var(--fp-pan-y), 100% var(--fp-pan-y);
+    background-repeat: repeat-y;
+  }
+  .freepad__ruler-label { position: absolute; padding: 1px 3px; white-space: nowrap; }
+  .freepad__ruler--top .freepad__ruler-label { top: 0; }
+  .freepad__ruler--left .freepad__ruler-label { left: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .freepad__tool-range {
+    display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0;
+    font-size: var(--font-size-xs); color: var(--color-text-secondary);
+  }
+  .freepad__tool-range input { width: 84px; }
+  .freepad__zoom-label { width: auto; min-width: 52px; font-size: var(--font-size-xs); }
   .freepad-draw-canvas {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
@@ -763,7 +810,7 @@
   }
 
   /* 10c-2. Layer stack: every visible layer, bottom to top */
-  .freepad__stack { position: absolute; inset: 0; }
+  .freepad__stack { position: absolute; inset: 0; transform-origin: 0 0; }
   .freepad-layer {
     position: absolute;
     inset: 0;
@@ -774,6 +821,25 @@
     pointer-events: none;
   }
   .freepad-layer.is-interactive { pointer-events: auto; }
+  .freepad-layer__mover {
+    position: absolute; inset: 0; z-index: 2;
+    cursor: move; touch-action: none;
+    outline: 2px dashed var(--color-accent-border); outline-offset: -2px;
+  }
+  .freepad-layer__text {
+    --sticky-bg:   oklch(0.9 0.11 95);
+    --sticky-text: oklch(0.25 0.03 95);
+    min-width: 240px; min-height: 96px;
+    outline: none;
+    font-family: var(--font-ui); font-size: 18px; line-height: 1.5;
+    cursor: text;
+  }
+  .freepad-layer__text p { margin: 0; }
+  .freepad-layer__text.is-sticky {
+    background: var(--sticky-bg); color: var(--sticky-text);
+    border-color: transparent; border-radius: var(--radius-sm);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
   .freepad-draw-canvas--static { pointer-events: none; }
   .freepad-layer__image {
     width: calc(100% - 48px);
@@ -1386,6 +1452,13 @@
     // FreePad constants
     const FREEPAD_TWO_FINGER_UNDO_MAX_DELTA_PX = 8;
     const FREEPAD_DEFAULT_STROKE_WIDTH         = 2;
+    const FREEPAD_ZOOM_LIMITS        = Object.freeze({ min: 0.25, max: 4 });
+    const FREEPAD_ZOOM_STEP          = 1.25;    // toolbar zoom in/out factor
+    const FREEPAD_WHEEL_ZOOM_RATE    = 0.0015;  // ctrl+wheel / trackpad pinch sensitivity
+    const FREEPAD_LAYER_SCALE_LIMITS = Object.freeze({ min: 0.1, max: 5 });
+    const FREEPAD_GRID_UNITS         = 24;      // grid square, canvas units
+    const FREEPAD_RULER_MAJOR_UNITS  = 100;     // labelled ruler tick spacing, canvas units
+    const FREEPAD_EXPORT_JPEG_QUALITY = 0.92;
 
     const APP_NAME = 'ProtoPad';
     const NOTES_PAGE_WIDTH = 960;   // Notes page width in page units (CSS px at 100% zoom)
@@ -1407,6 +1480,7 @@
       { type: 'json',    label: 'JSON',     icon: 'braces', extensions: ['json'] },
       { type: 'xml',     label: 'XML',      icon: 'code',   extensions: ['xml'] },
       { type: 'fpad',    label: 'FreePad',  icon: 'layers', extensions: ['fpad'] },
+      { type: 'text',    label: 'Text',     icon: 'type',   extensions: [] },
     ]);
 
     /** Template registry — display metadata and document factory. */
@@ -1543,6 +1617,14 @@
       'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
       plus:    ['M12 5v14', 'M5 12h14'],
+      'zoom-in':  ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M10.5 7.5v6', 'M7.5 10.5h6'],
+      'zoom-out': ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L20 20', 'M7.5 10.5h6'],
+      grid:     ['M4 4h16v16H4z', 'M4 9.3h16', 'M4 14.7h16', 'M9.3 4v16', 'M14.7 4v16'],
+      move:     ['M12 3v18', 'M3 12h18', 'M9 6l3-3 3 3', 'M9 18l3 3 3-3', 'M6 9l-3 3 3 3', 'M18 9l3 3-3 3'],
+      merge:    ['M7 4v4a5 5 0 005 5 5 5 0 005-5V4', 'M12 13v7', 'M9 17l3 3 3-3'],
+      export:   ['M12 15V3', 'M8 7l4-4 4 4', 'M5 13v7h14v-7'],
+      sticky:   ['M5 4h14v10l-6 6H5z', 'M13 20v-6h6'],
+      reset:    ['M4 12a8 8 0 102.3-5.7', 'M4 4v4h4'],
       'chevron-right': ['M9 6l6 6-6 6'],
       'chevron-left':  ['M15 6l-6 6 6 6'],
     });
@@ -2223,8 +2305,12 @@
     const freePadLayers = (() => {
       function _makeId() { return 'lyr_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
+      const DEFAULT_TRANSFORM = Object.freeze({ x: 0, y: 0, scale: 1, rotation: 0 });
+
       function _defaultContent(type) {
-        return type === 'draw' ? { strokes: [] } : {};
+        if (type === 'draw') return { strokes: [] };
+        if (type === 'text') return { html: '<p><br></p>', isSticky: false };
+        return {};
       }
 
       function createLayer(type, name) {
@@ -2250,7 +2336,68 @@
       function removeLayer(layers, id) { return layers.filter(l => l.id !== id); }
       function getActiveLayer(layers, activeId) { return layers.find(l => l.id === activeId) || null; }
 
-      return { createLayer, setLayerVisibility, setLayerLocked, updateLayerContent, removeLayer, getActiveLayer };
+      /** Position, size and rotation of a non-drawing layer, with defaults filled in. */
+      function transformOf(layer) { return Object.assign({}, DEFAULT_TRANSFORM, layer.transform); }
+
+      function setLayerTransform(layers, id, change) {
+        const clampScale = (scale) => Math.min(FREEPAD_LAYER_SCALE_LIMITS.max, Math.max(FREEPAD_LAYER_SCALE_LIMITS.min, scale));
+        return layers.map(l => {
+          if (l.id !== id) return l;
+          const next = Object.assign(transformOf(l), change);
+          return Object.assign({}, l, { transform: Object.assign(next, { scale: clampScale(next.scale) }) });
+        });
+      }
+
+      const _isMergePair = (upper, lower) => Boolean(upper && lower && upper.type === 'draw' && lower.type === 'draw');
+
+      function canMergeDown(layers, id) {
+        const index = layers.findIndex(l => l.id === id);
+        return index > 0 && _isMergePair(layers[index], layers[index - 1]);
+      }
+
+      /** Non-destructive merge: a new drawing layer holds both layers' strokes; the originals stay, hidden. */
+      function mergeDown(layers, upperId) {
+        const index = layers.findIndex(l => l.id === upperId);
+        if (!canMergeDown(layers, upperId)) return null;
+        const upper = layers[index];
+        const lower = layers[index - 1];
+        const merged = createLayer('draw', `${lower.name} + ${upper.name}`);
+        merged.content = { strokes: lower.content.strokes.concat(upper.content.strokes) };
+        const next = layers.map(l => (l === upper || l === lower) ? Object.assign({}, l, { isVisible: false }) : l);
+        next.splice(index + 1, 0, merged);
+        return { layers: next, mergedId: merged.id };
+      }
+
+      return {
+        DEFAULT_TRANSFORM, createLayer, setLayerVisibility, setLayerLocked, updateLayerContent, removeLayer, getActiveLayer,
+        transformOf, setLayerTransform, canMergeDown, mergeDown,
+      };
+    })();
+
+    /* =========================================================================
+       MODULE: freePadViewport
+       Pure zoom/pan math for the FreePad canvas and CSS transform strings for
+       the canvas stack and individual layers.
+       ======================================================================= */
+
+    const freePadViewport = (() => {
+      const DEFAULT_VIEW = Object.freeze({ zoom: 1, panX: 0, panY: 0, isGridOn: false, isRulerOn: false });
+
+      const clampZoom = (zoom) => Math.min(FREEPAD_ZOOM_LIMITS.max, Math.max(FREEPAD_ZOOM_LIMITS.min, zoom || 1));
+
+      /** Zooms by `factor`, keeping `anchor` (canvas-area CSS px) fixed on screen. */
+      function zoomAround(view, factor, anchor) {
+        const zoom = clampZoom(view.zoom * factor);
+        const ratio = zoom / view.zoom;
+        return Object.assign({}, view, { zoom, panX: anchor.x - (anchor.x - view.panX) * ratio, panY: anchor.y - (anchor.y - view.panY) * ratio });
+      }
+
+      const panBy = (view, dx, dy) => Object.assign({}, view, { panX: view.panX + dx, panY: view.panY + dy });
+      const resetZoom = (view) => Object.assign({}, view, { zoom: 1, panX: 0, panY: 0 });
+      const stackTransform = (view) => `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom})`;
+      const layerTransform = (transform) => `translate(${transform.x}px, ${transform.y}px) rotate(${transform.rotation}deg) scale(${transform.scale})`;
+
+      return Object.freeze({ DEFAULT_VIEW, clampZoom, zoomAround, panBy, resetZoom, stackTransform, layerTransform });
     })();
 
     /* =========================================================================
@@ -2487,14 +2634,32 @@
       }
       const _makeStrokeId = () => 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
 
+      /** How a stroke looks; the single source for SVG and canvas painting. */
+      function _strokeStyle(stroke) {
+        return {
+          path: inkGeometry.strokePath(stroke), color: stroke.color || '#ffffff', width: inkGeometry.meanWidth(stroke),
+          opacity: stroke.tool === 'highlighter' ? HIGHLIGHTER_OPACITY : 1,
+        };
+      }
+
       function _strokePath(stroke) {
+        const style = _strokeStyle(stroke);
         return _svgEl('path', {
-          d: inkGeometry.strokePath(stroke), fill: 'none',
-          stroke: stroke.color || '#ffffff', 'stroke-width': inkGeometry.meanWidth(stroke),
-          'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-          'stroke-opacity': stroke.tool === 'highlighter' ? HIGHLIGHTER_OPACITY : 1,
+          d: style.path, fill: 'none', stroke: style.color, 'stroke-width': style.width,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-opacity': style.opacity,
           'data-stroke-id': stroke.id,
         });
+      }
+
+      /** Paints strokes onto a 2D canvas context (used by flattened export). */
+      function paintStrokes(context, strokes) {
+        for (const stroke of _drawable(strokes)) {
+          const style = _strokeStyle(stroke);
+          context.save();
+          Object.assign(context, { globalAlpha: style.opacity, strokeStyle: style.color, lineWidth: style.width, lineCap: 'round', lineJoin: 'round' });
+          context.stroke(new Path2D(style.path));
+          context.restore();
+        }
       }
 
       const _drawable = (strokes) => (strokes || []).filter(stroke => stroke.points && stroke.points.length);
@@ -2705,7 +2870,7 @@
         };
       }
 
-      return { mount, renderStatic };
+      return { mount, renderStatic, paintStrokes };
     })();
 
     /* =========================================================================
@@ -2928,8 +3093,21 @@
         return { dispose() { disposers.forEach(item => item.dispose()); } };
       }
 
+      /** Text box or sticky note; editable while it is the active layer. */
+      function textLayer(layer, host, { isInteractive, onContentChange }) {
+        const panel = el('div', {
+          class: 'freepad-layer__panel freepad-layer__text' + (layer.content.isSticky ? ' is-sticky' : ''),
+          contenteditable: isInteractive ? 'true' : 'false', spellcheck: true,
+        });
+        panel.append(fileFormats.sanitizeHtml(layer.content.html || ''));
+        if (isInteractive && onContentChange) panel.addEventListener('input', () => onContentChange({ html: fileFormats.editableToHtml(panel) }));
+        host.appendChild(panel);
+        return NO_OP;
+      }
+
       const RENDERERS = {
         draw: (layer, host) => drawCanvas.renderStatic(host, layer.content.strokes),
+        text: textLayer,
         image, doc: documentLayer, sheet, json: code, xml: code, pdf, model3d, dxf, fpad,
         audio: (layer, host, options) => media(layer, host, options, 'audio'),
         video: (layer, host, options) => media(layer, host, options, 'video'),
@@ -2951,19 +3129,222 @@
     })();
 
     /* =========================================================================
+       MODULE: pdfWriter
+       Our own minimal PDF writer: one page showing one JPEG (DCTDecode), so
+       no PDF library is needed for flattened exports.
+       ======================================================================= */
+
+    const pdfWriter = (() => {
+      /** `pixels` is the JPEG's size; `page` the page size in points. */
+      function fromJpeg(jpegBytes, pixels, page) {
+        const encoder = new TextEncoder();
+        const parts = [];
+        const offsets = [];
+        let length = 0;
+        const push = (chunk) => {
+          const bytes = typeof chunk === 'string' ? encoder.encode(chunk) : chunk;
+          parts.push(bytes);
+          length += bytes.length;
+        };
+        const object = (number, body, stream) => {
+          offsets[number] = length;
+          push(`${number} 0 obj\n${body}\n`);
+          if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); }
+          push('endobj\n');
+        };
+        const content = encoder.encode(`q ${page.width} 0 0 ${page.height} 0 0 cm /Im0 Do Q`);
+        push('%PDF-1.4\n');
+        object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+        object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+        object(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+        object(4, `<< /Type /XObject /Subtype /Image /Width ${pixels.width} /Height ${pixels.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>`, jpegBytes);
+        object(5, `<< /Length ${content.length} >>`, content);
+        const xrefAt = length;
+        const entries = offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+        push(`xref\n0 ${offsets.length}\n0000000000 65535 f \n${entries}`);
+        push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
+        return new Blob(parts, { type: 'application/pdf' });
+      }
+
+      return Object.freeze({ fromJpeg });
+    })();
+
+    /* =========================================================================
+       MODULE: freePadFlatten
+       Flattens the visible FreePad canvas (zoom, pan and layer transforms
+       included) into one bitmap for PNG/PDF export. Drawing layers are
+       painted from their stroke data; other layers from their rendered
+       elements, measured with transforms switched off so positions are exact.
+       ======================================================================= */
+
+    const freePadFlatten = (() => {
+      const MEDIA_SELECTOR = 'img, canvas, video, svg:not(.icon), .freepad-layer__panel';
+      const HAS_MEDIA = 'img, canvas, video, svg:not(.icon)';
+
+      /** Element boxes relative to the stack, measured with zoom and layer transforms removed. */
+      function _layoutBoxes(stack) {
+        const transformed = [stack, ...stack.children];
+        const saved = transformed.map(node => node.style.transform);
+        transformed.forEach(node => { node.style.transform = 'none'; });
+        const origin = stack.getBoundingClientRect();
+        const boxes = new Map();
+        for (const element of stack.querySelectorAll(MEDIA_SELECTOR)) {
+          const rect = element.getBoundingClientRect();
+          boxes.set(element, { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height });
+        }
+        transformed.forEach((node, i) => { node.style.transform = saved[i]; });
+        return boxes;
+      }
+
+      function _applyLayerTransform(context, host, transform) {
+        const centerX = host.clientWidth / 2;
+        const centerY = host.clientHeight / 2;
+        context.translate(centerX + transform.x, centerY + transform.y);
+        context.rotate(transform.rotation * Math.PI / 180);
+        context.scale(transform.scale, transform.scale);
+        context.translate(-centerX, -centerY);
+      }
+
+      function _svgImage(svg, box) {
+        const clone = svg.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', box.width);
+        clone.setAttribute('height', box.height);
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
+        const image = new Image();
+        return new Promise((resolve, reject) => {
+          image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+          image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('SVG could not be drawn')); };
+          image.src = url;
+        });
+      }
+
+      /** Where an <img> with object-fit: contain actually draws inside its box. */
+      function _containedBox(image, box) {
+        const ratio = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
+        const width = image.naturalWidth * ratio;
+        const height = image.naturalHeight * ratio;
+        return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
+      }
+
+      function _wrappedLines(context, text, maxWidth) {
+        const lines = [];
+        for (const paragraph of text.split('\n')) {
+          let line = '';
+          for (const word of paragraph.split(/\s+/)) {
+            const candidate = line ? `${line} ${word}` : word;
+            if (line && context.measureText(candidate).width > maxWidth) { lines.push(line); line = word; }
+            else line = candidate;
+          }
+          lines.push(line);
+        }
+        return lines;
+      }
+
+      function _paintPanelText(context, panel, box, style) {
+        const padding = { x: parseFloat(style.paddingLeft) || 0, y: parseFloat(style.paddingTop) || 0 };
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        context.fillStyle = style.color;
+        context.textBaseline = 'top';
+        _wrappedLines(context, panel.innerText, box.width - 2 * padding.x)
+          .forEach((line, i) => context.fillText(line, box.x + padding.x, box.y + padding.y + i * lineHeight));
+      }
+
+      /** Panels (documents, sheets, text) become a filled card; text-only panels get their text wrapped inside. */
+      function _paintPanel(context, panel, box) {
+        const style = getComputedStyle(panel);
+        context.save();
+        context.fillStyle = style.backgroundColor;
+        context.strokeStyle = style.borderTopColor;
+        context.beginPath();
+        context.roundRect(box.x, box.y, box.width, box.height, parseFloat(style.borderTopLeftRadius) || 0);
+        context.fill();
+        context.stroke();
+        context.clip();
+        if (!panel.querySelector(HAS_MEDIA)) _paintPanelText(context, panel, box, style);
+        context.restore();
+      }
+
+      async function _paintElement(context, element, box) {
+        if (element.matches('.freepad-layer__panel')) { _paintPanel(context, element, box); return; }
+        if (element.tagName === 'IMG') {
+          const fit = _containedBox(element, box);
+          context.drawImage(element, fit.x, fit.y, fit.width, fit.height);
+        } else if (element.tagName.toLowerCase() === 'svg') {
+          context.drawImage(await _svgImage(element, box), box.x, box.y, box.width, box.height);
+        } else {
+          context.drawImage(element, box.x, box.y, box.width, box.height);
+        }
+      }
+
+      /** Paints one layer; returns how many of its elements could not be drawn. */
+      async function _paintLayer(context, host, layer, boxes) {
+        if (layer.type === 'draw') { drawCanvas.paintStrokes(context, layer.content.strokes); return 0; }
+        let failures = 0;
+        for (const element of host.querySelectorAll(MEDIA_SELECTOR)) {
+          try { await _paintElement(context, element, boxes.get(element)); }
+          catch (err) { failures++; console.warn('[FreePad] Export skipped an element:', err.message); }
+        }
+        return failures;
+      }
+
+      /** The visible canvas as a new <canvas>, plus a count of elements that could not be drawn. */
+      async function rasterize(area, layers, view) {
+        const ratio = window.devicePixelRatio || 1;
+        const canvas = el('canvas', { width: Math.round(area.clientWidth * ratio), height: Math.round(area.clientHeight * ratio) });
+        const context = canvas.getContext('2d');
+        context.scale(ratio, ratio);
+        context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+        context.fillRect(0, 0, area.clientWidth, area.clientHeight);
+        context.translate(view.panX, view.panY);
+        context.scale(view.zoom, view.zoom);
+        const stack = area.querySelector('.freepad__stack');
+        const boxes = _layoutBoxes(stack);
+        let skipped = 0;
+        for (const host of stack.children) {
+          const layer = layers.find(item => item.id === host.dataset.layerId);
+          if (!layer) continue;
+          context.save();
+          if (layer.type !== 'draw') _applyLayerTransform(context, host, freePadLayers.transformOf(layer));
+          skipped += await _paintLayer(context, host, layer, boxes);
+          context.restore();
+        }
+        return { canvas, skipped };
+      }
+
+      const _blobOf = (canvas, mime, quality) => new Promise((resolve, reject) =>
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('The canvas could not be encoded'))), mime, quality));
+
+      const toPng = (canvas) => _blobOf(canvas, 'image/png');
+
+      async function toPdf(canvas, pageSize) {
+        const jpeg = new Uint8Array(await (await _blobOf(canvas, 'image/jpeg', FREEPAD_EXPORT_JPEG_QUALITY)).arrayBuffer());
+        return pdfWriter.fromJpeg(jpeg, { width: canvas.width, height: canvas.height }, pageSize);
+      }
+
+      return Object.freeze({ rasterize, toPng, toPdf });
+    })();
+
+    /* =========================================================================
        MODULE: freePadView
        Main render function for FreePad documents. Every visible layer is
        drawn in a stack (bottom to top); only the active, unlocked layer takes
-       input. Toolbar: pen, eraser and color for drawing layers; import, touch
-       lock and undo always. Layer panel: reorder, show/hide, lock, delete.
+       input. Toolbar: ink tools and merge for drawing layers; move, size and
+       turn for every other layer; zoom, grid, rulers, export, text, import,
+       touch lock and undo always. Layer panel: reorder, show/hide, lock, delete.
        ======================================================================= */
 
     const freePadView = (() => {
       const COMMON_TOOLS = [
-        { id: 'import', icon: 'import', label: 'Import a file as a layer', action: 'importFile' },
-        { id: 'lock',   icon: 'lock',   label: 'Touch Lock',               action: 'toggleLock' },
-        { id: 'undo',   icon: 'undo',   label: 'Undo',                     action: 'undo'       },
+        { id: 'text',   icon: 'type',   label: 'Add a text layer',          action: 'addText'    },
+        { id: 'import', icon: 'import', label: 'Import a file as a layer',  action: 'importFile' },
+        { id: 'export', icon: 'export', label: 'Export flattened PNG or PDF', action: 'export'  },
+        { id: 'lock',   icon: 'lock',   label: 'Touch Lock',                action: 'toggleLock' },
+        { id: 'undo',   icon: 'undo',   label: 'Undo',                      action: 'undo'       },
       ];
+      const SIZE_RANGE = Object.freeze({ min: FREEPAD_LAYER_SCALE_LIMITS.min * 100, max: FREEPAD_LAYER_SCALE_LIMITS.max * 100, step: 5 });
+      const TURN_RANGE = Object.freeze({ min: -180, max: 180, step: 1 });
 
       const importExtensions = () => FREEPAD_LAYER_TYPES.flatMap(type => type.extensions || []);
 
@@ -2978,6 +3359,8 @@
         let _activeDrawCanvas = null;
         let _renderToken = 0;
         let _disposers = [];
+        let _view = Object.assign({}, freePadViewport.DEFAULT_VIEW, doc.data.view);
+        let _isMoveMode = false;
 
         function _persistLayers(newLayers) {
           _layers = newLayers;
@@ -3052,9 +3435,50 @@
           list.replaceChildren(..._layers.slice().reverse().map(_makeLayerItem));
         }
 
-        function _toolButtonClass(tool) {
-          const isOn = tool.id === 'lock' && touchLock.isLocked();
-          return 'freepad__tool-btn' + (isOn ? ' freepad__tool-btn--active' : '');
+        function _toolButton(icon, label, onClick, isOn = false, isDisabled = false) {
+          return el('button', {
+            type: 'button', class: 'freepad__tool-btn' + (isOn ? ' freepad__tool-btn--active' : ''),
+            title: label, 'aria-pressed': String(isOn), disabled: isDisabled, onclick: onClick,
+          }, svgIcon(icon));
+        }
+
+        function _rangeControl(label, value, range, onInput) {
+          return el('label', { class: 'freepad__tool-range', title: label },
+            el('span', { text: label }),
+            el('input', { type: 'range', min: range.min, max: range.max, step: range.step, value,
+              oninput: (event) => { const number = Number(event.target.value); if (Number.isFinite(number)) onInput(number); } }));
+        }
+
+        const _separator = () => el('span', { class: 'sep' });
+
+        /** Tools for the selected layer: ink + merge for drawings, move/size/turn for everything else. */
+        function _layerTools(layer) {
+          if (!layer || layer.isLocked) return [];
+          if (layer.type === 'draw') {
+            const canMerge = freePadLayers.canMergeDown(_layers, layer.id);
+            return [...inkToolbar.render(_ink, _onInkChange), _toolButton('merge', 'Merge down into a new layer (originals kept, hidden)', _mergeDown, false, !canMerge), _separator()];
+          }
+          const transform = freePadLayers.transformOf(layer);
+          return [
+            ...(layer.type === 'text' ? [_toolButton('sticky', 'Sticky note', _toggleSticky, layer.content.isSticky)] : []),
+            _toolButton('move', 'Move layer (drag on the canvas)', _toggleMoveMode, _isMoveMode),
+            _rangeControl('Size', Math.round(transform.scale * 100), SIZE_RANGE, (percent) => _updateTransform(layer.id, { scale: percent / 100 })),
+            _rangeControl('Turn', Math.round(transform.rotation), TURN_RANGE, (degrees) => _updateTransform(layer.id, { rotation: degrees })),
+            _toolButton('reset', 'Reset position, size and turn', () => _resetTransform(layer.id)),
+            _separator(),
+          ];
+        }
+
+        function _viewTools() {
+          const anchor = { x: canvasArea.clientWidth / 2, y: canvasArea.clientHeight / 2 };
+          return [
+            _toolButton('zoom-out', 'Zoom out', () => _setView(freePadViewport.zoomAround(_view, 1 / FREEPAD_ZOOM_STEP, anchor))),
+            el('button', { type: 'button', class: 'freepad__tool-btn freepad__zoom-label', title: 'Reset zoom', text: `${Math.round(_view.zoom * 100)}%`, onclick: () => _setView(freePadViewport.resetZoom(_view)) }),
+            _toolButton('zoom-in', 'Zoom in', () => _setView(freePadViewport.zoomAround(_view, FREEPAD_ZOOM_STEP, anchor))),
+            _toolButton('grid', 'Grid', () => _setView(Object.assign({}, _view, { isGridOn: !_view.isGridOn })), _view.isGridOn),
+            _toolButton('ruler', 'Rulers', () => _setView(Object.assign({}, _view, { isRulerOn: !_view.isRulerOn })), _view.isRulerOn),
+            _separator(),
+          ];
         }
 
         /** Applies ink changes to the live canvas; tool changes also redraw the toolbar. */
@@ -3073,15 +3497,173 @@
           const toolsEl = root.querySelector('.freepad__toolbar-tools');
           if (!toolsEl) return;
           const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
-          const inkTools = activeLayer && activeLayer.type === 'draw' ? [...inkToolbar.render(_ink, _onInkChange), el('span', { class: 'sep' })] : [];
-          toolsEl.replaceChildren(...inkTools, ...COMMON_TOOLS.map(tool =>
-            el('button', { type: 'button', class: _toolButtonClass(tool), title: tool.label, onclick: () => _handleToolAction(tool.action) }, svgIcon(tool.icon))));
+          toolsEl.replaceChildren(..._layerTools(activeLayer), ..._viewTools(), ...COMMON_TOOLS.map(tool =>
+            _toolButton(tool.icon, tool.label, () => _handleToolAction(tool.action), tool.id === 'lock' && touchLock.isLocked())));
         }
 
         function _handleToolAction(action) {
           if (action === 'toggleLock')      { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
           else if (action === 'undo')       { _undo(); }
           else if (action === 'importFile') { _importFile(); }
+          else if (action === 'addText')    { _addTextLayer(); }
+          else if (action === 'export')     { openChoiceDialog('Export flattened', [{ value: 'png', label: 'PNG image' }, { value: 'pdf', label: 'PDF' }], _exportFlattened); }
+        }
+
+        // ── Layer transforms, text layers, merge ──────────────────────────────
+        const _hostFor = (id) => root.querySelector(`.freepad__stack > [data-layer-id="${CSS.escape(id)}"]`);
+
+        function _applyHostTransform(id) {
+          const host = _hostFor(id);
+          const layer = freePadLayers.getActiveLayer(_layers, id);
+          if (host && layer) host.style.transform = freePadViewport.layerTransform(freePadLayers.transformOf(layer));
+        }
+
+        function _updateTransform(id, change) {
+          _persistLayers(freePadLayers.setLayerTransform(_layers, id, change));
+          _applyHostTransform(id);
+        }
+
+        function _resetTransform(id) {
+          _updateTransform(id, freePadLayers.DEFAULT_TRANSFORM);
+          _rerenderToolbar();
+        }
+
+        /** The drag surface over the active layer exists only in move mode. */
+        function _syncMover() {
+          root.querySelectorAll('.freepad-layer__mover').forEach(mover => mover.remove());
+          const layer = freePadLayers.getActiveLayer(_layers, _activeId);
+          if (!_isMoveMode || !layer || layer.type === 'draw' || layer.isLocked || !layer.isVisible) return;
+          const host = _hostFor(layer.id);
+          if (host) host.appendChild(el('div', { class: 'freepad-layer__mover', title: 'Drag to move' }));
+        }
+
+        function _toggleMoveMode() {
+          _isMoveMode = !_isMoveMode;
+          _syncMover();
+          _rerenderToolbar();
+        }
+
+        function _addTextLayer() {
+          const layer = freePadLayers.createLayer('text');
+          _activeId = layer.id;
+          _isMoveMode = false;
+          _persistLayers(_layers.concat([layer]));
+          _rerenderAll();
+          const panel = _hostFor(layer.id) && _hostFor(layer.id).querySelector('[contenteditable="true"]');
+          if (panel) panel.focus();
+        }
+
+        function _toggleSticky() {
+          const layer = freePadLayers.getActiveLayer(_layers, _activeId);
+          _persistLayers(freePadLayers.updateLayerContent(_layers, layer.id, Object.assign({}, layer.content, { isSticky: !layer.content.isSticky })));
+          _rerenderAll();
+        }
+
+        function _onTextChange(id, change) {
+          const layer = freePadLayers.getActiveLayer(_layers, id);
+          if (layer) _persistLayers(freePadLayers.updateLayerContent(_layers, id, Object.assign({}, layer.content, change)));
+        }
+
+        function _mergeDown() {
+          const result = freePadLayers.mergeDown(_layers, _activeId);
+          if (!result) { notify.show('Merge needs a drawing layer directly below this one'); return; }
+          _activeId = result.mergedId;
+          _persistLayers(result.layers);
+          _rerenderAll();
+          notify.show('Merged into a new layer — the originals are kept, hidden');
+        }
+
+        async function _exportFlattened(format) {
+          try {
+            const { canvas, skipped } = await freePadFlatten.rasterize(canvasArea, _layers, _view);
+            const blob = format === 'pdf'
+              ? await freePadFlatten.toPdf(canvas, { width: canvasArea.clientWidth, height: canvasArea.clientHeight })
+              : await freePadFlatten.toPng(canvas);
+            fileAccess.download(blob, `${fileAccess.safeFileName(doc.title || 'FreePad')}.${format}`);
+            if (skipped) notify.show(`${skipped} item${skipped === 1 ? '' : 's'} couldn't be drawn into the export`);
+          } catch (err) {
+            notify.show(`Couldn't export: ${err.message}`, { isError: true });
+          }
+        }
+
+        // ── Zoom, pan, grid, rulers ───────────────────────────────────────────
+        function _setView(view) {
+          _view = view;
+          doc.data.view = view;
+          doc.updated = Date.now();
+          store.schedule();
+          _applyView();
+          _rerenderToolbar();
+        }
+
+        function _rulerLabels(extent, pan, side) {
+          const spacing = FREEPAD_RULER_MAJOR_UNITS * _view.zoom;
+          const labels = [];
+          for (let index = Math.ceil(-pan / spacing); index * spacing + pan < extent; index++) {
+            labels.push(el('span', { class: 'freepad__ruler-label', text: String(index * FREEPAD_RULER_MAJOR_UNITS), style: `${side}:${index * spacing + pan}px` }));
+          }
+          return labels;
+        }
+
+        function _applyView() {
+          const stack = canvasArea.querySelector('.freepad__stack');
+          if (stack) stack.style.transform = freePadViewport.stackTransform(_view);
+          canvasArea.style.setProperty('--fp-pan-x', `${_view.panX}px`);
+          canvasArea.style.setProperty('--fp-pan-y', `${_view.panY}px`);
+          canvasArea.style.setProperty('--fp-grid-size', `${FREEPAD_GRID_UNITS * _view.zoom}px`);
+          canvasArea.style.setProperty('--fp-ruler-major', `${FREEPAD_RULER_MAJOR_UNITS * _view.zoom}px`);
+          canvasArea.classList.toggle('is-grid', _view.isGridOn);
+          canvasArea.classList.toggle('is-ruler', _view.isRulerOn);
+          rulerTop.replaceChildren(...(_view.isRulerOn ? _rulerLabels(canvasArea.clientWidth, _view.panX, 'left') : []));
+          rulerLeft.replaceChildren(...(_view.isRulerOn ? _rulerLabels(canvasArea.clientHeight, _view.panY, 'top') : []));
+        }
+
+        /** Follows one pointer until it lifts; `onDelta` gets screen-pixel movement. */
+        function _trackPointer(downEvent, onDelta) {
+          downEvent.preventDefault();
+          let last = { x: downEvent.clientX, y: downEvent.clientY };
+          function onMove(event) {
+            if (event.pointerId !== downEvent.pointerId) return;
+            onDelta(event.clientX - last.x, event.clientY - last.y);
+            last = { x: event.clientX, y: event.clientY };
+          }
+          function onEnd(event) {
+            if (event.pointerId !== downEvent.pointerId) return;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+          }
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+        }
+
+        /** Middle button pans; in move mode, mouse, pen or (unlocked) finger drags the layer. */
+        function _onAreaPointerDown(event) {
+          if (event.pointerType === 'mouse' && event.button === 1) {
+            _trackPointer(event, (dx, dy) => _setView(freePadViewport.panBy(_view, dx, dy)));
+            return;
+          }
+          if (!event.target.classList.contains('freepad-layer__mover')) return;
+          if (penInput.kindOf(event) === 'touch' && touchLock.isLocked()) return;
+          const layerId = _activeId;
+          _trackPointer(event, (dx, dy) => {
+            const transform = freePadLayers.transformOf(freePadLayers.getActiveLayer(_layers, layerId));
+            _updateTransform(layerId, { x: transform.x + dx / _view.zoom, y: transform.y + dy / _view.zoom });
+          });
+        }
+
+        /** Ctrl/⌘ + wheel or trackpad pinch zooms at the pointer; plain wheel pans (except over scrolling panels). */
+        function _onAreaWheel(event) {
+          if (event.ctrlKey || event.metaKey) {
+            event.preventDefault();
+            const rect = canvasArea.getBoundingClientRect();
+            _setView(freePadViewport.zoomAround(_view, Math.exp(-event.deltaY * FREEPAD_WHEEL_ZOOM_RATE), { x: event.clientX - rect.left, y: event.clientY - rect.top }));
+            return;
+          }
+          if (event.target.closest('.freepad-layer__panel')) return;
+          event.preventDefault();
+          _setView(freePadViewport.panBy(_view, -event.deltaX, -event.deltaY));
         }
 
         function _rerenderLockIndicator() {
@@ -3119,14 +3701,18 @@
           area.prepend(stack);
           for (const layer of _layers.filter(item => item.isVisible)) {
             const isInteractive = layer.id === _activeId && !layer.isLocked;
-            const host = el('div', { class: 'freepad-layer' + (isInteractive ? ' is-interactive' : ''), dataset: { layerType: layer.type } });
+            const host = el('div', { class: 'freepad-layer' + (isInteractive ? ' is-interactive' : ''), dataset: { layerType: layer.type, layerId: layer.id } });
+            if (layer.type !== 'draw') host.style.transform = freePadViewport.layerTransform(freePadLayers.transformOf(layer));
             stack.appendChild(host);
             if (layer.type === 'draw' && isInteractive) { _mountActiveDraw(layer, host); continue; }
-            layerRenderers.render(layer, host, { resolveAsset: assetStore.get, isInteractive }).then(disposer => {
+            const onContentChange = (change) => _onTextChange(layer.id, change);
+            layerRenderers.render(layer, host, { resolveAsset: assetStore.get, isInteractive, onContentChange }).then(disposer => {
               if (token === _renderToken) _disposers.push(disposer);
               else disposer.dispose();
             });
           }
+          _applyView();
+          _syncMover();
         }
 
         function _rerenderAll() {
@@ -3173,7 +3759,11 @@
 
         const toolbar = el('div', { class: 'freepad__toolbar' }, el('div', { class: 'freepad__toolbar-tools' }));
         const lockIndicator = el('div', { class: 'freepad__lock-indicator' });
-        const canvasArea = el('div', { class: 'freepad__canvas-area' }, lockIndicator);
+        const rulerTop = el('div', { class: 'freepad__ruler freepad__ruler--top' });
+        const rulerLeft = el('div', { class: 'freepad__ruler freepad__ruler--left' });
+        const canvasArea = el('div', { class: 'freepad__canvas-area' }, lockIndicator, rulerTop, rulerLeft);
+        canvasArea.addEventListener('pointerdown', _onAreaPointerDown);
+        canvasArea.addEventListener('wheel', _onAreaWheel, { passive: false });
 
         const layerPanel = el('aside', { class: 'freepad__layer-panel' },
           el('div', { class: 'freepad__layer-panel-header' },
@@ -4348,6 +4938,11 @@
         return fragment;
       }
 
+      /** Live contentEditable markup back to stored form: sanitized, editor-only attributes dropped. */
+      function editableToHtml(element) {
+        return fragmentToHtml(sanitizeHtml(element.innerHTML));
+      }
+
       /** Serializes DOM we built ourselves (sanitized) for storage. */
       function fragmentToHtml(fragment) {
         const holder = el('div');
@@ -4816,7 +5411,7 @@
       }
 
       return {
-        sanitizeHtml, fragmentToHtml, textToFragment, markdownToFragment, markdownToPlainText,
+        sanitizeHtml, fragmentToHtml, editableToHtml, textToFragment, markdownToFragment, markdownToPlainText,
         parseDelimited, docxToFragment, pptxToSlides, odpToSlides, pdfToPages, xlsxToRows,
         todoItemsFromText, todoItemsFromRows, todoItemsFromJson, prettyJson, prettyXml, parseDxf,
       };
@@ -4860,13 +5455,34 @@
         if (raw.type === 'doc') content.html = sanitizedHtml(content.html);
         if ('rows' in content) content.rows = asArray(content.rows).slice(0, MAX_SHEET_ROWS).map(row => asArray(row).slice(0, MAX_SHEET_COLS).map(asString));
         if ('text' in content) content.text = asString(content.text);
+        if (raw.type === 'text') Object.assign(content, { html: sanitizedHtml(content.html), isSticky: content.isSticky === true });
         return {
           id: asString(raw.id) || 'lyr_' + Math.random().toString(36).slice(2),
           type: raw.type,
           name: asString(raw.name) || 'Layer',
           isVisible: raw.isVisible !== false,
           isLocked: raw.isLocked === true,
+          transform: _layerTransform(raw.transform),
           content,
+        };
+      }
+
+      function _layerTransform(raw) {
+        const transform = isPlainObject(raw) ? raw : {};
+        const scale = asNumber(transform.scale, 1);
+        return {
+          x: asNumber(transform.x, 0), y: asNumber(transform.y, 0),
+          scale: Math.min(FREEPAD_LAYER_SCALE_LIMITS.max, Math.max(FREEPAD_LAYER_SCALE_LIMITS.min, scale)),
+          rotation: asNumber(transform.rotation, 0) % 360,
+        };
+      }
+
+      function _freePadView(raw) {
+        const view = isPlainObject(raw) ? raw : {};
+        return {
+          zoom: freePadViewport.clampZoom(asNumber(view.zoom, 1)),
+          panX: asNumber(view.panX, 0), panY: asNumber(view.panY, 0),
+          isGridOn: view.isGridOn === true, isRulerOn: view.isRulerOn === true,
         };
       }
 
@@ -4928,7 +5544,7 @@
           items: asArray(raw.items).filter(isPlainObject).map(item => fileFormats.todoItemsFromJson(JSON.stringify([item]))[0]).filter(Boolean),
           filter: ['all', 'active', 'done'].includes(raw.filter) ? raw.filter : 'all',
         }),
-        freepad: (raw) => ({ layers: asArray(raw.layers).map(_layer).filter(Boolean) }),
+        freepad: (raw) => ({ layers: asArray(raw.layers).map(_layer).filter(Boolean), view: _freePadView(raw.view) }),
         notes:   _notebook,
         model:   (raw) => {
           const data = { shapes: asArray(raw.shapes).map(_shape).filter(Boolean).slice(0, modelScene.MAX_SHAPES) };
@@ -5496,11 +6112,6 @@
         if (item.height) element.style.height = `${item.height}px`;
       }
 
-      /** Live editing markup back to the stored form: sanitized, without editor-only attributes. */
-      function storedHtml(contentEl) {
-        return fileFormats.fragmentToHtml(fileFormats.sanitizeHtml(contentEl.innerHTML));
-      }
-
       /** Rendered tags are not editable text; clicking a To Do toggles it. */
       function prepareTags(container) {
         container.querySelectorAll('[data-tag]').forEach(tag => { tag.contentEditable = 'false'; tag.classList.add('note-tag'); });
@@ -5821,7 +6432,7 @@
           const element = el('div', { class: 'note-box', dataset: { boxId: item.id } }, handle, contentEl, grip);
           placeItem(element, item);
           makeMovable(element, item, { handle, grip, toPage, onChange: () => { persist(); growPage(); } });
-          contentEl.addEventListener('input', () => { item.html = storedHtml(contentEl); persist(); });
+          contentEl.addEventListener('input', () => { item.html = fileFormats.editableToHtml(contentEl); persist(); });
           contentEl.addEventListener('blur', () => removeBoxIfEmpty(page, item, element));
           return element;
         }
@@ -5864,7 +6475,7 @@
             tag.dataset.done = tag.dataset.done === 'true' ? 'false' : 'true';
             const contentEl = tag.closest('.note-box__content');
             const item = activePage().boxes.find(box => box.id === contentEl.parentElement.dataset.boxId);
-            item.html = storedHtml(contentEl);
+            item.html = fileFormats.editableToHtml(contentEl);
             persist();
             return;
           }
@@ -5886,7 +6497,7 @@
           const contentEl = state.focusedContent;
           if (!contentEl) return;
           const item = activePage().boxes.find(box => box.id === contentEl.parentElement.dataset.boxId);
-          if (item) { item.html = storedHtml(contentEl); persist(); }
+          if (item) { item.html = fileFormats.editableToHtml(contentEl); persist(); }
         }
 
         function applyTag(tagId) {
