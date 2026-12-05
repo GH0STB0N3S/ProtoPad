@@ -125,18 +125,28 @@ Native file format: `.fpad` (ZIP container, schema versioned).
 
 | Category | Formats | Library | License |
 |---|---|---|---|
-| Documents | HTML, TXT, MD | Native | Free |
-| Documents | DOCX | Mammoth.js | MIT |
-| Documents | PDF | PDF.js | Apache 2.0 |
-| Spreadsheets | CSV, TSV | Native | Free |
-| Spreadsheets | XLSX | SheetJS community | Apache 2.0 |
+| Documents | HTML (sanitized), TXT, MD | Native / ours | Ours |
+| Documents | DOCX | Ours (ZIP + XML reader) | Ours |
+| Documents | PDF (text and page rendering) | PDF.js 6.5.438 | Apache 2.0 |
+| Spreadsheets | CSV, TSV | Ours | Ours |
+| Spreadsheets | XLSX | SheetJS 0.20.3 (cdn.sheetjs.com) | Apache 2.0 |
+| Presentations | PPTX, ODP | Ours (ZIP + XML reader) | Ours |
+| Presentations | PDF, MD, TXT | PDF.js / ours | Apache 2.0 / Ours |
+| To-do lists | TXT, MD, CSV, JSON | Ours | Ours |
 | Images | PNG, JPG, GIF, WEBP, SVG | Native browser | Free |
-| 3D Models | GLTF, GLB, OBJ, STL | Three.js + loaders | MIT |
-| CAD | DXF | dxf-parser | MIT |
+| 3D Models | GLTF, GLB, OBJ, STL | Three.js 0.187.0 + loaders | MIT |
+| 3D Models (export) | STL | Ours (surface nets) | Ours |
+| CAD | DXF | Ours | Ours |
 | Audio | MP3, WAV, OGG | Native browser | Free |
 | Video | MP4, WEBM | Native browser | Free |
 | Data | JSON, XML | Native | Free |
-| Native | .fpad | Built-in | Ours |
+| Native | .fpad | Ours (ZIP via CompressionStream) | Ours |
+
+Third-party libraries load from a CDN only when a file needs them (MODULE: libraries); everything else works offline.
+
+Blocked: **Mammoth.js** (previously listed for DOCX) is BSD-2-Clause, not on the permitted list. Replaced by our own DOCX reader. **dxf-parser** (MIT) was permitted but unnecessary; DXF is read by our own parser.
+
+`.fpad` layout: `manifest.json` (format `protopad.fpad`, version, type, title), `content/document.json`, `layers.json` (FreePad), `assets/<id>` (binary layer files).
 
 ---
 

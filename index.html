@@ -137,6 +137,42 @@
     stroke-linejoin: round;
   }
 
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ── Toasts ── */
+  .toast-host {
+    position: fixed;
+    left: 50%;
+    bottom: max(var(--space-5), env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    pointer-events: none;
+  }
+  .toast {
+    max-width: min(480px, 90vw);
+    padding: var(--space-2) var(--space-4);
+    background: var(--glass-bg-strong);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--color-accent-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+  }
+  .toast--error { border-color: var(--color-danger); color: var(--color-danger); }
+
   /* ── Starfield (behind every view) ── */
   #starfield {
     position: fixed;
@@ -313,6 +349,7 @@
     margin: 28px 0 30px;
   }
   .template-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -335,9 +372,31 @@
     box-shadow: var(--glass-shadow), 0 0 24px var(--color-accent-subtle), var(--glass-highlight);
   }
   .template-card:active { transform: translateY(-1px); }
+  .template-card:has(.template-card__main:focus-visible) { border-color: var(--color-accent); }
+  /* The main button covers the whole card; format chips sit above it. */
+  .template-card__main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+  }
+  .template-card__main:hover { background: none; }
+  .template-card__main:focus-visible { box-shadow: none; }
+  .template-card__main::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .template-cta { pointer-events: none; }
   .template-name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.10em; color: var(--color-text-primary); }
-  .template-formats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .template-formats { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .format-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: auto;
     padding: 2px 6px;
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-sm);
@@ -348,6 +407,10 @@
     letter-spacing: 0.04em;
     color: var(--color-text-secondary);
   }
+  button.format-chip { cursor: pointer; }
+  button.format-chip:hover { border-color: var(--color-accent-border); color: var(--color-accent); }
+  .format-chip--export { border-style: dashed; }
+  .format-chip .icon { font-size: var(--font-size-xs); }
   .template-cta  { margin-top: auto; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.14em; color: var(--color-accent); }
   .template-icon {
     display: flex;
@@ -371,6 +434,21 @@
     font-weight: 500;
     letter-spacing: 0.18em;
     color: var(--color-accent);
+  }
+  .start-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: 8px;
+  }
+  .start-actions .section-title { margin: 0; }
+  .start-open { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .start-open .icon { font-size: var(--icon-size-md); }
+  .view.is-drop-target {
+    outline: 2px dashed var(--color-accent);
+    outline-offset: -8px;
+    border-radius: var(--radius-xl);
   }
   .recent-row {
     display: flex;
@@ -637,6 +715,57 @@
     touch-action: none; cursor: crosshair;
   }
 
+  /* 10c-2. Layer stack: every visible layer, bottom to top */
+  .freepad__stack { position: absolute; inset: 0; }
+  .freepad-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .freepad-layer.is-interactive { pointer-events: auto; }
+  .freepad-draw-canvas--static { pointer-events: none; }
+  .freepad-layer__image {
+    width: calc(100% - 48px);
+    height: calc(100% - 48px);
+    object-fit: contain;
+    filter: drop-shadow(var(--glass-shadow));
+  }
+  .freepad-layer__panel {
+    max-width: min(860px, calc(100% - 48px));
+    max-height: calc(100% - 48px);
+    overflow: auto;
+    padding: var(--space-4) var(--space-5);
+    background: var(--glass-bg-strong);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow), var(--glass-highlight);
+    color: var(--color-text-primary);
+  }
+  .freepad-layer.is-interactive .freepad-layer__panel { border-color: var(--color-accent-border); }
+  .freepad-layer__document { font-family: var(--font-serif); font-size: 16px; line-height: 1.65; }
+  .freepad-layer__document a { color: var(--color-accent); }
+  .freepad-layer__title { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 14px; letter-spacing: 0.08em; color: var(--color-accent); }
+  .freepad-layer__code { margin: 0; font-family: var(--font-mono); font-size: var(--font-size-xs); white-space: pre; }
+  .freepad-layer__table { border-collapse: collapse; font-family: var(--font-mono); font-size: var(--font-size-xs); }
+  .freepad-layer__table td { padding: 4px 8px; border: 1px solid var(--color-border-subtle); white-space: nowrap; }
+  .freepad-layer__list { margin: 0; padding-left: var(--space-5); line-height: 1.6; }
+  .freepad-layer__pdf { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+  .freepad-layer__pdf-page { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); background: var(--color-text-primary); }
+  .freepad-layer__model { display: block; width: 100%; height: 100%; }
+  .freepad-layer__video { max-width: calc(100% - 48px); max-height: calc(100% - 48px); border-radius: var(--radius-md); box-shadow: var(--glass-shadow); }
+  .freepad-layer__audio-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); font-size: var(--font-size-sm); }
+  .freepad-layer__audio-card .icon { font-size: 32px; color: var(--color-accent); }
+  .freepad-layer__dxf { width: calc(100% - 48px); height: calc(100% - 48px); }
+  .freepad-layer__dxf-lines { fill: none; stroke: var(--color-accent); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+  .freepad-layer__dxf-lines text { fill: var(--color-accent); stroke: none; }
+  .freepad-layer__error { color: var(--color-danger); font-size: var(--font-size-sm); }
+
   /* 10d. Layer panel */
   .freepad__layer-panel {
     grid-row: 2 / -1; grid-column: 2;
@@ -880,6 +1009,15 @@
   }
   </style>
 
+  <!-- Three.js (MIT) for 3D model layers; loaded only when one is opened. Version also noted in MODULE: libraries. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 </head>
@@ -893,6 +1031,7 @@
       <span class="brand">PROTOPAD</span>
       <input type="text" id="title-input" placeholder="Untitled" aria-label="Document title" hidden>
       <span class="grow"></span>
+      <button id="save-button" class="topbar-btn" type="button" title="Save as .fpad" hidden></button>
       <span class="saved-label" id="saved-label" hidden>Saved <span class="saved-time" id="saved-time"></span></span>
       <button id="lock-button" class="topbar-btn" type="button" title="Touch lock"></button>
     </header>
@@ -936,9 +1075,23 @@
     const FREEPAD_MAX_STROKE_WIDTH             = 20;
     const FREEPAD_MIN_STROKE_WIDTH             = 0.5;
 
-    // All supported FreePad layer types (license-confirmed)
+    const APP_NAME = 'ProtoPad';
+
+    // FreePad layer types and the file extensions each one imports (license-confirmed;
+    // libraries in MODULE: libraries, our own readers in MODULE: fileFormats)
     const FREEPAD_LAYER_TYPES = Object.freeze([
-      { type: 'draw', label: 'Drawing', icon: 'pen' },
+      { type: 'draw',    label: 'Drawing',  icon: 'pen',    extensions: [] },
+      { type: 'image',   label: 'Image',    icon: 'image',  extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] },
+      { type: 'doc',     label: 'Document', icon: 'doc',    extensions: ['txt', 'html', 'htm', 'md', 'docx'] },
+      { type: 'pdf',     label: 'PDF',      icon: 'pdf',    extensions: ['pdf'] },
+      { type: 'sheet',   label: 'Sheet',    icon: 'sheet',  extensions: ['csv', 'tsv', 'xlsx'] },
+      { type: 'model3d', label: '3D Model', icon: 'cube',   extensions: ['gltf', 'glb', 'obj', 'stl'] },
+      { type: 'dxf',     label: 'CAD/DXF',  icon: 'ruler',  extensions: ['dxf'] },
+      { type: 'audio',   label: 'Audio',    icon: 'audio',  extensions: ['mp3', 'wav', 'ogg'] },
+      { type: 'video',   label: 'Video',    icon: 'video',  extensions: ['mp4', 'webm'] },
+      { type: 'json',    label: 'JSON',     icon: 'braces', extensions: ['json'] },
+      { type: 'xml',     label: 'XML',      icon: 'code',   extensions: ['xml'] },
+      { type: 'fpad',    label: 'FreePad',  icon: 'layers', extensions: ['fpad'] },
     ]);
 
     /** Template registry — display metadata and document factory. */
@@ -946,32 +1099,38 @@
       freepad: {
         label:       'FreePad',
         icon:        'layers',
+        formats:     FREEPAD_LAYER_TYPES.flatMap(t => t.extensions).filter(ext => ext !== 'htm'),
         create:      () => ({ layers: [] }),
       },
       doc: {
         label:       'Document',
         icon:        'doc',
+        formats:     ['html', 'txt', 'md', 'docx', 'pdf', 'fpad'],
         create:      () => ({ html: '<h1>Untitled</h1><p><br></p>' }),
       },
       sheet: {
         label:       'Spreadsheet',
         icon:        'sheet',
+        formats:     ['csv', 'tsv', 'xlsx', 'fpad'],
         create:      () => ({ cols: SHEET_DEFAULTS.cols, rows: SHEET_DEFAULTS.rows, cells: {} }),
       },
       slides: {
         label:       'Presentation',
         icon:        'slides',
+        formats:     ['pptx', 'odp', 'pdf', 'md', 'txt', 'fpad'],
         create:      () => ({ slides: [{ title: 'Title', body: 'Subtitle' }] }),
       },
       model: {
         label:       '3D Model',
         icon:        'cube',
-        formats:     ['stl'],
+        formats:     ['fpad'],
+        exports:     ['stl'],
         create:      () => ({ shapes: [] }),
       },
       todo: {
         label:       'To-do list',
         icon:        'todo',
+        formats:     ['txt', 'md', 'csv', 'json', 'fpad'],
         create:      () => ({ items: [], filter: 'all' }),
       },
     };
@@ -1032,6 +1191,18 @@
       copy:     ['M8 8h12v12H8z', 'M4 16V4h12'],
       trash:    ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'],
       download: ['M12 3v12', 'M7 10l5 5 5-5', 'M4 20h16'],
+      image:    ['M3 11V5h18v6', 'M21 13v6H3v-6', 'M3 17l5-5 4 4 3-3 4.5 4.5', 'M16 7.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z'],
+      pdf:      ['M6 10.5V3h7l5 5v5.5', 'M18 15.5V21H6v-8.5', 'M13 3v5h5', 'M8.5 13.5h7v4h-7z'],
+      ruler:    ['M4 20V4l16 16z', 'M8 16v-4.5l4.5 4.5z', 'M4 8h2', 'M4 12h2'],
+      audio:    ['M9 17V5l11-2v12', 'M6 14.5a3 3 0 110 6 3 3 0 010-6z', 'M17 12.5a3 3 0 110 6 3 3 0 010-6z'],
+      video:    ['M3 11V6h13v5', 'M16 13v5H3v-5', 'M16 10l5-3v10l-5-3'],
+      braces:   ['M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3', 'M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3'],
+      code:     ['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M13.5 5l-3 14'],
+      eraser:   ['M14.5 4.5l5 5L10 19H6.5l-3-3z', 'M9 10l5 5', 'M13 19h7'],
+      import:   ['M12 15V3', 'M7 8l5-5 5 5', 'M4 15v5h16v-5'],
+      open:     ['M3 19V5h6l2 2h10v4', 'M3 19l3-8h17l-3 8z'],
+      'chevron-up':   ['M6 15l6-6 6 6'],
+      'chevron-down': ['M6 9l6 6 6-6'],
       back:    ['M15 5l-7 7 7 7'],
       plus:    ['M12 5v14', 'M5 12h14'],
       'chevron-right': ['M9 6l6 6-6 6'],
@@ -1246,6 +1417,298 @@
     })();
 
     /* =========================================================================
+       MODULE: notify
+       Small glass toast for status and errors (fails visibly, never silently).
+       ======================================================================= */
+
+    const notify = (() => {
+      const VISIBLE_MS = 4200;
+      let _host = null;
+
+      function _ensureHost() {
+        if (!_host || !_host.isConnected) {
+          _host = el('div', { class: 'toast-host', role: 'status', 'aria-live': 'polite' });
+          document.body.appendChild(_host);
+        }
+        return _host;
+      }
+
+      /** Shows a message; errors are also logged with console.warn. */
+      function show(message, options = {}) {
+        if (options.isError) console.warn('[ProtoPad]', message);
+        const toast = el('div', { class: 'toast' + (options.isError ? ' toast--error' : ''), text: message });
+        _ensureHost().appendChild(toast);
+        setTimeout(() => toast.remove(), VISIBLE_MS);
+      }
+
+      return { show };
+    })();
+
+    /* =========================================================================
+       MODULE: assetStore
+       Binary files (images, PDFs, models, audio, video) live in IndexedDB;
+       localStorage only holds their ids. localStorage is far too small for
+       media and only stores strings.
+       ======================================================================= */
+
+    const assetStore = (() => {
+      const DB_NAME = 'protopad-assets';
+      const STORE_NAME = 'assets';
+      let _dbPromise = null;
+
+      function _open() {
+        if (!_dbPromise) {
+          _dbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        }
+        return _dbPromise;
+      }
+
+      async function _run(mode, action) {
+        const db = await _open();
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_NAME, mode);
+          const request = action(transaction.objectStore(STORE_NAME));
+          transaction.oncomplete = () => resolve(request.result);
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      const makeId = () => 'ast_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+      /** Stores a Blob; returns its id (a given id is kept, e.g. from a .fpad file). */
+      async function put(blob, id = makeId()) {
+        await _run('readwrite', store => store.put(blob, id));
+        return id;
+      }
+
+      async function get(id) {
+        const blob = await _run('readonly', store => store.get(id));
+        if (!blob) throw new Error(`Missing file data (${id})`);
+        return blob;
+      }
+
+      async function remove(id) {
+        await _run('readwrite', store => store.delete(id));
+      }
+
+      return { put, get, remove };
+    })();
+
+    /* =========================================================================
+       MODULE: zipArchive
+       Minimal ZIP reader/writer for .fpad, .docx, .pptx and .odp. Entries are
+       deflated with the browser's built-in CompressionStream when available,
+       otherwise stored. Our own implementation of the published ZIP format.
+       ======================================================================= */
+
+    const zipArchive = (() => {
+      const SIGNATURE = { local: 0x04034b50, central: 0x02014b50, end: 0x06054b50 };
+      const METHOD = { stored: 0, deflate: 8 };
+      const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+      const canCompress = () => typeof CompressionStream === 'function';
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      async function _pipe(bytes, stream) {
+        return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+      }
+
+      /** Opens a ZIP. Returns { names, readBytes(name), readText(name), has(name) }. */
+      function open(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        let endOffset = -1;
+        for (let i = arrayBuffer.byteLength - 22; i >= Math.max(0, arrayBuffer.byteLength - 65557); i--) {
+          if (view.getUint32(i, true) === SIGNATURE.end) { endOffset = i; break; }
+        }
+        if (endOffset < 0) throw new Error('Not a valid ZIP-based file');
+        const count = view.getUint16(endOffset + 10, true);
+        let offset = view.getUint32(endOffset + 16, true);
+        const entries = new Map();
+        const decoder = new TextDecoder();
+        for (let i = 0; i < count; i++) {
+          if (view.getUint32(offset, true) !== SIGNATURE.central) throw new Error('Damaged ZIP directory');
+          const nameLength = view.getUint16(offset + 28, true);
+          const extraLength = view.getUint16(offset + 30, true);
+          const commentLength = view.getUint16(offset + 32, true);
+          entries.set(decoder.decode(new Uint8Array(arrayBuffer, offset + 46, nameLength)), {
+            method: view.getUint16(offset + 10, true),
+            compressedSize: view.getUint32(offset + 20, true),
+            localOffset: view.getUint32(offset + 42, true),
+          });
+          offset += 46 + nameLength + extraLength + commentLength;
+        }
+
+        async function readBytes(name) {
+          const entry = entries.get(name);
+          if (!entry) throw new Error(`Missing ${name}`);
+          const local = entry.localOffset;
+          const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+          const raw = new Uint8Array(arrayBuffer, start, entry.compressedSize);
+          if (entry.method === METHOD.stored) return raw.slice();
+          if (entry.method === METHOD.deflate) return _pipe(raw, new DecompressionStream('deflate-raw'));
+          throw new Error(`Unsupported ZIP compression in ${name}`);
+        }
+
+        return {
+          names: [...entries.keys()],
+          has: (name) => entries.has(name),
+          readBytes,
+          readText: async (name) => new TextDecoder().decode(await readBytes(name)),
+        };
+      }
+
+      function _dosDateTime(date) {
+        const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+        const day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+        return { time, day };
+      }
+
+      /** entries: [{ name, bytes: Uint8Array }] → Blob */
+      async function write(entries) {
+        const encoder = new TextEncoder();
+        const { time, day } = _dosDateTime(new Date());
+        const parts = [];
+        const central = [];
+        let offset = 0;
+        for (const { name, bytes } of entries) {
+          const nameBytes = encoder.encode(name);
+          const method = canCompress() ? METHOD.deflate : METHOD.stored;
+          const data = method === METHOD.deflate ? await _pipe(bytes, new CompressionStream('deflate-raw')) : bytes;
+          const fields = { method, time, day, crc: crc32(bytes), compressedSize: data.length, size: bytes.length, nameLength: nameBytes.length };
+          parts.push(_header(SIGNATURE.local, fields), nameBytes, data);
+          central.push(_header(SIGNATURE.central, Object.assign({ localOffset: offset }, fields)), nameBytes);
+          offset += 30 + nameBytes.length + data.length;
+        }
+        const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, SIGNATURE.end, true);
+        end.setUint16(8, entries.length, true);
+        end.setUint16(10, entries.length, true);
+        end.setUint32(12, centralSize, true);
+        end.setUint32(16, offset, true);
+        return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+      }
+
+      function _header(signature, f) {
+        const isCentral = signature === SIGNATURE.central;
+        const view = new DataView(new ArrayBuffer(isCentral ? 46 : 30));
+        let at = 0;
+        const u16 = (value) => { view.setUint16(at, value, true); at += 2; };
+        const u32 = (value) => { view.setUint32(at, value, true); at += 4; };
+        u32(signature);
+        if (isCentral) u16(20);           // version made by
+        u16(20); u16(0x0800);             // version needed, flags (UTF-8 names)
+        u16(f.method); u16(f.time); u16(f.day);
+        u32(f.crc); u32(f.compressedSize); u32(f.size);
+        u16(f.nameLength); u16(0);        // name length, extra length
+        if (isCentral) { u16(0); u16(0); u16(0); u32(0); u32(f.localOffset); }
+        return new Uint8Array(view.buffer);
+      }
+
+      return { open, write, crc32 };
+    })();
+
+    /* =========================================================================
+       MODULE: libraries
+       Heavy third-party libraries, loaded from a CDN only the first time a
+       file needs them, so index.html stays a single small file. Versions and
+       licenses live here (Three.js URLs are also in the import map in <head>).
+         PDF.js 6.5.438  Apache-2.0  (Mozilla)
+         SheetJS 0.20.3  Apache-2.0  (SheetJS LLC, official CDN)
+         Three.js 0.187  MIT         (three.js authors)
+       ======================================================================= */
+
+    const libraries = (() => {
+      const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
+      const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+      const LABELS = { pdfjs: 'the PDF reader', sheetjs: 'the Excel reader', three: 'the 3D viewer' };
+      const _cache = {};
+
+      const LOADERS = {
+        async pdfjs() {
+          const pdfjs = await import(PDFJS_BASE + 'pdf.min.mjs');
+          pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+          return pdfjs;
+        },
+        sheetjs: () => import(SHEETJS_URL),
+        async three() {
+          const [THREE, gltf, obj, stl, controls] = await Promise.all([
+            import('three'),
+            import('three/addons/loaders/GLTFLoader.js'),
+            import('three/addons/loaders/OBJLoader.js'),
+            import('three/addons/loaders/STLLoader.js'),
+            import('three/addons/controls/OrbitControls.js'),
+          ]);
+          return { THREE, GLTFLoader: gltf.GLTFLoader, OBJLoader: obj.OBJLoader, STLLoader: stl.STLLoader, OrbitControls: controls.OrbitControls };
+        },
+      };
+
+      /** Resolves the library; rejects with a readable message when offline. */
+      function load(name) {
+        if (!_cache[name]) {
+          _cache[name] = LOADERS[name]().catch(err => {
+            delete _cache[name];
+            console.warn(`[libraries] ${name} failed to load`, err);
+            throw new Error(`Couldn't load ${LABELS[name]}. Check your internet connection and try again.`);
+          });
+        }
+        return _cache[name];
+      }
+
+      return { load };
+    })();
+
+    /* =========================================================================
+       MODULE: fileAccess
+       Picking files and saving downloads.
+       ======================================================================= */
+
+    const fileAccess = (() => {
+      /** Opens the system file picker; resolves with a File, or null if cancelled. */
+      function pick(extensions) {
+        return new Promise(resolve => {
+          const input = el('input', { type: 'file', accept: extensions.map(ext => '.' + ext).join(','), class: 'visually-hidden' });
+          input.addEventListener('change', () => { resolve(input.files[0] || null); input.remove(); }, { once: true });
+          input.addEventListener('cancel', () => { resolve(null); input.remove(); }, { once: true });
+          document.body.appendChild(input);
+          input.click();
+        });
+      }
+
+      function download(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const link = el('a', { href: url, download: fileName, class: 'visually-hidden' });
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      const extensionOf = (name) => (name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
+      const baseNameOf = (name) => name.replace(/\.[^.]+$/, '');
+      const safeFileName = (name) => (name || 'untitled').replace(/[^\w\- ]+/g, '').trim() || 'untitled';
+
+      return { pick, download, extensionOf, baseNameOf, safeFileName };
+    })();
+
+    /* =========================================================================
        MODULE: freePadLayers
        Pure functions for creating and transforming FreePad layer arrays.
        Does not touch the DOM. Does not call store.
@@ -1287,10 +1750,14 @@
     /* =========================================================================
        MODULE: penInput
        Pointer event handler for the draw canvas.
-       pen, mouse, touch paths are explicit and separate.
+       pen, mouse, touch paths are explicit and separate. A pen's eraser end
+       (or barrel eraser button) is reported as isEraser on every point.
        ======================================================================= */
 
     const penInput = (() => {
+      const PEN_ERASER_BUTTONS = 32;   // PointerEvent.buttons bit for the pen eraser
+      const PEN_ERASER_BUTTON  = 5;    // PointerEvent.button value for the pen eraser
+
       function mount(canvas, callbacks) {
         const { onStrokeStart, onStrokePoint, onStrokeEnd } = callbacks;
         let _isDrawing = false;
@@ -1300,14 +1767,26 @@
           if (!pressure) return FREEPAD_DEFAULT_STROKE_WIDTH;
           return FREEPAD_MIN_STROKE_WIDTH + (FREEPAD_MAX_STROKE_WIDTH - FREEPAD_MIN_STROKE_WIDTH) * Math.max(0, Math.min(1, pressure));
         }
+        function _isPenEraser(event) {
+          return event.pointerType === 'pen' && ((event.buttons & PEN_ERASER_BUTTONS) !== 0 || event.button === PEN_ERASER_BUTTON);
+        }
         function _makePoint(event) {
           const rect = canvas.getBoundingClientRect();
-          return { x: event.clientX - rect.left, y: event.clientY - rect.top, pressure: event.pressure || 0, strokeWidth: _pressureToWidth(event.pressure), pointerType: event.pointerType };
+          return {
+            x: event.clientX - rect.left, y: event.clientY - rect.top,
+            pressure: event.pressure || 0, strokeWidth: _pressureToWidth(event.pressure),
+            pointerType: event.pointerType, isEraser: _isPenEraser(event),
+          };
         }
         function _shouldDraw(event) {
           if (event.pointerType === 'pen') return true;
           if (event.pointerType === 'mouse' && event.buttons === 1) return true;
           return false;
+        }
+        function _endStroke(event) {
+          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
+          _isDrawing = false; _drawingPointerId = null;
+          if (onStrokeEnd) onStrokeEnd();
         }
 
         function _onPointerDown(event) {
@@ -1324,28 +1803,26 @@
         }
         function _onPointerUp(event) {
           if (event.pointerType === 'touch') { touchLock.handlePointerUp(event); return; }
-          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
-          _isDrawing = false; _drawingPointerId = null;
-          if (onStrokeEnd) onStrokeEnd();
+          _endStroke(event);
         }
         function _onPointerCancel(event) {
           if (event.pointerType === 'touch') { touchLock.handlePointerCancel(event); return; }
-          if (!_isDrawing || event.pointerId !== _drawingPointerId) return;
-          _isDrawing = false; _drawingPointerId = null;
-          if (onStrokeEnd) onStrokeEnd();
+          _endStroke(event);
         }
+        function _onContextMenu(event) { event.preventDefault(); }
 
         canvas.addEventListener('pointerdown',   _onPointerDown);
         canvas.addEventListener('pointermove',   _onPointerMove);
         canvas.addEventListener('pointerup',     _onPointerUp);
         canvas.addEventListener('pointercancel', _onPointerCancel);
-        canvas.addEventListener('contextmenu',   e => e.preventDefault());
+        canvas.addEventListener('contextmenu',   _onContextMenu);
 
         return { unmount() {
           canvas.removeEventListener('pointerdown',   _onPointerDown);
           canvas.removeEventListener('pointermove',   _onPointerMove);
           canvas.removeEventListener('pointerup',     _onPointerUp);
           canvas.removeEventListener('pointercancel', _onPointerCancel);
+          canvas.removeEventListener('contextmenu',   _onContextMenu);
         }};
       }
       return { mount };
@@ -1353,11 +1830,13 @@
 
     /* =========================================================================
        MODULE: drawCanvas
-       SVG-based stroke renderer. Smooth Bézier curves. Undo by stroke.
+       SVG-based stroke renderer. Smooth Bézier curves. Pen and eraser tools;
+       undo reverts the last action (a stroke added or strokes erased).
        ======================================================================= */
 
     const drawCanvas = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
+      const ERASER_RADIUS_PX = 10;
 
       function _svgEl(tag, attrs) {
         const node = document.createElementNS(SVG_NS, tag);
@@ -1365,6 +1844,7 @@
         return node;
       }
       function _makeStrokeId() { return 'stroke_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+      const _meanWidth = (points) => points.reduce((sum, p) => sum + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / points.length;
 
       function _pointsToPath(points) {
         if (!points.length) return '';
@@ -1380,96 +1860,403 @@
         return d;
       }
 
-      function mount(container, { strokes: initialStrokes, color, onStrokesChange }) {
+      function _strokePath(stroke) {
+        return _svgEl('path', {
+          d: _pointsToPath(stroke.points), fill: 'none',
+          stroke: stroke.color || '#ffffff', 'stroke-width': _meanWidth(stroke.points),
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+          'data-stroke-id': stroke.id,
+        });
+      }
+
+      /** Pure: true if the eraser at (x, y) touches the stroke. */
+      function isStrokeHit(stroke, x, y) {
+        const reach = ERASER_RADIUS_PX + _meanWidth(stroke.points) / 2;
+        return stroke.points.some(point => Math.hypot(point.x - x, point.y - y) <= reach);
+      }
+
+      /** Read-only rendering for layers that are not being edited. */
+      function renderStatic(container, strokes) {
+        const svg = _svgEl('svg', { class: 'freepad-draw-canvas freepad-draw-canvas--static' });
+        (strokes || []).filter(stroke => stroke.points && stroke.points.length).forEach(stroke => svg.appendChild(_strokePath(stroke)));
+        container.appendChild(svg);
+        return { dispose() { svg.remove(); } };
+      }
+
+      function mount(container, { strokes: initialStrokes, color, tool, onStrokesChange }) {
         let _strokes = (initialStrokes || []).slice();
-        let _currentStroke = null;
+        const _history = [];
+        let _current = null;          // stroke being drawn
         let _currentPathEl = null;
-        let _currentColor  = color || '#000000';
+        let _erasing = null;          // { before: strokes snapshot, count } while erasing
+        let _color = color || '#ffffff';
+        let _tool = tool || 'pen';
 
         const svg = _svgEl('svg', { class: 'freepad-draw-canvas', 'touch-action': 'none' });
         container.appendChild(svg);
+        _redraw();
 
-        // Render existing strokes
-        _strokes.forEach(stroke => _renderStroke(stroke));
+        function _redraw() {
+          while (svg.firstChild) svg.removeChild(svg.firstChild);
+          _strokes.filter(stroke => stroke.points && stroke.points.length).forEach(stroke => svg.appendChild(_strokePath(stroke)));
+        }
 
-        function _renderStroke(stroke) {
-          if (!stroke.points || !stroke.points.length) return;
-          const meanW = stroke.points.reduce((s, p) => s + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / stroke.points.length;
-          const path = _svgEl('path', {
-            d: _pointsToPath(stroke.points), fill: 'none',
-            stroke: stroke.color || '#000000', 'stroke-width': meanW,
-            'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-            'data-stroke-id': stroke.id,
+        function _commit() { if (onStrokesChange) onStrokesChange(_strokes); }
+
+        function _eraseAt(point) {
+          _strokes = _strokes.filter(stroke => {
+            if (!isStrokeHit(stroke, point.x, point.y)) return true;
+            _erasing.count++;
+            const pathEl = svg.querySelector(`[data-stroke-id="${stroke.id}"]`);
+            if (pathEl) pathEl.remove();
+            return false;
           });
-          svg.appendChild(path);
+        }
+
+        function _startPen(point) {
+          _current = { id: _makeStrokeId(), color: _color, points: [point] };
+          _currentPathEl = _svgEl('path', { fill: 'none', stroke: _color, 'stroke-width': point.strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+          svg.appendChild(_currentPathEl);
+        }
+
+        function _finishPen() {
+          if (_current.points.length > 1) {
+            _currentPathEl.setAttribute('data-stroke-id', _current.id);
+            _strokes = _strokes.concat([_current]);
+            _history.push({ type: 'add', stroke: _current });
+            _commit();
+          } else {
+            _currentPathEl.remove();
+          }
+          _current = null; _currentPathEl = null;
         }
 
         const input = penInput.mount(svg, {
           onStrokeStart(point) {
-            _currentStroke = { id: _makeStrokeId(), color: _currentColor, points: [point] };
-            _currentPathEl = _svgEl('path', { fill: 'none', stroke: _currentColor, 'stroke-width': point.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-            svg.appendChild(_currentPathEl);
+            if (_tool === 'eraser' || point.isEraser) { _erasing = { before: _strokes.slice(), count: 0 }; _eraseAt(point); return; }
+            _startPen(point);
           },
           onStrokePoint(point) {
-            if (!_currentStroke || !_currentPathEl) return;
-            _currentStroke.points.push(point);
-            _currentPathEl.setAttribute('d', _pointsToPath(_currentStroke.points));
-            const mean = _currentStroke.points.reduce((s, p) => s + (p.strokeWidth || FREEPAD_DEFAULT_STROKE_WIDTH), 0) / _currentStroke.points.length;
-            _currentPathEl.setAttribute('stroke-width', mean);
+            if (_erasing) { _eraseAt(point); return; }
+            if (!_current) return;
+            _current.points.push(point);
+            _currentPathEl.setAttribute('d', _pointsToPath(_current.points));
+            _currentPathEl.setAttribute('stroke-width', _meanWidth(_current.points));
           },
           onStrokeEnd() {
-            if (!_currentStroke) return;
-            if (_currentStroke.points.length > 1) {
-              _strokes = _strokes.concat([_currentStroke]);
-              if (onStrokesChange) onStrokesChange(_strokes);
-            } else {
-              svg.removeChild(_currentPathEl);
+            if (_erasing) {
+              if (_erasing.count) { _history.push({ type: 'erase', before: _erasing.before }); _commit(); }
+              _erasing = null;
+              return;
             }
-            _currentStroke = null; _currentPathEl = null;
+            if (_current) _finishPen();
           },
         });
 
-        return {
-          undo() {
+        /** Reverts the last action; with no history (fresh mount) removes the newest stroke. */
+        function undo() {
+          const action = _history.pop();
+          if (!action) {
             if (!_strokes.length) return;
-            const removed = _strokes[_strokes.length - 1];
             _strokes = _strokes.slice(0, -1);
-            const pathEl = svg.querySelector(`[data-stroke-id="${removed.id}"]`);
-            if (pathEl) svg.removeChild(pathEl);
-            if (onStrokesChange) onStrokesChange(_strokes);
-          },
-          setColor(c) { _currentColor = c; },
-          unmount() { input.unmount(); if (svg.parentNode) svg.parentNode.removeChild(svg); },
+          } else if (action.type === 'add') {
+            _strokes = _strokes.filter(stroke => stroke !== action.stroke);
+          } else {
+            _strokes = action.before;
+          }
+          _redraw();
+          _commit();
+        }
+
+        return {
+          undo,
+          setColor(next) { _color = next; },
+          setTool(next) { _tool = next; svg.classList.toggle('is-erasing', next === 'eraser'); },
+          unmount() { input.unmount(); svg.remove(); },
         };
       }
 
-      return { mount };
+      return { mount, renderStatic, isStrokeHit };
+    })();
+
+    /* =========================================================================
+       MODULE: layerRenderers
+       Draws one non-drawing FreePad layer into a host element. Every renderer
+       returns { dispose }. `resolveAsset(id, mime)` supplies stored files, so
+       the same renderers also draw layers inside a nested .fpad.
+       ======================================================================= */
+
+    const layerRenderers = (() => {
+      const MAX_PDF_PAGES = 60;
+      const MAX_TABLE_ROWS = 500;
+      const MODEL_COLOR = 0xd8d2c4;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const NO_OP = { dispose() {} };
+
+      function _objectUrl(blob) {
+        const url = URL.createObjectURL(blob);
+        return { url, dispose() { URL.revokeObjectURL(url); } };
+      }
+
+      async function image(layer, host, { resolveAsset }) {
+        const source = _objectUrl(await resolveAsset(layer.content.assetId, layer.content.mime));
+        host.appendChild(el('img', { class: 'freepad-layer__image', src: source.url, alt: layer.name, draggable: false }));
+        return source;
+      }
+
+      function documentLayer(layer, host) {
+        host.appendChild(el('article', { class: 'freepad-layer__panel freepad-layer__document' }, fileFormats.sanitizeHtml(layer.content.html || '')));
+        return NO_OP;
+      }
+
+      function table(rows) {
+        return el('table', { class: 'freepad-layer__table' }, el('tbody', {},
+          rows.slice(0, MAX_TABLE_ROWS).map(row => el('tr', {}, row.map(cell => el('td', { text: String(cell) }))))));
+      }
+
+      function sheet(layer, host) {
+        host.appendChild(el('div', { class: 'freepad-layer__panel' }, table(layer.content.rows || [])));
+        return NO_OP;
+      }
+
+      function code(layer, host) {
+        host.appendChild(el('pre', { class: 'freepad-layer__panel freepad-layer__code', text: layer.content.text || '' }));
+        return NO_OP;
+      }
+
+      async function media(layer, host, { resolveAsset }, tag) {
+        const source = _objectUrl(await resolveAsset(layer.content.assetId, layer.content.mime));
+        const player = el(tag, { class: `freepad-layer__${tag}`, src: source.url, controls: true, playsInline: true, preload: 'metadata' });
+        host.appendChild(tag === 'audio'
+          ? el('div', { class: 'freepad-layer__panel freepad-layer__audio-card' }, svgIcon('audio'), el('span', { text: layer.name }), player)
+          : player);
+        return { dispose() { player.pause(); source.dispose(); } };
+      }
+
+      async function pdf(layer, host, { resolveAsset }) {
+        const pdfjs = await libraries.load('pdfjs');
+        const blob = await resolveAsset(layer.content.assetId, layer.content.mime);
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+        const documentProxy = await loadingTask.promise;
+        const column = el('div', { class: 'freepad-layer__panel freepad-layer__pdf' });
+        host.appendChild(column);
+        const width = Math.max(320, host.clientWidth - 48);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        for (let number = 1; number <= Math.min(documentProxy.numPages, MAX_PDF_PAGES); number++) {
+          const page = await documentProxy.getPage(number);
+          const viewport = page.getViewport({ scale: (width / page.getViewport({ scale: 1 }).width) * pixelRatio });
+          const canvas = el('canvas', { class: 'freepad-layer__pdf-page', width: viewport.width, height: viewport.height });
+          column.appendChild(canvas);
+          await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport }).promise;
+        }
+        return { dispose() { loadingTask.destroy(); } };
+      }
+
+      async function _loadModel(lib, blob, fileName) {
+        const ext = fileAccess.extensionOf(fileName);
+        const buffer = await blob.arrayBuffer();
+        const material = new lib.THREE.MeshStandardMaterial({ color: MODEL_COLOR, roughness: 0.65, metalness: 0.05 });
+        if (ext === 'stl') return new lib.THREE.Mesh(new lib.STLLoader().parse(buffer), material);
+        if (ext === 'obj') {
+          const object = new lib.OBJLoader().parse(new TextDecoder().decode(buffer));
+          object.traverse(child => { if (child.isMesh) child.material = material; });
+          return object;
+        }
+        return new Promise((resolve, reject) => new lib.GLTFLoader().parse(buffer, '', gltf => resolve(gltf.scene), reject));
+      }
+
+      async function model3d(layer, host, { resolveAsset, isInteractive }) {
+        const lib = await libraries.load('three');
+        const { THREE } = lib;
+        const object = await _loadModel(lib, await resolveAsset(layer.content.assetId, layer.content.mime), layer.content.fileName || '');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.domElement.className = 'freepad-layer__model';
+        host.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.6));
+        const key = new THREE.DirectionalLight(0xffffff, 1.8);
+        key.position.set(3, 5, 4);
+        scene.add(key, object);
+        const box = new THREE.Box3().setFromObject(object);
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
+        object.position.sub(box.getCenter(new THREE.Vector3()));
+        const camera = new THREE.PerspectiveCamera(40, 1, size / 100, size * 100);
+        camera.position.set(size * 0.6, size * 0.45, size * 0.9);
+        const controls = new lib.OrbitControls(camera, renderer.domElement);
+        controls.enabled = isInteractive;
+        const draw = () => renderer.render(scene, camera);
+        const resize = () => {
+          renderer.setSize(host.clientWidth, host.clientHeight, false);
+          camera.aspect = host.clientWidth / Math.max(1, host.clientHeight);
+          camera.updateProjectionMatrix();
+          draw();
+        };
+        controls.addEventListener('change', draw);
+        const observer = new ResizeObserver(resize);
+        observer.observe(host);
+        resize();
+        return { dispose() { observer.disconnect(); controls.dispose(); renderer.dispose(); } };
+      }
+
+      /* ---- DXF ---- */
+
+      function _svg(tag, attrs) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+        return node;
+      }
+
+      function _arcPath(cx, cy, r, startDeg, endDeg) {
+        const sweep = ((endDeg - startDeg) % 360 + 360) % 360 || 360;
+        const start = [cx + r * Math.cos(startDeg * Math.PI / 180), cy + r * Math.sin(startDeg * Math.PI / 180)];
+        const end = [cx + r * Math.cos((startDeg + sweep) * Math.PI / 180), cy + r * Math.sin((startDeg + sweep) * Math.PI / 180)];
+        return `M${start[0]} ${start[1]}A${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${end[0]} ${end[1]}`;
+      }
+
+      /** DXF entity → [svg element, bounding points]. */
+      function _dxfEntity(entity) {
+        const v = entity.values;
+        const [p] = entity.points;
+        switch (entity.type) {
+          case 'LINE': return [_svg('line', { x1: p[0], y1: p[1], x2: v.x2, y2: v.y2 }), [p, [v.x2, v.y2]]];
+          case 'LWPOLYLINE':
+          case 'POLYLINE':
+          case 'SPLINE': {
+            const closed = (v.flags & 1) === 1;
+            return [_svg(closed ? 'polygon' : 'polyline', { points: entity.points.map(q => q.join(',')).join(' ') }), entity.points];
+          }
+          case 'CIRCLE': return [_svg('circle', { cx: p[0], cy: p[1], r: v.c40 }), [[p[0] - v.c40, p[1] - v.c40], [p[0] + v.c40, p[1] + v.c40]]];
+          case 'ARC': return [_svg('path', { d: _arcPath(p[0], p[1], v.c40, v.c50, v.c51) }), [[p[0] - v.c40, p[1] - v.c40], [p[0] + v.c40, p[1] + v.c40]]];
+          case 'ELLIPSE': {
+            const rx = Math.hypot(v.x2, v.y2);
+            const angle = Math.atan2(v.y2, v.x2) * 180 / Math.PI;
+            return [_svg('ellipse', { cx: p[0], cy: p[1], rx, ry: rx * (v.c40 || 1), transform: `rotate(${angle} ${p[0]} ${p[1]})` }), [[p[0] - rx, p[1] - rx], [p[0] + rx, p[1] + rx]]];
+          }
+          case 'POINT': return [_svg('circle', { cx: p[0], cy: p[1], r: 0.5 }), [p]];
+          case 'TEXT':
+          case 'MTEXT': {
+            const height = v.c40 || 2.5;
+            const text = _svg('text', { x: p[0], y: -p[1], 'font-size': height, transform: 'scale(1,-1)' });
+            text.textContent = (v.text || '').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '');
+            return [text, [p, [p[0] + height * text.textContent.length * 0.6, p[1] + height]]];
+          }
+          default: return [null, []];
+        }
+      }
+
+      async function dxf(layer, host, { resolveAsset }) {
+        const text = await (await resolveAsset(layer.content.assetId, layer.content.mime)).text();
+        const group = _svg('g', { class: 'freepad-layer__dxf-lines' });
+        const bounds = [];
+        for (const entity of fileFormats.parseDxf(text)) {
+          if (!entity.points.length) continue;
+          const [node, points] = _dxfEntity(entity);
+          if (!node) continue;
+          group.appendChild(node);
+          bounds.push(...points.filter(point => point.every(Number.isFinite)));
+        }
+        if (!bounds.length) throw new Error('This DXF has no drawable lines, arcs or circles');
+        const xs = bounds.map(point => point[0]);
+        const ys = bounds.map(point => point[1]);
+        const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const margin = Math.max(maxX - minX, maxY - minY) * 0.04 || 1;
+        const svg = _svg('svg', { class: 'freepad-layer__dxf', viewBox: `${minX - margin} ${-maxY - margin} ${maxX - minX + 2 * margin} ${maxY - minY + 2 * margin}` });
+        group.setAttribute('transform', 'scale(1,-1)');
+        svg.appendChild(group);
+        host.appendChild(svg);
+        return NO_OP;
+      }
+
+      /* ---- nested .fpad ---- */
+
+      function _summary(parsed) {
+        const { type, data } = parsed;
+        if (type === 'doc') return el('article', { class: 'freepad-layer__document' }, fileFormats.sanitizeHtml(data.html));
+        if (type === 'sheet') {
+          const rows = Array.from({ length: Math.min(data.rows, MAX_TABLE_ROWS) }, (_, r) =>
+            Array.from({ length: data.cols }, (__, c) => data.cells[formulas.refOf(r, c)] || ''));
+          return table(rows.filter(row => row.some(Boolean)));
+        }
+        if (type === 'slides') return el('ol', { class: 'freepad-layer__list' }, data.slides.map(slide => el('li', {}, el('strong', { text: slide.title }), el('div', { text: slide.body }))));
+        if (type === 'todo') return el('ul', { class: 'freepad-layer__list' }, data.items.map(item => el('li', { text: (item.done ? '☑ ' : '☐ ') + item.text })));
+        if (type === 'model') return el('p', { text: `3D model with ${data.shapes.length} shape${data.shapes.length === 1 ? '' : 's'}. Open the .fpad to edit it.` });
+        return null;
+      }
+
+      async function fpad(layer, host, { resolveAsset, isInteractive }) {
+        const parsed = await fpadFile.parse(await (await resolveAsset(layer.content.assetId, layer.content.mime)).arrayBuffer());
+        if (parsed.type !== 'freepad') {
+          host.appendChild(el('div', { class: 'freepad-layer__panel' }, el('h3', { class: 'freepad-layer__title', text: parsed.title }), _summary(parsed)));
+          return NO_OP;
+        }
+        const disposers = [];
+        for (const nested of parsed.data.layers.filter(item => item.isVisible)) {
+          const nestedHost = el('div', { class: 'freepad-layer' });
+          host.appendChild(nestedHost);
+          disposers.push(await render(nested, nestedHost, { resolveAsset: parsed.readAsset, isInteractive: false }));
+        }
+        return { dispose() { disposers.forEach(item => item.dispose()); } };
+      }
+
+      const RENDERERS = {
+        draw: (layer, host) => drawCanvas.renderStatic(host, layer.content.strokes),
+        image, doc: documentLayer, sheet, json: code, xml: code, pdf, model3d, dxf, fpad,
+        audio: (layer, host, options) => media(layer, host, options, 'audio'),
+        video: (layer, host, options) => media(layer, host, options, 'video'),
+      };
+
+      /** Renders a layer; failures show in the layer and as a toast instead of breaking the canvas. */
+      async function render(layer, host, options) {
+        try {
+          if (!RENDERERS[layer.type]) throw new Error(`Unknown layer type ${layer.type}`);
+          return await RENDERERS[layer.type](layer, host, options);
+        } catch (err) {
+          host.appendChild(el('div', { class: 'freepad-layer__panel freepad-layer__error', text: `${layer.name}: ${err.message}` }));
+          notify.show(err.message, { isError: true });
+          return NO_OP;
+        }
+      }
+
+      return { render };
     })();
 
     /* =========================================================================
        MODULE: freePadView
-       Main render function for FreePad documents.
-       Returns a full-screen DOM node. Mounts drawCanvas on the active layer.
+       Main render function for FreePad documents. Every visible layer is
+       drawn in a stack (bottom to top); only the active, unlocked layer takes
+       input. Toolbar: pen, eraser and color for drawing layers; import, touch
+       lock and undo always. Layer panel: reorder, show/hide, lock, delete.
        ======================================================================= */
 
     const freePadView = (() => {
       function _getTools(layerType) {
         const common = [
-          { id: 'lock', icon: 'lock', label: 'Touch Lock', action: 'toggleLock' },
-          { id: 'undo', icon: 'undo', label: 'Undo',       action: 'undo'       },
+          { id: 'import', icon: 'import', label: 'Import a file as a layer', action: 'importFile' },
+          { id: 'lock',   icon: 'lock',   label: 'Touch Lock',               action: 'toggleLock' },
+          { id: 'undo',   icon: 'undo',   label: 'Undo',                     action: 'undo'       },
         ];
         const specific = {
-          draw: [{ id: 'color', icon: null, label: 'Color', action: 'pickColor', isColorSwatch: true }],
+          draw: [
+            { id: 'pen',    icon: 'pen',    label: 'Pen',    action: 'toolPen' },
+            { id: 'eraser', icon: 'eraser', label: 'Eraser (the pen eraser end also works)', action: 'toolEraser' },
+            { id: 'color',  icon: null,     label: 'Color',  action: 'pickColor', isColorSwatch: true },
+          ],
         };
         return (specific[layerType] || []).concat(common);
       }
+
+      const importExtensions = () => FREEPAD_LAYER_TYPES.flatMap(type => type.extensions || []);
 
       function render(doc, onBack) {
         let _layers     = (doc.data.layers || []).slice();
         let _activeId   = _layers.length ? _layers[_layers.length - 1].id : null;
         let _isPanelOpen = true;
         let _activeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim();
+        let _activeTool  = 'pen';
         let _activeDrawCanvas = null;
+        let _renderToken = 0;
+        let _disposers = [];
 
         function _persistLayers(newLayers) {
           _layers = newLayers;
@@ -1483,31 +2270,57 @@
 
         const root = el('div', { class: 'freepad freepad--panel-open' });
 
+        // ── Layer actions ─────────────────────────────────────────────────────
+        function _moveLayer(id, delta) {
+          const index = _layers.findIndex(layer => layer.id === id);
+          const target = index + delta;
+          if (index < 0 || target < 0 || target >= _layers.length) return;
+          const next = _layers.slice();
+          [next[index], next[target]] = [next[target], next[index]];
+          _persistLayers(next);
+          _rerenderAll();
+        }
+
+        function _deleteLayer(layer) {
+          if (!confirm(`Delete layer "${layer.name}"?`)) return;
+          let next = freePadLayers.removeLayer(_layers, layer.id);
+          if (!next.length) next = [freePadLayers.createLayer('draw', 'Drawing')];
+          if (_activeId === layer.id) _activeId = next[next.length - 1].id;
+          _persistLayers(next);
+          if (layer.content.assetId) assetStore.remove(layer.content.assetId).catch(err => console.warn('[FreePad] Asset cleanup failed:', err));
+          _rerenderAll();
+        }
+
+        function _layerButton(icon, title, onClick, isOn) {
+          return el('button', {
+            type: 'button',
+            class: 'freepad__layer-ctrl-btn' + (isOn ? ' freepad__layer-ctrl-btn--on' : ''),
+            title,
+            onclick: (event) => { event.stopPropagation(); onClick(); },
+          }, svgIcon(icon));
+        }
+
         // ── Layer item factory ────────────────────────────────────────────────
         function _makeLayerItem(layer) {
           const typeDef = FREEPAD_LAYER_TYPES.find(t => t.type === layer.type);
-          const icon    = svgIcon(typeDef ? typeDef.icon : 'doc');
           const isActive = layer.id === _activeId;
-
-          const visBtn = el('button', {
-            class: 'freepad__layer-ctrl-btn' + (layer.isVisible ? ' freepad__layer-ctrl-btn--on' : ''),
-            title: layer.isVisible ? 'Hide' : 'Show',
-            onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerVisibility(_layers, layer.id, !layer.isVisible)); _rerenderLayers(); },
-          }, svgIcon(layer.isVisible ? 'eye' : 'eye-off'));
-
-          const lockBtn = el('button', {
-            class: 'freepad__layer-ctrl-btn' + (layer.isLocked ? ' freepad__layer-ctrl-btn--on' : ''),
-            title: layer.isLocked ? 'Unlock' : 'Lock',
-            onclick: (e) => { e.stopPropagation(); _persistLayers(freePadLayers.setLayerLocked(_layers, layer.id, !layer.isLocked)); _rerenderLayers(); },
-          }, svgIcon(layer.isLocked ? 'lock' : 'unlock'));
-
           return el('div', {
             class: 'freepad__layer-item' + (isActive ? ' freepad__layer-item--active' : ''),
             onclick: () => { _activeId = layer.id; _rerenderAll(); },
           },
-            el('span', { class: 'freepad__layer-icon' }, icon),
-            el('span', { class: 'freepad__layer-name', text: layer.name }),
-            el('div',  { class: 'freepad__layer-controls' }, visBtn, lockBtn),
+            el('span', { class: 'freepad__layer-icon' }, svgIcon(typeDef ? typeDef.icon : 'doc')),
+            el('span', { class: 'freepad__layer-name', text: layer.name, title: layer.name }),
+            el('div',  { class: 'freepad__layer-controls' },
+              _layerButton('chevron-up', 'Move up', () => _moveLayer(layer.id, 1)),
+              _layerButton('chevron-down', 'Move down', () => _moveLayer(layer.id, -1)),
+              _layerButton(layer.isVisible ? 'eye' : 'eye-off', layer.isVisible ? 'Hide' : 'Show', () => {
+                _persistLayers(freePadLayers.setLayerVisibility(_layers, layer.id, !layer.isVisible)); _rerenderAll();
+              }, layer.isVisible),
+              _layerButton(layer.isLocked ? 'lock' : 'unlock', layer.isLocked ? 'Unlock' : 'Lock', () => {
+                _persistLayers(freePadLayers.setLayerLocked(_layers, layer.id, !layer.isLocked)); _rerenderAll();
+              }, layer.isLocked),
+              _layerButton('trash', 'Delete layer', () => _deleteLayer(layer)),
+            ),
           );
         }
 
@@ -1515,64 +2328,84 @@
         function _rerenderLayers() {
           const list = root.querySelector('.freepad__layer-list');
           if (!list) return;
-          while (list.firstChild) list.removeChild(list.firstChild);
-          _layers.slice().reverse().forEach(layer => list.appendChild(_makeLayerItem(layer)));
+          list.replaceChildren(..._layers.slice().reverse().map(_makeLayerItem));
+        }
+
+        function _toolButtonClass(tool) {
+          const isOn = (tool.id === 'lock' && touchLock.isLocked()) || tool.id === _activeTool;
+          return 'freepad__tool-btn' + (isOn ? ' freepad__tool-btn--active' : '');
         }
 
         function _rerenderToolbar() {
           const toolsEl = root.querySelector('.freepad__toolbar-tools');
           if (!toolsEl) return;
-          while (toolsEl.firstChild) toolsEl.removeChild(toolsEl.firstChild);
           const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
-          const tools = activeLayer ? _getTools(activeLayer.type) : [];
-          for (const tool of tools) {
-            if (tool.isColorSwatch) {
-              toolsEl.appendChild(el('input', {
-                type: 'color', class: 'freepad__tool-color', value: _activeColor, title: 'Pen color',
-                oninput: (e) => { _activeColor = e.target.value; if (_activeDrawCanvas) _activeDrawCanvas.setColor(_activeColor); },
-              }));
-            } else {
-              toolsEl.appendChild(el('button', {
-                class: 'freepad__tool-btn' + (tool.id === 'lock' && touchLock.isLocked() ? ' freepad__tool-btn--active' : ''),
-                title: tool.label,
-                onclick: () => _handleToolAction(tool.action),
-              }, tool.icon ? svgIcon(tool.icon) : tool.label));
-            }
-          }
+          const tools = _getTools(activeLayer ? activeLayer.type : null);
+          toolsEl.replaceChildren(...tools.map(tool => (tool.isColorSwatch
+            ? el('input', {
+              type: 'color', class: 'freepad__tool-color', value: _activeColor, title: 'Pen color',
+              oninput: (e) => { _activeColor = e.target.value; if (_activeDrawCanvas) _activeDrawCanvas.setColor(_activeColor); },
+            })
+            : el('button', { type: 'button', class: _toolButtonClass(tool), title: tool.label, onclick: () => _handleToolAction(tool.action) }, svgIcon(tool.icon)))));
+        }
+
+        function _setTool(tool) {
+          _activeTool = tool;
+          if (_activeDrawCanvas) _activeDrawCanvas.setTool(tool);
+          _rerenderToolbar();
         }
 
         function _handleToolAction(action) {
-          if (action === 'toggleLock')  { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
-          else if (action === 'undo')   { _undo(); }
+          if (action === 'toggleLock')      { touchLock.toggle(); _rerenderToolbar(); _rerenderLockIndicator(); }
+          else if (action === 'undo')       { _undo(); }
+          else if (action === 'toolPen')    { _setTool('pen'); }
+          else if (action === 'toolEraser') { _setTool('eraser'); }
+          else if (action === 'importFile') { _importFile(); }
         }
 
         function _rerenderLockIndicator() {
           const ind = root.querySelector('.freepad__lock-indicator');
           if (!ind) return;
           ind.classList.toggle('freepad__lock-indicator--visible', touchLock.isLocked());
-          while (ind.firstChild) ind.removeChild(ind.firstChild);
-          if (touchLock.isLocked()) ind.append(svgIcon('lock'), 'Touch locked — pen active');
+          ind.replaceChildren(...(touchLock.isLocked() ? [svgIcon('lock'), 'Touch locked — pen active'] : []));
         }
 
+        function _disposeLayers() {
+          _renderToken++;
+          _disposers.forEach(item => {
+            try { item.dispose(); } catch (err) { console.warn('[FreePad] Layer cleanup failed:', err); }
+          });
+          _disposers = [];
+          if (_activeDrawCanvas) { _activeDrawCanvas.unmount(); _activeDrawCanvas = null; }
+        }
+
+        function _mountActiveDraw(layer, host) {
+          _activeDrawCanvas = drawCanvas.mount(host, {
+            strokes: layer.content.strokes || [],
+            color: _activeColor,
+            tool: _activeTool,
+            onStrokesChange: (newStrokes) => _persistLayers(freePadLayers.updateLayerContent(_layers, layer.id, { strokes: newStrokes })),
+          });
+          _activeDrawCanvas.setTool(_activeTool);
+        }
+
+        /** Draws every visible layer bottom to top; the active unlocked layer is interactive. */
         function _rerenderCanvas() {
           const area = root.querySelector('.freepad__canvas-area');
           if (!area) return;
-          if (_activeDrawCanvas) { _activeDrawCanvas.unmount(); _activeDrawCanvas = null; }
-          // Remove all canvas children except the lock indicator
-          const indicator = area.querySelector('.freepad__lock-indicator');
-          while (area.firstChild) area.removeChild(area.firstChild);
-          if (indicator) area.appendChild(indicator);
-
-          const activeLayer = freePadLayers.getActiveLayer(_layers, _activeId);
-          if (!activeLayer) return;
-
-          if (activeLayer.type === 'draw') {
-            _activeDrawCanvas = drawCanvas.mount(area, {
-              strokes: activeLayer.content.strokes || [],
-              color:   _activeColor,
-              onStrokesChange: (newStrokes) => {
-                _persistLayers(freePadLayers.updateLayerContent(_layers, activeLayer.id, { strokes: newStrokes }));
-              },
+          _disposeLayers();
+          const token = _renderToken;
+          const stack = el('div', { class: 'freepad__stack' });
+          area.querySelectorAll('.freepad__stack').forEach(old => old.remove());
+          area.prepend(stack);
+          for (const layer of _layers.filter(item => item.isVisible)) {
+            const isInteractive = layer.id === _activeId && !layer.isLocked;
+            const host = el('div', { class: 'freepad-layer' + (isInteractive ? ' is-interactive' : ''), dataset: { layerType: layer.type } });
+            stack.appendChild(host);
+            if (layer.type === 'draw' && isInteractive) { _mountActiveDraw(layer, host); continue; }
+            layerRenderers.render(layer, host, { resolveAsset: assetStore.get, isInteractive }).then(disposer => {
+              if (token === _renderToken) _disposers.push(disposer);
+              else disposer.dispose();
             });
           }
         }
@@ -1585,6 +2418,24 @@
           root.classList.toggle('freepad--panel-open', _isPanelOpen);
         }
 
+        async function _importFile() {
+          const file = await fileAccess.pick(importExtensions());
+          if (!file) return;
+          try {
+            notify.show(`Importing ${file.name}…`);
+            const layer = await importers.toLayer(file);
+            _activeId = layer.id;
+            _persistLayers(_layers.concat([layer]));
+            _rerenderAll();
+          } catch (err) {
+            notify.show(err.message, { isError: true });
+          }
+        }
+
+        function _saveFpad() {
+          fpadFile.save(doc).catch(err => notify.show(`Couldn't save: ${err.message}`, { isError: true }));
+        }
+
         // ── Build DOM ─────────────────────────────────────────────────────────
         const addLayer = () => {
           const layer = freePadLayers.createLayer('draw');
@@ -1594,46 +2445,36 @@
         };
 
         const topbar = el('header', { class: 'freepad__topbar' },
-          el('button', { class: 'freepad__topbar-btn', title: 'Back', onclick: onBack }, svgIcon('back')),
+          el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Back', onclick: () => { _disposeLayers(); onBack(); } }, svgIcon('back')),
           el('span',   { class: 'freepad__topbar-title', text: doc.title || 'Untitled FreePad' }),
-          el('button', { class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
+          el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Save as .fpad', onclick: _saveFpad }, svgIcon('download')),
+          el('button', { type: 'button', class: 'freepad__topbar-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
         );
 
-        const toolbar = el('div', { class: 'freepad__toolbar' },
-          el('div', { class: 'freepad__toolbar-tools' }),
-        );
-
+        const toolbar = el('div', { class: 'freepad__toolbar' }, el('div', { class: 'freepad__toolbar-tools' }));
         const lockIndicator = el('div', { class: 'freepad__lock-indicator' });
         const canvasArea = el('div', { class: 'freepad__canvas-area' }, lockIndicator);
 
-        const layerList = el('div', { class: 'freepad__layer-list' });
         const layerPanel = el('aside', { class: 'freepad__layer-panel' },
           el('div', { class: 'freepad__layer-panel-header' },
             el('span', { text: 'Layers' }),
-            el('button', { class: 'freepad__layer-add-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
+            el('button', { type: 'button', class: 'freepad__layer-add-btn', title: 'Add draw layer', onclick: addLayer }, svgIcon('plus')),
           ),
-          layerList,
+          el('div', { class: 'freepad__layer-list' }),
         );
 
-        const panelTab = el('button', { class: 'freepad__layer-tab', title: 'Toggle layers', onclick: () => {
+        const panelTab = el('button', { type: 'button', class: 'freepad__layer-tab', title: 'Toggle layers', onclick: () => {
           _isPanelOpen = !_isPanelOpen;
           root.classList.toggle('freepad--panel-open', _isPanelOpen);
-          while (panelTab.firstChild) panelTab.removeChild(panelTab.firstChild);
-          panelTab.appendChild(svgIcon(_isPanelOpen ? 'chevron-right' : 'chevron-left'));
+          panelTab.replaceChildren(svgIcon(_isPanelOpen ? 'chevron-right' : 'chevron-left'));
         }}, svgIcon('chevron-right'));
 
-        root.appendChild(topbar);
-        root.appendChild(toolbar);
-        root.appendChild(canvasArea);
-        root.appendChild(layerPanel);
-        root.appendChild(panelTab);
+        root.append(topbar, toolbar, canvasArea, layerPanel, panelTab);
 
-        // Create initial draw layer if doc is empty
         if (_layers.length === 0) {
           const initial = freePadLayers.createLayer('draw', 'Drawing');
-          _layers = [initial];
           _activeId = initial.id;
-          _persistLayers(_layers);
+          _persistLayers([initial]);
         }
 
         _rerenderAll();
@@ -2346,15 +3187,6 @@
         return Math.abs(area / 2);
       }
 
-      function downloadBlob(blob, fileName) {
-        const url = URL.createObjectURL(blob);
-        const link = el('a', { href: url, download: fileName });
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
       /** One labelled slider row; reused for every numeric shape property. */
       function rangeRow(label, value, min, max, step, onInput) {
         const input = el('input', { type: 'range', min, max, step, value, oninput: (event) => onInput(Number(event.target.value)) });
@@ -2525,8 +3357,8 @@
           setStatus('Building mesh…');
           await new Promise(resolve => setTimeout(resolve, 30));
           const { buffer, triangleCount } = modelMesher.toStl(data.shapes, data.blend, STL_RESOLUTION);
-          const baseName = (doc.title || 'model').replace(/[^\w\- ]+/g, '').trim() || 'model';
-          downloadBlob(new Blob([buffer], { type: 'model/stl' }), `${baseName}.stl`);
+          const baseName = fileAccess.safeFileName(doc.title || 'model');
+          fileAccess.download(new Blob([buffer], { type: 'model/stl' }), `${baseName}.stl`);
           setStatus(`Exported ${triangleCount.toLocaleString()} triangles`);
         }
 
@@ -2754,6 +3586,856 @@
     })();
 
     /* =========================================================================
+       MODULE: fileFormats
+       Readers that turn file contents into plain data or safe DOM. Nothing
+       here inserts untrusted markup: HTML is rebuilt element by element from
+       an allow-list, everything else becomes text nodes via el().
+       DOCX, PPTX, ODP and DXF readers are our own (Mammoth.js is BSD-2-Clause,
+       which is not on the permitted license list).
+       ======================================================================= */
+
+    const fileFormats = (() => {
+      /* ---- safe HTML ---- */
+
+      const ALLOWED_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 's',
+        'ul', 'ol', 'li', 'br', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'a', 'hr']);
+      const DROPPED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
+        'noscript', 'form', 'input', 'button', 'select', 'textarea', 'link', 'meta', 'head', 'title', 'canvas', 'video', 'audio', 'img']);
+      const isSafeUrl = (url) => /^(https?:|mailto:)/i.test(url.trim());
+
+      function _cleanNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent);
+        if (node.nodeType !== Node.ELEMENT_NODE) return null;
+        const tag = node.localName;
+        if (DROPPED_TAGS.has(tag)) return null;
+        const children = [...node.childNodes].map(_cleanNode).filter(Boolean);
+        if (!ALLOWED_TAGS.has(tag)) return children;
+        const href = tag === 'a' ? node.getAttribute('href') : null;
+        const props = href && isSafeUrl(href) ? { href, target: '_blank', rel: 'noopener noreferrer' } : {};
+        return el(tag, props, children);
+      }
+
+      /** Rebuilds HTML from an allow-list of tags; drops all attributes except safe link targets. */
+      function sanitizeHtml(html) {
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const fragment = document.createDocumentFragment();
+        fragment.append(...[parsed.body].flatMap(body => [...body.childNodes].map(_cleanNode)).flat(Infinity).filter(Boolean));
+        return fragment;
+      }
+
+      /** Serializes DOM we built ourselves (sanitized) for storage. */
+      function fragmentToHtml(fragment) {
+        const holder = el('div');
+        holder.append(fragment);
+        return holder.innerHTML;
+      }
+
+      function textToFragment(text) {
+        const fragment = document.createDocumentFragment();
+        for (const block of text.replace(/\r\n?/g, '\n').split(/\n{2,}/)) {
+          if (!block.trim()) continue;
+          const lines = block.split('\n');
+          fragment.append(el('p', {}, lines.flatMap((line, i) => (i ? [el('br'), line] : [line]))));
+        }
+        return fragment;
+      }
+
+      /* ---- markdown (a practical subset) ---- */
+
+      const INLINE_RULES = [
+        { pattern: /`([^`]+)`/, build: (m) => el('code', { text: m[1] }) },
+        { pattern: /\*\*([^*]+)\*\*|__([^_]+)__/, build: (m) => el('strong', {}, inline(m[1] || m[2])) },
+        { pattern: /\*([^*]+)\*|_([^_]+)_/, build: (m) => el('em', {}, inline(m[1] || m[2])) },
+        { pattern: /\[([^\]]+)\]\(([^)\s]+)\)/, build: (m) => isSafeUrl(m[2]) ? el('a', { href: m[2], target: '_blank', rel: 'noopener noreferrer' }, inline(m[1])) : m[1] },
+      ];
+
+      /** Inline markdown to nodes: picks the earliest match among the rules, recursively. */
+      function inline(text) {
+        let best = null;
+        for (const rule of INLINE_RULES) {
+          const match = rule.pattern.exec(text);
+          if (match && (!best || match.index < best.match.index)) best = { rule, match };
+        }
+        if (!best) return [text];
+        const { rule, match } = best;
+        return [text.slice(0, match.index), rule.build(match), ...inline(text.slice(match.index + match[0].length))].filter(part => part !== '');
+      }
+
+      function markdownToFragment(markdown) {
+        const fragment = document.createDocumentFragment();
+        const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+        let list = null;
+        let paragraph = [];
+        const flushParagraph = () => { if (paragraph.length) fragment.append(el('p', {}, inline(paragraph.join(' ')))); paragraph = []; };
+        const closeList = () => { list = null; };
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (/^```/.test(line)) {
+            flushParagraph(); closeList();
+            const code = [];
+            while (++i < lines.length && !/^```/.test(lines[i])) code.push(lines[i]);
+            fragment.append(el('pre', {}, el('code', { text: code.join('\n') })));
+            continue;
+          }
+          const heading = line.match(/^(#{1,6})\s+(.*)$/);
+          const bullet = line.match(/^\s*[-*+]\s+(?:\[[ xX]\]\s+)?(.*)$/);
+          const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+          if (heading) { flushParagraph(); closeList(); fragment.append(el('h' + heading[1].length, {}, inline(heading[2]))); }
+          else if (bullet || numbered) {
+            flushParagraph();
+            const tag = bullet ? 'ul' : 'ol';
+            if (!list || list.localName !== tag) { list = el(tag); fragment.append(list); }
+            list.append(el('li', {}, inline((bullet || numbered)[1])));
+          } else if (/^\s*>/.test(line)) { flushParagraph(); closeList(); fragment.append(el('blockquote', {}, inline(line.replace(/^\s*>\s?/, '')))); }
+          else if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(line)) { flushParagraph(); closeList(); fragment.append(el('hr')); }
+          else if (!line.trim()) { flushParagraph(); closeList(); }
+          else { closeList(); paragraph.push(line.trim()); }
+        }
+        flushParagraph();
+        return fragment;
+      }
+
+      /** Removes markdown markup, for places that hold plain text (slides). */
+      function markdownToPlainText(markdown) {
+        return markdown
+          .replace(/^(\s*)[-*+]\s+\[[xX]\]\s+/gm, '$1✓ ')
+          .replace(/^(\s*)[-*+]\s+\[ \]\s+/gm, '$1☐ ')
+          .replace(/^#{1,6}\s+/gm, '')
+          .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, '$1$2')
+          .replace(/\*([^*]+)\*|_([^_]+)_/g, '$1$2')
+          .replace(/`([^`]+)`/g, '$1')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .trim();
+      }
+
+      /* ---- delimited text ---- */
+
+      /** RFC 4180-style parsing: quoted fields, escaped quotes, newlines inside quotes. */
+      function parseDelimited(text, delimiter) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let isQuoted = false;
+        const source = text.replace(/^﻿/, '');
+        for (let i = 0; i < source.length; i++) {
+          const char = source[i];
+          if (isQuoted) {
+            if (char === '"' && source[i + 1] === '"') { field += '"'; i++; }
+            else if (char === '"') isQuoted = false;
+            else field += char;
+          } else if (char === '"') isQuoted = true;
+          else if (char === delimiter) { row.push(field); field = ''; }
+          else if (char === '\n' || char === '\r') {
+            if (char === '\r' && source[i + 1] === '\n') i++;
+            row.push(field); rows.push(row); row = []; field = '';
+          } else field += char;
+        }
+        if (field || row.length) { row.push(field); rows.push(row); }
+        return rows;
+      }
+
+      /* ---- XML helpers ---- */
+
+      function parseXml(text) {
+        const xml = new DOMParser().parseFromString(text, 'application/xml');
+        if (xml.querySelector('parsererror')) throw new Error('The file contains invalid XML');
+        return xml;
+      }
+
+      const RELATIONSHIP_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const relationshipIdOf = (node) => node.getAttributeNS(RELATIONSHIP_NS, 'id');
+      const byLocalName = (root, name) => [...root.getElementsByTagName('*')].filter(node => node.localName === name);
+      const childrenNamed = (node, name) => [...node.children].filter(child => child.localName === name);
+      const attributeOf = (node, localName) => {
+        const attribute = [...node.attributes].find(attr => attr.localName === localName);
+        return attribute ? attribute.value : null;
+      };
+
+      /* ---- DOCX ---- */
+
+      function _docxRun(run) {
+        const properties = childrenNamed(run, 'rPr')[0];
+        const flag = (name) => {
+          const node = properties && childrenNamed(properties, name)[0];
+          if (!node) return false;
+          const value = attributeOf(node, 'val');
+          return !value || !['0', 'false', 'none'].includes(value);
+        };
+        const parts = [];
+        for (const child of run.children) {
+          if (child.localName === 't') parts.push(child.textContent);
+          else if (child.localName === 'tab') parts.push('\t');
+          else if (child.localName === 'br') parts.push(el('br'));
+        }
+        let node = parts;
+        if (flag('u')) node = el('u', {}, node);
+        if (flag('i')) node = el('em', {}, node);
+        if (flag('b')) node = el('strong', {}, node);
+        return node;
+      }
+
+      function _docxParagraphContent(paragraph, relationships) {
+        const content = [];
+        for (const child of paragraph.children) {
+          if (child.localName === 'r') content.push(_docxRun(child));
+          else if (child.localName === 'hyperlink') {
+            const target = relationships[relationshipIdOf(child)];
+            const runs = childrenNamed(child, 'r').map(_docxRun);
+            content.push(target && isSafeUrl(target) ? el('a', { href: target, target: '_blank', rel: 'noopener noreferrer' }, runs) : runs);
+          }
+        }
+        return content;
+      }
+
+      function _docxParagraphKind(paragraph, orderedLists) {
+        const properties = childrenNamed(paragraph, 'pPr')[0];
+        if (!properties) return { tag: 'p' };
+        const style = childrenNamed(properties, 'pStyle')[0];
+        const styleName = style ? (attributeOf(style, 'val') || '').toLowerCase() : '';
+        const heading = styleName.match(/^heading(\d)$/);
+        if (styleName === 'title') return { tag: 'h1' };
+        if (heading) return { tag: 'h' + Math.min(6, Number(heading[1])) };
+        if (/^listbullet/.test(styleName)) return { tag: 'li', list: 'ul' };
+        if (/^listnumber/.test(styleName)) return { tag: 'li', list: 'ol' };
+        const numbering = childrenNamed(properties, 'numPr')[0];
+        if (numbering) {
+          const numIdNode = childrenNamed(numbering, 'numId')[0];
+          return { tag: 'li', list: orderedLists.has(numIdNode && attributeOf(numIdNode, 'val')) ? 'ol' : 'ul' };
+        }
+        return { tag: 'p' };
+      }
+
+      /** numId values whose first level is numbered (decimal, roman, letter). */
+      function _docxOrderedLists(numberingXml) {
+        const ordered = new Set();
+        if (!numberingXml) return ordered;
+        const abstractFormats = {};
+        for (const abstract of byLocalName(numberingXml, 'abstractNum')) {
+          const level = childrenNamed(abstract, 'lvl')[0];
+          const format = level && childrenNamed(level, 'numFmt')[0];
+          abstractFormats[attributeOf(abstract, 'abstractNumId')] = format ? attributeOf(format, 'val') : 'bullet';
+        }
+        for (const num of byLocalName(numberingXml, 'num')) {
+          const abstractRef = childrenNamed(num, 'abstractNumId')[0];
+          const format = abstractRef && abstractFormats[attributeOf(abstractRef, 'val')];
+          if (format && format !== 'bullet' && format !== 'none') ordered.add(attributeOf(num, 'numId'));
+        }
+        return ordered;
+      }
+
+      async function _docxRelationships(zip) {
+        const relationships = {};
+        if (!zip.has('word/_rels/document.xml.rels')) return relationships;
+        for (const rel of byLocalName(parseXml(await zip.readText('word/_rels/document.xml.rels')), 'Relationship')) {
+          relationships[rel.getAttribute('Id')] = rel.getAttribute('Target');
+        }
+        return relationships;
+      }
+
+      async function docxToFragment(arrayBuffer) {
+        const zip = zipArchive.open(arrayBuffer);
+        const documentXml = parseXml(await zip.readText('word/document.xml'));
+        const relationships = await _docxRelationships(zip);
+        const orderedLists = _docxOrderedLists(zip.has('word/numbering.xml') ? parseXml(await zip.readText('word/numbering.xml')) : null);
+        const body = byLocalName(documentXml, 'body')[0];
+        const fragment = document.createDocumentFragment();
+        let list = null;
+        for (const block of body.children) {
+          if (block.localName === 'tbl') {
+            list = null;
+            fragment.append(el('table', {}, el('tbody', {}, childrenNamed(block, 'tr').map(row =>
+              el('tr', {}, childrenNamed(row, 'tc').map(cell => el('td', { text: cell.textContent })))))));
+            continue;
+          }
+          if (block.localName !== 'p') continue;
+          const kind = _docxParagraphKind(block, orderedLists);
+          const content = _docxParagraphContent(block, relationships);
+          if (kind.tag !== 'li') { list = null; fragment.append(el(kind.tag, {}, content)); continue; }
+          if (!list || list.localName !== kind.list) { list = el(kind.list); fragment.append(list); }
+          list.append(el('li', {}, content));
+        }
+        return fragment;
+      }
+
+      /* ---- PPTX / ODP ---- */
+
+      const _textOfParagraphs = (paragraphs) => paragraphs
+        .map(paragraph => byLocalName(paragraph, 't').map(t => t.textContent).join(''))
+        .filter(text => text.trim());
+
+      /** Slide XML paths in presentation order. */
+      async function _pptxSlidePaths(zip) {
+        try {
+          const presentation = parseXml(await zip.readText('ppt/presentation.xml'));
+          const rels = parseXml(await zip.readText('ppt/_rels/presentation.xml.rels'));
+          const targets = {};
+          for (const rel of byLocalName(rels, 'Relationship')) targets[rel.getAttribute('Id')] = rel.getAttribute('Target');
+          const ordered = byLocalName(presentation, 'sldId').map(node => 'ppt/' + targets[relationshipIdOf(node)].replace(/^\//, '').replace(/^ppt\//, ''));
+          if (ordered.length) return ordered;
+        } catch (err) {
+          console.warn('[fileFormats] PPTX order fallback:', err);
+        }
+        const numberOf = (path) => Number(path.match(/slide(\d+)\.xml$/)[1]);
+        return zip.names.filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a, b) => numberOf(a) - numberOf(b));
+      }
+
+      async function pptxToSlides(arrayBuffer) {
+        const zip = zipArchive.open(arrayBuffer);
+        const slides = [];
+        for (const path of await _pptxSlidePaths(zip)) {
+          const xml = parseXml(await zip.readText(path));
+          let title = '';
+          const body = [];
+          for (const shape of byLocalName(xml, 'sp')) {
+            const placeholder = byLocalName(shape, 'ph')[0];
+            const type = placeholder ? placeholder.getAttribute('type') : null;
+            const lines = _textOfParagraphs(byLocalName(shape, 'p'));
+            if (!title && (type === 'title' || type === 'ctrTitle')) title = lines.join(' ');
+            else body.push(...lines);
+          }
+          if (!title && body.length) title = body.shift();
+          slides.push({ title, body: body.join('\n') });
+        }
+        return slides;
+      }
+
+      async function odpToSlides(arrayBuffer) {
+        const zip = zipArchive.open(arrayBuffer);
+        const xml = parseXml(await zip.readText('content.xml'));
+        return byLocalName(xml, 'page').map(page => {
+          let title = '';
+          const body = [];
+          for (const frame of byLocalName(page, 'frame')) {
+            const lines = byLocalName(frame, 'p').concat(byLocalName(frame, 'h')).map(node => node.textContent).filter(text => text.trim());
+            if (!title && attributeOf(frame, 'class') === 'title') title = lines.join(' ');
+            else body.push(...lines);
+          }
+          if (!title && body.length) title = body.shift();
+          return { title, body: body.join('\n') };
+        });
+      }
+
+      /* ---- PDF (text) ---- */
+
+      /** Each page as an array of text lines. */
+      async function pdfToPages(arrayBuffer) {
+        const pdfjs = await libraries.load('pdfjs');
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
+        try {
+          const pdf = await loadingTask.promise;
+          const pages = [];
+          for (let number = 1; number <= pdf.numPages; number++) {
+            const content = await (await pdf.getPage(number)).getTextContent();
+            const lines = [''];
+            for (const item of content.items) {
+              lines[lines.length - 1] += item.str;
+              if (item.hasEOL) lines.push('');
+            }
+            pages.push(lines.map(line => line.trim()).filter(Boolean));
+          }
+          return pages;
+        } finally {
+          loadingTask.destroy();
+        }
+      }
+
+      /* ---- XLSX ---- */
+
+      /** First worksheet as rows of display strings. */
+      async function xlsxToRows(arrayBuffer) {
+        const XLSX = await libraries.load('sheetjs');
+        const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', blankrows: true });
+      }
+
+      /* ---- to-do lists ---- */
+
+      const PRIORITY_WORDS = { high: 2, medium: 1, med: 1, normal: 1, low: 0 };
+
+      function todoItem(text, fields = {}) {
+        const priority = typeof fields.pri === 'number' ? fields.pri : PRIORITY_WORDS[String(fields.pri || '').toLowerCase()];
+        const due = String(fields.due || '').match(/^\d{4}-\d{2}-\d{2}/);
+        return {
+          id: Date.now() + Math.random(),
+          text: String(text).trim(),
+          done: [true, 'true', 'yes', 'x', 'done', '1', 1].includes(typeof fields.done === 'string' ? fields.done.toLowerCase() : fields.done),
+          pri: [0, 1, 2].includes(priority) ? priority : 1,
+          due: due ? due[0] : '',
+        };
+      }
+
+      const LIST_LINE = /^\s*(?:[-*+]|\d+[.)])\s+\S/;
+      const RULE_LINE = /^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/;
+
+      /** Lines of text or markdown. If any lines are list items ("- [x] task", "* task", "1. task"), only those count. */
+      function todoItemsFromText(text) {
+        const lines = text.replace(/\r\n?/g, '\n').split('\n').filter(line => line.trim() && !/^\s*#/.test(line) && !RULE_LINE.test(line));
+        const hasList = lines.some(line => LIST_LINE.test(line));
+        return lines
+          .filter(line => !hasList || LIST_LINE.test(line))
+          .map(line => {
+            const check = line.match(/^\s*(?:[-*+]|\d+[.)])?\s*\[([ xX])\]\s*(.*)$/);
+            if (check) return todoItem(check[2], { done: check[1].toLowerCase() === 'x' });
+            return todoItem(line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ''));
+          })
+          .filter(item => item.text);
+      }
+
+      const FIELD_ALIASES = {
+        text: ['text', 'task', 'title', 'name', 'item', 'todo'],
+        done: ['done', 'completed', 'complete', 'checked', 'status'],
+        pri:  ['priority', 'pri', 'importance'],
+        due:  ['due', 'due date', 'duedate', 'deadline', 'date'],
+      };
+
+      function _fieldIndexes(headerRow) {
+        const header = headerRow.map(cell => String(cell).trim().toLowerCase());
+        const indexes = {};
+        for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
+          const index = header.findIndex(name => aliases.includes(name));
+          if (index >= 0) indexes[field] = index;
+        }
+        return indexes;
+      }
+
+      function todoItemsFromRows(rows) {
+        const indexes = rows.length ? _fieldIndexes(rows[0]) : {};
+        const hasHeader = 'text' in indexes;
+        const dataRows = hasHeader ? rows.slice(1) : rows;
+        const at = (row, field, fallback) => (field in indexes ? row[indexes[field]] : fallback);
+        return dataRows
+          .filter(row => row.some(cell => String(cell).trim()))
+          .map(row => todoItem(hasHeader ? at(row, 'text') : row[0], {
+            done: at(row, 'done', ''), pri: at(row, 'pri', ''), due: at(row, 'due', ''),
+          }))
+          .filter(item => item.text);
+      }
+
+      function todoItemsFromJson(text) {
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : (parsed.items || parsed.tasks || parsed.todos || []);
+        if (!Array.isArray(list)) throw new Error('No list of tasks found in this JSON');
+        const pick = (object, field) => {
+          const key = FIELD_ALIASES[field].find(name => name in object);
+          return key ? object[key] : undefined;
+        };
+        return list
+          .map(entry => (typeof entry === 'string' ? todoItem(entry)
+            : todoItem(pick(entry, 'text') || '', { done: pick(entry, 'done'), pri: pick(entry, 'pri'), due: pick(entry, 'due') })))
+          .filter(item => item.text);
+      }
+
+      /* ---- pretty printing ---- */
+
+      function prettyJson(text) {
+        return JSON.stringify(JSON.parse(text), null, 2);
+      }
+
+      function prettyXml(text) {
+        const xml = parseXml(text);
+        const lines = [];
+        const walk = (node, depth) => {
+          const pad = '  '.repeat(depth);
+          if (node.nodeType === Node.TEXT_NODE) { if (node.textContent.trim()) lines.push(pad + node.textContent.trim()); return; }
+          if (node.nodeType === Node.COMMENT_NODE) { lines.push(`${pad}<!--${node.textContent}-->`); return; }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const attributes = [...node.attributes].map(attr => ` ${attr.name}="${attr.value}"`).join('');
+          if (!node.childNodes.length) { lines.push(`${pad}<${node.nodeName}${attributes}/>`); return; }
+          lines.push(`${pad}<${node.nodeName}${attributes}>`);
+          node.childNodes.forEach(child => walk(child, depth + 1));
+          lines.push(`${pad}</${node.nodeName}>`);
+        };
+        walk(xml.documentElement, 0);
+        return lines.join('\n');
+      }
+
+      /* ---- DXF (2D CAD) ---- */
+
+      /** Group-code pairs → entity list (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, ELLIPSE, SPLINE, POINT, TEXT, MTEXT). */
+      function parseDxf(text) {
+        const lines = text.replace(/\r\n?/g, '\n').split('\n');
+        const pairs = [];
+        for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([Number(lines[i].trim()), lines[i + 1].trim()]);
+        const start = pairs.findIndex(([code, value], i) => code === 2 && value === 'ENTITIES' && pairs[i - 1] && pairs[i - 1][1] === 'SECTION');
+        if (start < 0) throw new Error('No drawing entities found in this DXF');
+        const entities = [];
+        let current = null;
+        for (let i = start + 1; i < pairs.length; i++) {
+          const [code, value] = pairs[i];
+          if (code === 0) {
+            if (value === 'ENDSEC') break;
+            if (value === 'VERTEX' && current && current.type === 'POLYLINE') { current.pendingVertex = true; continue; }
+            if (value === 'SEQEND') continue;
+            current = { type: value, points: [], values: {} };
+            entities.push(current);
+            continue;
+          }
+          if (!current) continue;
+          _dxfValue(current, code, value);
+        }
+        return entities;
+      }
+
+      function _dxfValue(entity, code, value) {
+        const number = Number(value);
+        const isPolylineHeader = entity.type === 'POLYLINE' && !entity.pendingVertex;
+        if ((code === 10 || code === 20) && isPolylineHeader) return;
+        if (code === 10) entity.points.push([number, 0]);
+        else if (code === 20 && entity.points.length) entity.points[entity.points.length - 1][1] = number;
+        else if (code === 11 && entity.type !== 'POLYLINE') entity.values.x2 = number;
+        else if (code === 21) entity.values.y2 = number;
+        else if (code === 1) entity.values.text = value;
+        else if (code === 70) entity.values.flags = number;
+        else if ([40, 41, 42, 50, 51].includes(code)) entity.values['c' + code] = number;
+      }
+
+      return {
+        sanitizeHtml, fragmentToHtml, textToFragment, markdownToFragment, markdownToPlainText,
+        parseDelimited, docxToFragment, pptxToSlides, odpToSlides, pdfToPages, xlsxToRows,
+        todoItemsFromText, todoItemsFromRows, todoItemsFromJson, prettyJson, prettyXml, parseDxf,
+      };
+    })();
+
+    /* =========================================================================
+       MODULE: documentSchema
+       Validates document data before it is stored. Anything read from a file
+       (including .fpad from someone else) passes through here.
+       ======================================================================= */
+
+    const documentSchema = (() => {
+      const MAX_SHEET_ROWS = 1000;
+      const MAX_SHEET_COLS = 52;
+      const asString = (value) => (typeof value === 'string' ? value : value == null ? '' : String(value));
+      const asNumber = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+      const asArray = (value) => (Array.isArray(value) ? value : []);
+      const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+      const asPoint = (value) => asArray(value).slice(0, 3).map(n => asNumber(n, 0));
+
+      function sanitizedHtml(html) {
+        return fileFormats.fragmentToHtml(fileFormats.sanitizeHtml(asString(html)));
+      }
+
+      function _sheet(raw) {
+        const cells = {};
+        if (isPlainObject(raw.cells)) {
+          for (const [ref, value] of Object.entries(raw.cells)) if (/^[A-Z]{1,2}\d{1,4}$/.test(ref)) cells[ref] = asString(value);
+        }
+        return {
+          cols: Math.min(MAX_SHEET_COLS, Math.max(1, asNumber(raw.cols, SHEET_DEFAULTS.cols))),
+          rows: Math.min(MAX_SHEET_ROWS, Math.max(1, asNumber(raw.rows, SHEET_DEFAULTS.rows))),
+          cells,
+        };
+      }
+
+      function _layer(raw) {
+        if (!isPlainObject(raw) || !FREEPAD_LAYER_TYPES.some(t => t.type === raw.type)) return null;
+        const content = isPlainObject(raw.content) ? Object.assign({}, raw.content) : {};
+        if (raw.type === 'draw') content.strokes = asArray(content.strokes).filter(stroke => isPlainObject(stroke) && Array.isArray(stroke.points));
+        if (raw.type === 'doc') content.html = sanitizedHtml(content.html);
+        if ('rows' in content) content.rows = asArray(content.rows).slice(0, MAX_SHEET_ROWS).map(row => asArray(row).slice(0, MAX_SHEET_COLS).map(asString));
+        if ('text' in content) content.text = asString(content.text);
+        return {
+          id: asString(raw.id) || 'lyr_' + Math.random().toString(36).slice(2),
+          type: raw.type,
+          name: asString(raw.name) || 'Layer',
+          isVisible: raw.isVisible !== false,
+          isLocked: raw.isLocked === true,
+          content,
+        };
+      }
+
+      function _shape(raw, index) {
+        if (!isPlainObject(raw) || !(raw.kind in modelScene.KIND_IDS)) return null;
+        const basis = isPlainObject(raw.basis) ? raw.basis : {};
+        const fields = {
+          center: asPoint(raw.center),
+          scale: Math.min(3, Math.max(0.2, asNumber(raw.scale, 1))),
+          height: Math.min(1.5, Math.max(0.05, asNumber(raw.height, 0.45))),
+          color: /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color : undefined,
+          isSubtract: raw.isSubtract === true,
+        };
+        if (basis.right && basis.up && basis.forward) fields.basis = { right: asPoint(basis.right), up: asPoint(basis.up), forward: asPoint(basis.forward) };
+        if (raw.kind === 'extrude') {
+          fields.points = asArray(raw.points).slice(0, modelScene.MAX_POINTS).map(point => asArray(point).slice(0, 2).map(n => asNumber(n, 0)));
+          if (fields.points.length < 3) return null;
+        }
+        Object.keys(fields).forEach(key => fields[key] === undefined && delete fields[key]);
+        return modelScene.createShape(raw.kind, index, fields);
+      }
+
+      const NORMALIZERS = {
+        doc:     (raw) => ({ html: sanitizedHtml(raw.html) }),
+        sheet:   _sheet,
+        slides:  (raw) => {
+          const slides = asArray(raw.slides).filter(isPlainObject).map(slide => ({ title: asString(slide.title), body: asString(slide.body) }));
+          return { slides: slides.length ? slides : TEMPLATES.slides.create().slides };
+        },
+        todo:    (raw) => ({
+          items: asArray(raw.items).filter(isPlainObject).map(item => fileFormats.todoItemsFromJson(JSON.stringify([item]))[0]).filter(Boolean),
+          filter: ['all', 'active', 'done'].includes(raw.filter) ? raw.filter : 'all',
+        }),
+        freepad: (raw) => ({ layers: asArray(raw.layers).map(_layer).filter(Boolean) }),
+        model:   (raw) => {
+          const data = { shapes: asArray(raw.shapes).map(_shape).filter(Boolean).slice(0, modelScene.MAX_SHAPES) };
+          if (Number.isFinite(Number(raw.blend))) data.blend = Math.min(0.6, Math.max(0, Number(raw.blend)));
+          if (isPlainObject(raw.camera)) data.camera = { yaw: asNumber(raw.camera.yaw, 0.65), pitch: asNumber(raw.camera.pitch, 0.38), distance: asNumber(raw.camera.distance, 4.2) };
+          return data;
+        },
+      };
+
+      function normalize(type, raw) {
+        if (!NORMALIZERS[type]) throw new Error(`Unknown document type "${type}"`);
+        return NORMALIZERS[type](isPlainObject(raw) ? raw : {});
+      }
+
+      return { normalize, MAX_SHEET_ROWS, MAX_SHEET_COLS };
+    })();
+
+    /* =========================================================================
+       MODULE: importers
+       File → document data (for each template) or File → FreePad layer.
+       Which extensions each template opens is defined once, in TEMPLATES.
+       ======================================================================= */
+
+    const importers = (() => {
+      const ROUTE_ORDER = ['doc', 'sheet', 'slides', 'todo', 'freepad', 'model'];
+
+      /* ---- documents ---- */
+
+      /** Joins PDF lines into paragraphs: a short line ending in punctuation ends a paragraph. */
+      function _pdfFragment(pages) {
+        const fragment = document.createDocumentFragment();
+        pages.forEach((lines, pageIndex) => {
+          if (pageIndex) fragment.append(el('hr'));
+          const longest = Math.max(1, ...lines.map(line => line.length));
+          let paragraph = [];
+          const flush = () => { if (paragraph.length) fragment.append(el('p', { text: paragraph.join(' ') })); paragraph = []; };
+          for (const line of lines) {
+            paragraph.push(line);
+            if (/[.!?:]$/.test(line) && line.length < longest * 0.75) flush();
+          }
+          flush();
+        });
+        return fragment;
+      }
+
+      async function _docFragment(file, ext) {
+        if (ext === 'html' || ext === 'htm') return fileFormats.sanitizeHtml(await file.text());
+        if (ext === 'md' || ext === 'markdown') return fileFormats.markdownToFragment(await file.text());
+        if (ext === 'txt') return fileFormats.textToFragment(await file.text());
+        if (ext === 'docx') return fileFormats.docxToFragment(await file.arrayBuffer());
+        if (ext === 'pdf') return _pdfFragment(await fileFormats.pdfToPages(await file.arrayBuffer()));
+        throw new Error(`Documents can't open .${ext} files`);
+      }
+
+      /* ---- spreadsheets ---- */
+
+      async function _rows(file, ext) {
+        if (ext === 'csv') return fileFormats.parseDelimited(await file.text(), ',');
+        if (ext === 'tsv') return fileFormats.parseDelimited(await file.text(), '\t');
+        if (ext === 'xlsx') return fileFormats.xlsxToRows(await file.arrayBuffer());
+        throw new Error(`Spreadsheets can't open .${ext} files`);
+      }
+
+      function _rowsToSheet(rows) {
+        const { MAX_SHEET_ROWS, MAX_SHEET_COLS } = documentSchema;
+        const width = Math.max(0, ...rows.map(row => row.length));
+        const isTruncated = rows.length > MAX_SHEET_ROWS || width > MAX_SHEET_COLS;
+        const cells = {};
+        rows.slice(0, MAX_SHEET_ROWS).forEach((row, r) => row.slice(0, MAX_SHEET_COLS).forEach((value, c) => {
+          if (String(value) !== '') cells[formulas.refOf(r, c)] = String(value);
+        }));
+        const data = {
+          cols: Math.max(SHEET_DEFAULTS.cols, Math.min(width, MAX_SHEET_COLS)),
+          rows: Math.max(SHEET_DEFAULTS.rows, Math.min(rows.length, MAX_SHEET_ROWS)),
+          cells,
+        };
+        return { data, notice: isTruncated ? `Showing the first ${MAX_SHEET_ROWS} rows and ${MAX_SHEET_COLS} columns` : null };
+      }
+
+      /* ---- presentations ---- */
+
+      function _slidesFromBlocks(blocks) {
+        return blocks.map(block => {
+          const lines = block.split('\n').map(line => line.trim()).filter(Boolean);
+          return { title: lines[0] || '', body: lines.slice(1).join('\n') };
+        }).filter(slide => slide.title || slide.body);
+      }
+
+      async function _slides(file, ext) {
+        if (ext === 'pptx') return fileFormats.pptxToSlides(await file.arrayBuffer());
+        if (ext === 'odp') return fileFormats.odpToSlides(await file.arrayBuffer());
+        if (ext === 'pdf') return (await fileFormats.pdfToPages(await file.arrayBuffer())).map(lines => ({ title: lines[0] || '', body: lines.slice(1).join('\n') }));
+        if (ext === 'md' || ext === 'markdown') {
+          const chunks = (await file.text()).replace(/\r\n?/g, '\n').split(/\n\s*(?:---|\*\*\*)\s*\n/);
+          return _slidesFromBlocks(chunks.map(fileFormats.markdownToPlainText));
+        }
+        if (ext === 'txt') return _slidesFromBlocks((await file.text()).replace(/\r\n?/g, '\n').split(/\n{2,}/));
+        throw new Error(`Presentations can't open .${ext} files`);
+      }
+
+      /* ---- to-do lists ---- */
+
+      async function _todoItems(file, ext) {
+        if (ext === 'txt' || ext === 'md' || ext === 'markdown') return fileFormats.todoItemsFromText(await file.text());
+        if (ext === 'csv') return fileFormats.todoItemsFromRows(fileFormats.parseDelimited(await file.text(), ','));
+        if (ext === 'json') return fileFormats.todoItemsFromJson(await file.text());
+        throw new Error(`To-do lists can't open .${ext} files`);
+      }
+
+      const TEMPLATE_IMPORTERS = {
+        doc: async (file, ext) => ({ data: { html: fileFormats.fragmentToHtml(await _docFragment(file, ext)) } }),
+        sheet: async (file, ext) => _rowsToSheet(await _rows(file, ext)),
+        slides: async (file, ext) => {
+          const slides = await _slides(file, ext);
+          if (!slides.length) throw new Error('No slides found in this file');
+          return { data: { slides } };
+        },
+        todo: async (file, ext) => {
+          const items = await _todoItems(file, ext);
+          if (!items.length) throw new Error('No tasks found in this file');
+          return { data: { items, filter: 'all' } };
+        },
+        freepad: async (file) => {
+          const layer = await toLayer(file);
+          return { data: { layers: [layer, freePadLayers.createLayer('draw', 'Notes')] } };
+        },
+      };
+
+      /* ---- FreePad layers ---- */
+
+      const MIME_BY_EXTENSION = {
+        png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+        pdf: 'application/pdf', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm',
+      };
+
+      function layerTypeFor(ext) {
+        return FREEPAD_LAYER_TYPES.find(type => (type.extensions || []).includes(ext)) || null;
+      }
+
+      async function _layerContent(file, ext, layerType) {
+        switch (layerType) {
+          case 'doc':   return { html: fileFormats.fragmentToHtml(await _docFragment(file, ext)) };
+          case 'sheet': {
+            const { MAX_SHEET_ROWS, MAX_SHEET_COLS } = documentSchema;
+            const rows = await _rows(file, ext);
+            return { rows: rows.slice(0, MAX_SHEET_ROWS).map(row => row.slice(0, MAX_SHEET_COLS).map(String)) };
+          }
+          case 'json':  return { text: _tryPretty(fileFormats.prettyJson, await file.text()) };
+          case 'xml':   return { text: _tryPretty(fileFormats.prettyXml, await file.text()) };
+          default: {
+            const mime = file.type || MIME_BY_EXTENSION[ext] || 'application/octet-stream';
+            const assetId = await assetStore.put(new Blob([await file.arrayBuffer()], { type: mime }));
+            return { assetId, fileName: file.name, mime };
+          }
+        }
+      }
+
+      function _tryPretty(prettify, text) {
+        try { return prettify(text); } catch (err) { console.warn('[importers] Showing raw text:', err.message); return text; }
+      }
+
+      async function toLayer(file) {
+        const ext = fileAccess.extensionOf(file.name);
+        const typeDef = layerTypeFor(ext);
+        if (!typeDef) throw new Error(`FreePad can't open .${ext} files`);
+        const layer = freePadLayers.createLayer(typeDef.type, file.name);
+        return Object.assign(layer, { content: await _layerContent(file, ext, typeDef.type) });
+      }
+
+      /* ---- entry point ---- */
+
+      function templateFor(ext) {
+        return ROUTE_ORDER.find(type => (TEMPLATES[type].formats || []).includes(ext)) || null;
+      }
+
+      /** Opens a file as a new document. Returns { type, title, data, notice }. */
+      async function importFile(file, preferredType) {
+        const ext = fileAccess.extensionOf(file.name);
+        if (ext === 'fpad') return fpadFile.read(file);
+        const formats = preferredType ? TEMPLATES[preferredType].formats || [] : [];
+        const type = formats.includes(ext) ? preferredType : templateFor(ext);
+        if (!type) throw new Error(`ProtoPad can't open .${ext || 'unknown'} files`);
+        const result = await TEMPLATE_IMPORTERS[type](file, ext);
+        return { type, title: fileAccess.baseNameOf(file.name), data: documentSchema.normalize(type, result.data), notice: result.notice || null };
+      }
+
+      return { importFile, toLayer, templateFor, layerTypeFor };
+    })();
+
+    /* =========================================================================
+       MODULE: fpadFile
+       The native .fpad format: a ZIP container.
+         manifest.json          format id, version, document type and title
+         content/document.json  the document's data (FreePad: everything but layers)
+         layers.json            FreePad layers
+         assets/<id>            binary files referenced by layers
+       Reading validates everything through documentSchema and gives imported
+       assets fresh ids so two copies of one file never share storage.
+       ======================================================================= */
+
+    const fpadFile = (() => {
+      const FORMAT_ID = 'protopad.fpad';
+      const VERSION = '1.0';
+      const PATHS = { manifest: 'manifest.json', document: 'content/document.json', layers: 'layers.json', assets: 'assets/' };
+      const encodeJson = (value) => new TextEncoder().encode(JSON.stringify(value, null, 2));
+
+      function assetIdsOf(doc) {
+        if (doc.type !== 'freepad') return [];
+        return [...new Set((doc.data.layers || []).map(layer => layer.content && layer.content.assetId).filter(Boolean))];
+      }
+
+      async function toBlob(doc) {
+        const { layers, ...rest } = doc.data;
+        const entries = [
+          { name: PATHS.manifest, bytes: encodeJson({ format: FORMAT_ID, version: VERSION, app: APP_NAME, type: doc.type, title: doc.title, updated: doc.updated }) },
+          { name: PATHS.document, bytes: encodeJson(rest) },
+        ];
+        if (doc.type === 'freepad') entries.push({ name: PATHS.layers, bytes: encodeJson(layers || []) });
+        for (const id of assetIdsOf(doc)) {
+          entries.push({ name: PATHS.assets + id, bytes: new Uint8Array(await (await assetStore.get(id)).arrayBuffer()) });
+        }
+        return zipArchive.write(entries);
+      }
+
+      /** Parses a .fpad without storing anything (also used to render nested .fpad layers). */
+      async function parse(arrayBuffer) {
+        const zip = zipArchive.open(arrayBuffer);
+        if (!zip.has(PATHS.manifest)) throw new Error('This is not a ProtoPad .fpad file');
+        const manifest = JSON.parse(await zip.readText(PATHS.manifest));
+        if (manifest.format !== FORMAT_ID || !TEMPLATES[manifest.type]) throw new Error('This .fpad file is from an unsupported version');
+        const raw = zip.has(PATHS.document) ? JSON.parse(await zip.readText(PATHS.document)) : {};
+        if (manifest.type === 'freepad' && zip.has(PATHS.layers)) raw.layers = JSON.parse(await zip.readText(PATHS.layers));
+        return {
+          type: manifest.type,
+          title: typeof manifest.title === 'string' ? manifest.title : '',
+          data: documentSchema.normalize(manifest.type, raw),
+          readAsset: async (id, mime) => new Blob([await zip.readBytes(PATHS.assets + id)], { type: mime || '' }),
+          hasAsset: (id) => zip.has(PATHS.assets + id),
+        };
+      }
+
+      /** Opens a .fpad as a new document: copies its assets into storage under new ids. */
+      async function read(file) {
+        const parsed = await parse(await file.arrayBuffer());
+        for (const layer of parsed.data.layers || []) {
+          const { assetId, mime } = layer.content;
+          if (!assetId) continue;
+          if (!parsed.hasAsset(assetId)) { delete layer.content.assetId; continue; }
+          layer.content.assetId = await assetStore.put(await parsed.readAsset(assetId, mime));
+        }
+        return { type: parsed.type, title: parsed.title || fileAccess.baseNameOf(file.name), data: parsed.data, notice: null };
+      }
+
+      async function save(doc) {
+        fileAccess.download(await toBlob(doc), `${fileAccess.safeFileName(doc.title)}.fpad`);
+      }
+
+      return { save, read, parse, assetIdsOf };
+    })();
+
+    /* =========================================================================
        MODULE: views
        Start page and doc/sheet/slides/todo editors.
        Each view renders into dom.view (or replaces it for FreePad).
@@ -2763,6 +4445,7 @@
       get view()       { return document.getElementById('view'); },
       get topbar()     { return document.getElementById('app-topbar'); },
       get homeButton() { return document.getElementById('home-button'); },
+      get saveButton() { return document.getElementById('save-button'); },
       get titleInput() { return document.getElementById('title-input'); },
       get lockButton() { return document.getElementById('lock-button'); },
       get player()     { return document.getElementById('player'); },
@@ -2770,19 +4453,49 @@
 
     const views = {};
 
-    views.start = () => {
-      const cards = Object.entries(TEMPLATES).map(([key, tmpl]) =>
-        el('button', {
-          class: 'template-card',
-          type: 'button',
-          onclick: () => router.createDocument(key),
-        }, [
+    /** Opens a picked or dropped file as a new document, reporting problems visibly. */
+    async function openFileAsDocument(file, preferredType) {
+      if (!file) return;
+      try {
+        notify.show(`Opening ${file.name}…`);
+        const result = await importers.importFile(file, preferredType);
+        router.createDocument(result.type, { title: result.title, data: result.data });
+        if (result.notice) notify.show(result.notice);
+      } catch (err) {
+        notify.show(err.message, { isError: true });
+      }
+    }
+
+    const allOpenableExtensions = () => [...new Set(Object.values(TEMPLATES).flatMap(tmpl => tmpl.formats || []))];
+
+    function templateCard(key, tmpl) {
+      const openChips = (tmpl.formats || []).map(ext => el('button', {
+        type: 'button', class: 'format-chip', text: ext, title: `Open a .${ext} file as a new ${tmpl.label}`,
+        onclick: async () => openFileAsDocument(await fileAccess.pick([ext]), key),
+      }));
+      const exportChips = (tmpl.exports || []).map(ext => el('span', {
+        class: 'format-chip format-chip--export', title: `${tmpl.label} can export .${ext}` }, svgIcon('download'), ext));
+      return el('div', { class: 'template-card' },
+        el('button', { type: 'button', class: 'template-card__main', onclick: () => router.createDocument(key) },
           el('span', { class: 'template-icon' }, svgIcon(tmpl.icon)),
-          el('span', { class: 'template-name', text: tmpl.label }),
-          tmpl.formats ? el('span', { class: 'template-formats' }, tmpl.formats.map(ext => el('span', { class: 'format-chip', text: ext }))) : null,
-          el('span', { class: 'template-cta',  text: 'NEW →' }),
-        ])
-      );
+          el('span', { class: 'template-name', text: tmpl.label })),
+        el('div', { class: 'template-formats' }, openChips, exportChips),
+        el('span', { class: 'template-cta', text: 'NEW →' }));
+    }
+
+    function attachDropTarget(target) {
+      const setActive = (isActive) => target.classList.toggle('is-drop-target', isActive);
+      target.addEventListener('dragover', (event) => { event.preventDefault(); setActive(true); });
+      target.addEventListener('dragleave', (event) => { if (!target.contains(event.relatedTarget)) setActive(false); });
+      target.addEventListener('drop', (event) => {
+        event.preventDefault();
+        setActive(false);
+        openFileAsDocument(event.dataTransfer.files[0]);
+      });
+    }
+
+    views.start = () => {
+      const cards = Object.entries(TEMPLATES).map(([key, tmpl]) => templateCard(key, tmpl));
 
       const recent = store.data.docs.length
         ? store.data.docs.map(doc => el('div', { class: 'recent-row' }, [
@@ -2792,20 +4505,23 @@
             el('button', { type: 'button', text: 'Open',   onclick: () => router.openDocument(doc.id) }),
             el('button', { type: 'button', class: 'is-danger', text: 'Delete', onclick: () => router.deleteDocument(doc.id) }),
           ]))
-        : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above.' });
+        : el('p', { class: 'empty-note', text: 'No documents yet. Pick a template above, or open a file.' });
 
       const logoWrap = el('h1', { class: 'hero-logo', 'aria-label': 'ProtoPad' });
       logoMorph.mount(logoWrap);
 
-      dom.view.replaceChildren(
-        el('section', { class: 'view' }, [
-          el('div', { class: 'hero' }, [logoWrap]),
-          el('div', { class: 'template-grid' }, cards),
-          el('h2',  { class: 'section-title', text: 'RECENT' }),
-          ...([].concat(recent)),
-          el('footer', { class: 'start-footer', text: 'The one pad for everything.' }),
-        ])
-      );
+      const openButton = el('button', { type: 'button', class: 'start-open', title: 'Open any supported file (or drop one anywhere here)',
+        onclick: async () => openFileAsDocument(await fileAccess.pick(allOpenableExtensions())) }, svgIcon('open'), el('span', { text: 'Open file' }));
+
+      const section = el('section', { class: 'view' }, [
+        el('div', { class: 'hero' }, [logoWrap]),
+        el('div', { class: 'template-grid' }, cards),
+        el('div', { class: 'start-actions' }, el('h2', { class: 'section-title', text: 'RECENT' }), openButton),
+        ...([].concat(recent)),
+        el('footer', { class: 'start-footer', text: 'The one pad for everything.' }),
+      ]);
+      attachDropTarget(section);
+      dom.view.replaceChildren(section);
     };
 
     views.model = (doc) => modelView.render(doc);
@@ -3016,6 +4732,7 @@
         dom.topbar.hidden      = isFreepad;
         dom.topbar.classList.toggle('is-in-document', !isStart);
         dom.homeButton.hidden  = !_current || isFreepad;
+        dom.saveButton.hidden  = !_current || isFreepad;
         dom.titleInput.hidden  = !_current || isFreepad;
 
         // Remove any previous FreePad node
@@ -3049,13 +4766,14 @@
         _renderApp();
       }
 
-      function createDocument(type) {
+      /** options: { title, data } for documents created from a file. */
+      function createDocument(type, options = {}) {
         const doc = {
-          id:      Date.now().toString(36),
+          id:      Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
           type,
-          title:   `Untitled ${TEMPLATES[type].label}`,
+          title:   options.title || `Untitled ${TEMPLATES[type].label}`,
           updated: Date.now(),
-          data:    TEMPLATES[type].create(),
+          data:    options.data || TEMPLATES[type].create(),
         };
         store.data.docs.unshift(doc);
         store.flush();
@@ -3076,12 +4794,19 @@
         const doc = store.data.docs.find(d => d.id === id);
         if (!doc || !confirm(`Delete "${doc.title}"?`)) return;
         store.data.docs = store.data.docs.filter(d => d !== doc);
+        fpadFile.assetIdsOf(doc).forEach(id => assetStore.remove(id).catch(err => console.warn('[router] Asset cleanup failed:', err)));
         if (_current === doc) _current = null;
         store.flush();
         _renderApp();
       }
 
       dom.homeButton.replaceChildren(...iconLabel('back', 'Start'));
+      dom.saveButton.replaceChildren(...iconLabel('download', 'Save .fpad'));
+      dom.saveButton.addEventListener('click', () => {
+        if (!_current) return;
+        store.flush();
+        fpadFile.save(_current).catch(err => notify.show(`Couldn't save: ${err.message}`, { isError: true }));
+      });
       dom.homeButton.addEventListener('click', closeDocument);
       dom.titleInput.addEventListener('input', e => {
         if (!_current) return;
