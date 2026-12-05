@@ -1281,6 +1281,21 @@
   }
   .model-maker__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .model-maker__reference { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .model-maker__group-label { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.14em; color: var(--color-text-secondary); }
+  .model-maker__detail { height: 34px; }
+  .model-maker__wide { width: 100%; }
+  .model-maker__layers {
+    position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2;
+    width: min(280px, calc(100% - 2 * var(--space-3))); max-height: calc(100% - 2 * var(--space-3)); overflow: auto;
+    display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
+    background: var(--glass-bg-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius-md); box-shadow: var(--glass-shadow);
+  }
+  .model-maker__layers[hidden] { display: none; }
+  .model-maker__layer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); }
+  .model-maker__layer-head { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-sm); }
+  .model-maker__layer-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-maker__layer-head button { width: 28px; height: 28px; padding: 0; }
   .model-maker__measure { font-family: var(--font-mono); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
   .model-maker__position { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: var(--space-1); }
   .model-maker__position label { display: flex; align-items: center; gap: 4px; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
@@ -1701,6 +1716,9 @@
     const VERSION_LIMIT       = 20;           // versions kept per document
     const VERSION_INTERVAL_MS = 5 * 60000;    // at most one automatic version per 5 minutes of editing
     const MODEL_SNAP_MM     = 5;       // 3D model snap grid
+    const MODEL_MIN_DETAIL  = 0.15;    // lowest outline detail for Simplify
+    const MODEL_MAX_LAYERS  = 8;
+    const MODEL_MESH_RESOLUTION = Object.freeze({ low: 40, medium: 72, high: 112 });   // export grid cells across the model
     const MODEL_TEXT_DEPTH  = 0.15;    // half-depth of 3D text, model units
     const DOC_READING_WPM   = 238;     // average adult silent reading speed
     const DOC_MAX_WORD_GOAL = 1000000;
@@ -1844,6 +1862,8 @@
       torus:    ['M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z', 'M9 12c0-.8 1.3-1.5 3-1.5s3 .7 3 1.5-1.3 1.5-3 1.5-3-.7-3-1.5z'],
       blend:    ['M9 6a6 6 0 110 12 6 6 0 010-12z', 'M15 6a6 6 0 110 12 6 6 0 010-12z'],
       carve:    ['M12 3a9 9 0 110 18 9 9 0 010-18z', 'M8 12h8'],
+      triangle: ['M12 4l9 16H3z'],
+      hexagon:  ['M7 4h10l5 8-5 8H7l-5-8z'],
       cone:     ['M12 3L5 18', 'M12 3l7 15', 'M5 18c0 1.7 3.1 3 7 3s7-1.3 7-3-3.1-3-7-3-7 1.3-7 3z'],
       capsule:  ['M8 8a4 4 0 018 0v8a4 4 0 01-8 0z'],
       mirror:   ['M12 3v18', 'M9 7L4 17h5z', 'M15 7l5 10h-5z'],
@@ -4363,6 +4383,7 @@
       const CONE_RADIUS     = 0.45;
       const CAPSULE_RADIUS  = 0.25;
       const MAX_ROUNDING    = 0.4;
+      const SKETCH_HEIGHT   = 0.006;   // half-thickness of a flat 2D shape
 
       /* ---- vector helpers (pure) ---- */
       const add   = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -4385,8 +4406,11 @@
           height: DEFAULT_HEIGHT,
           color: CLAY_COLORS[index % CLAY_COLORS.length],
           isSubtract: false,
-          rounding: BOX_ROUNDING,
+          rounding: kind === 'box' ? BOX_ROUNDING : 0,
           points: null,
+          isSketch: false,     // a flat 2D shape waiting to be extruded
+          sourcePoints: null,  // the outline as drawn; `points` is it simplified by `detail`
+          detail: 1,
         }, fields);
       }
 
@@ -4417,6 +4441,9 @@
       function columnDistance(across, along) {
         return Math.min(Math.max(across, along), 0) + Math.hypot(Math.max(across, 0), Math.max(along, 0));
       }
+
+      /** A column with its rim edges rounded by `radius` (same outer size). */
+      const roundedColumn = (across, along, radius) => columnDistance(across + radius, along + radius) - radius;
 
       /**
        * Cone with its base (radius CONE_RADIUS) at -h and tip at +h. Capped-cone
@@ -4455,7 +4482,7 @@
             break;
           }
           case 'cylinder':
-            distance = columnDistance(Math.hypot(x, z) - CYLINDER_RADIUS, Math.abs(y) - h);
+            distance = roundedColumn(Math.hypot(x, z) - CYLINDER_RADIUS, Math.abs(y) - h, Math.min(shape.rounding, h, CYLINDER_RADIUS));
             break;
           case 'torus':
             distance = Math.hypot(Math.hypot(x, z) - TORUS_MAJOR, y) - TORUS_MINOR;
@@ -4467,7 +4494,7 @@
             distance = Math.hypot(x, y - clamp(y, -h, h), z) - CAPSULE_RADIUS;
             break;
           default:
-            distance = columnDistance(polygonDistance(shape.points, x, y), Math.abs(z) - h);
+            distance = roundedColumn(polygonDistance(shape.points, x, y), Math.abs(z) - h, Math.min(shape.rounding, h));
         }
         return distance * shape.scale;
       }
@@ -4595,7 +4622,7 @@
       }
 
       return {
-        MAX_SHAPES, MAX_POINTS, KIND_IDS, CAMERA_FOCAL, MM_PER_UNIT, MAX_ROUNDING,
+        MAX_SHAPES, MAX_POINTS, KIND_IDS, CAMERA_FOCAL, MM_PER_UNIT, MAX_ROUNDING, SKETCH_HEIGHT,
         add, sub, mul, dot, cross, normalize,
         createShape, shapeDistance, boundRadius, sampleScene, sceneBounds,
         orbitCamera, screenRay, intersectPlane, pick, rotateBasis, mirroredFields, shapeSize,
@@ -4669,6 +4696,10 @@
           return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
         }
 
+        float roundedColumn(float across, float along, float radius) {
+          return columnDistance(across + radius, along + radius) - radius;
+        }
+
         // Capped cone after Inigo Quilez (MIT, Copyright © 2013 Inigo Quilez); mirrors modelScene.coneDistance.
         float coneDistance(float radial, float y, float h) {
           vec2 k2 = vec2(-0.45, 2.0 * h);
@@ -4693,7 +4724,7 @@
             vec3 k = abs(q) - vec3(0.45, h, 0.45) + rounding;
             d = length(max(k, 0.0)) + min(max(k.x, max(k.y, k.z)), 0.0) - rounding;
           } else if (kind == 2) {
-            d = columnDistance(length(q.xz) - 0.4, abs(q.y) - h);
+            d = roundedColumn(length(q.xz) - 0.4, abs(q.y) - h, min(uRounding[i], min(h, 0.4)));
           } else if (kind == 3) {
             d = length(vec2(length(q.xz) - 0.45, q.y)) - 0.17;
           } else if (kind == 5) {
@@ -4701,7 +4732,7 @@
           } else if (kind == 6) {
             d = length(vec3(q.x, q.y - clamp(q.y, -h, h), q.z)) - 0.25;
           } else {
-            d = columnDistance(polygonDistance(q.xy, i, int(uColor[i].w + 0.5)), abs(q.z) - h);
+            d = roundedColumn(polygonDistance(q.xy, i, int(uColor[i].w + 0.5)), abs(q.z) - h, min(uRounding[i], h));
           }
           return d * scale;
         }
@@ -5220,23 +5251,72 @@
 
     const modelReference = (() => {
       const FIELD_OF_VIEW = 45;   // matches modelScene.CAMERA_FOCAL
-      const OPACITY = 0.35;
+      const IMAGE_WIDTH = 2;      // model units across a reference image at 100%
+      const PLANE_ROTATIONS = Object.freeze({ front: [0, 0, 0], top: [-Math.PI / 2, 0, 0], side: [0, Math.PI / 2, 0] });
 
-      async function create(host, blob, rgb) {
-        const { THREE, STLLoader } = await libraries.load('three');
+      async function stlObject({ THREE, STLLoader }, blob, rgb) {
         const geometry = new STLLoader().parse(await blob.arrayBuffer());
         geometry.rotateX(-Math.PI / 2);
         geometry.scale(1 / modelScene.MM_PER_UNIT, 1 / modelScene.MM_PER_UNIT, 1 / modelScene.MM_PER_UNIT);
         geometry.computeBoundingBox();
         const center = geometry.boundingBox.getCenter(new THREE.Vector3());
         geometry.translate(-center.x, -center.y, -center.z);
-        const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), wireframe: true, transparent: true, opacity: OPACITY });
-        const scene = new THREE.Scene();
-        scene.add(new THREE.Mesh(geometry, material));
+        const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), wireframe: true, transparent: true });
+        return { object: new THREE.Mesh(geometry, material), material, dispose() { geometry.dispose(); material.dispose(); } };
+      }
+
+      async function imageObject({ THREE }, blob) {
+        const url = URL.createObjectURL(blob);
+        try {
+          const texture = await new THREE.TextureLoader().loadAsync(url);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          const aspect = texture.image.height / texture.image.width;
+          const geometry = new THREE.PlaneGeometry(IMAGE_WIDTH, IMAGE_WIDTH * aspect);
+          const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+          return { object: new THREE.Mesh(geometry, material), material, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      /** A see-through layer renderer behind the model. `resolveBlob(layer)` supplies each layer's file. */
+      async function create(host, rgb) {
+        const library = await libraries.load('three');
+        const { THREE } = library;
         const canvas = el('canvas', { class: 'model-maker__reference' });
-        host.appendChild(canvas);
+        host.prepend(canvas);
         const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.01, 200);
+        const entries = new Map();
+        let queue = Promise.resolve();
+
+        async function applyLayers(layers, resolveBlob) {
+          for (const [id, entry] of entries) {
+            if (layers.some(layer => layer.id === id)) continue;
+            scene.remove(entry.object);
+            entry.dispose();
+            entries.delete(id);
+          }
+          for (const layer of layers) {
+            if (!entries.has(layer.id)) {
+              const blob = await resolveBlob(layer);
+              const entry = layer.kind === 'stl' ? await stlObject(library, blob, rgb) : await imageObject(library, blob);
+              entries.set(layer.id, entry);
+              scene.add(entry.object);
+            }
+            const { object, material } = entries.get(layer.id);
+            object.visible = layer.isVisible;
+            material.opacity = layer.opacity;
+            if (layer.kind === 'image') { object.rotation.set(...PLANE_ROTATIONS[layer.plane]); object.scale.setScalar(layer.scale); }
+          }
+        }
+
+        /** Loads new layers, drops removed ones and updates visibility, in order. */
+        function sync(layers, resolveBlob) {
+          queue = queue.then(() => applyLayers(layers, resolveBlob));
+          return queue;
+        }
 
         function render(view, pixelRatio) {
           const width = canvas.clientWidth || 1;
@@ -5252,13 +5332,12 @@
         }
 
         function dispose() {
-          geometry.dispose();
-          material.dispose();
+          entries.forEach(entry => entry.dispose());
           renderer.dispose();
           canvas.remove();
         }
 
-        return { render, dispose };
+        return { sync, render, dispose };
       }
 
       return Object.freeze({ create });
@@ -5323,7 +5402,6 @@
       const ORBIT_RADIANS_PER_PX = 0.008;
       const TAP_SLOP_PX     = 6;
       const MIN_OUTLINE_AREA_PX = 400;
-      const STL_RESOLUTION  = 72;
       const IDLE_MS         = 180;
       const PIXEL_SCALE     = { idle: 0.85, moving: 0.5 };
       const SVG_NS          = 'http://www.w3.org/2000/svg';
@@ -5337,10 +5415,19 @@
       ];
       const KIND_LABELS = { sphere: 'Sphere', box: 'Box', cylinder: 'Cylinder', torus: 'Torus', cone: 'Cone', capsule: 'Capsule', extrude: 'Extrusion' };
       const HAS_HEIGHT  = new Set(['box', 'cylinder', 'cone', 'capsule', 'extrude']);
+      const ROUNDABLE   = new Set(['box', 'cylinder', 'extrude']);
       const SNAP_UNITS  = MODEL_SNAP_MM / modelScene.MM_PER_UNIT;
       const TURN_STEP   = Math.PI / 12;   // 15° per turn button press
       const MAX_TEXT_LENGTH = 12;
       const AXES = ['X', 'Y', 'Z'];
+      const DRAW_TOOLS = Object.freeze([
+        { id: 'free', label: 'Freehand', icon: 'pen' }, { id: 'rect', label: 'Rectangle', icon: 'rect' },
+        { id: 'circle', label: 'Circle', icon: 'ellipse' }, { id: 'triangle', label: 'Triangle', icon: 'triangle' },
+        { id: 'hexagon', label: 'Hexagon', icon: 'hexagon' },
+      ]);
+      const CIRCLE_SEGMENTS = 40;
+      const VIEWS = Object.freeze({ front: { yaw: 0, pitch: 0 }, top: { yaw: 0, pitch: 1.45 }, side: { yaw: Math.PI / 2, pitch: 0 } });
+      const DETAIL_LABELS = Object.freeze({ low: 'Low detail', medium: 'Medium detail', high: 'High detail' });
       const EXPORTS = [
         { value: 'stl', label: 'STL (3D printing, mm)' }, { value: 'obj', label: 'OBJ with colors (mm)' }, { value: 'glb', label: 'GLB / glTF with colors' },
       ];
@@ -5424,7 +5511,28 @@
         if (!data.camera) data.camera = Object.assign({}, DEFAULT_CAMERA);
         data.isSymmetric = data.isSymmetric === true;
         data.isSnapOn = data.isSnapOn === true;
-        if (!data.reference) data.reference = null;
+        if (!Array.isArray(data.layers)) data.layers = [];
+        if (!MODEL_MESH_RESOLUTION[data.meshDetail]) data.meshDetail = 'medium';
+      }
+
+      /** Screen outline for a drawn shape: rectangles go corner to corner, round shapes grow from the centre. */
+      function shapeOutline(tool, start, end) {
+        if (tool === 'rect') return [start, [end[0], start[1]], end, [start[0], end[1]]];
+        const radius = distance2d(start, end);
+        const sides = { circle: CIRCLE_SEGMENTS, triangle: 3, hexagon: 6 }[tool];
+        const turn = Math.atan2(end[1] - start[1], end[0] - start[0]);
+        return Array.from({ length: sides }, (_, i) => {
+          const angle = turn + i / sides * Math.PI * 2;
+          return [start[0] + Math.cos(angle) * radius, start[1] + Math.sin(angle) * radius];
+        });
+      }
+
+      /** The drawn outline with small wiggles removed: detail 1 keeps it all, lower detail keeps fewer corners. */
+      function outlineAtDetail(points, detail) {
+        if (detail >= 1) return points;
+        const size = Math.max(...points.map(([x, y]) => Math.hypot(x, y))) || 1;
+        const simplified = simplifyClosed(points, (1 - detail) * size * 0.25);
+        return simplified.length >= 3 ? simplified : points;
       }
 
       const toMm = (units) => Math.round(units * modelScene.MM_PER_UNIT * 10) / 10;
@@ -5438,7 +5546,7 @@
 
       function createSession(doc) {
         const data = doc.data;
-        const state = { selectedIndex: -1, isDrawMode: false, gesture: null, isRenderQueued: false, isMoving: false, idleTimer: null, wheelPersistTimer: null, isDisposed: false, reference: null };
+        const state = { selectedIndex: -1, isDrawMode: false, drawTool: 'free', isLayersOpen: false, gesture: null, isRenderQueued: false, isMoving: false, idleTimer: null, wheelPersistTimer: null, isDisposed: false, reference: null };
         const history = createUndoHistory(() => ({ shapes: data.shapes, blend: data.blend, isSymmetric: data.isSymmetric }));
         const touches = new Map();
         const ui = buildDom();
@@ -5459,7 +5567,7 @@
         attachEvents();
         refreshHint();
         requestRender();
-        loadReference();
+        syncLayers();
 
         /* ---- DOM ---- */
 
@@ -5472,8 +5580,9 @@
           overlay.appendChild(outline);
           const hint = el('div', { class: 'model-maker__hint' });
           const inspector = el('div', { class: 'model-maker__inspector', hidden: true });
-          const stage = el('div', { class: 'model-maker__stage' }, canvas, overlay, hint, inspector);
-          const drawButton = toolButton('pen', 'Draw', toggleDrawMode, 'Draw an outline to extrude (a pen always draws)');
+          const layersPanel = el('div', { class: 'model-maker__layers', hidden: true });
+          const stage = el('div', { class: 'model-maker__stage' }, canvas, overlay, hint, inspector, layersPanel);
+          const drawButtons = DRAW_TOOLS.map(tool => toolButton(tool.icon, tool.label, () => chooseDrawTool(tool.id), `Draw a ${tool.label.toLowerCase()} (a pen always draws)`));
           const symmetryButton = toolButton('mirror', 'Symmetry', toggleSymmetry, 'Mirror the whole model across the middle (left = right)');
           const snapButton = toolButton('magnet', 'Snap', toggleSnap, `Snap moves to a ${MODEL_SNAP_MM} mm grid`);
           const undoButton = toolButton('undo', 'Undo', undo, 'Undo (Ctrl+Z)');
@@ -5485,21 +5594,29 @@
             PRIMITIVES.map(primitive => toolButton(primitive.icon, primitive.label, () => addPrimitive(primitive.kind), `Add ${primitive.label.toLowerCase()}`)),
             toolButton('type', 'Text', addText, 'Add 3D text'),
             el('span', { class: 'sep' }),
-            drawButton, symmetryButton, snapButton,
+            el('span', { class: 'model-maker__group-label', text: '2D' }), drawButtons,
+            el('span', { class: 'sep' }),
+            symmetryButton, snapButton,
+            toolButton('cube', 'Front', () => setView('front'), 'Look from the front (best for tracing)'),
+            toolButton('cube', 'Top', () => setView('top'), 'Look from the top'),
+            toolButton('cube', 'Side', () => setView('side'), 'Look from the side'),
             el('span', { class: 'sep' }),
             el('label', { class: 'model-maker__blend', title: 'How far touching shapes melt into each other' }, svgIcon('blend'), el('span', { text: 'Blend' }), blendInput),
             el('span', { class: 'sep' }),
-            toolButton('import', 'Reference', openReferenceMenu, 'Show an STL file as a see-through reference'),
+            toolButton('layers', 'Layers', toggleLayers, 'Reference images and STL files to trace over'),
+            el('select', { class: 'model-maker__detail', title: 'Mesh detail for export (lower = fewer triangles, like Decimate)', 'aria-label': 'Mesh detail',
+              onchange: (event) => { if (MODEL_MESH_RESOLUTION[event.target.value]) { data.meshDetail = event.target.value; router.touch(); } } },
+              Object.entries(DETAIL_LABELS).map(([value, label]) => el('option', { value, text: label, selected: value === data.meshDetail }))),
             toolButton('download', 'Export', () => openChoiceDialog('Export 3D model', EXPORTS, exportModel)),
             status,
           );
           const root = el('div', { class: 'model-maker' }, toolbar, stage);
-          return { root, stage, canvas, outline, hint, inspector, drawButton, symmetryButton, snapButton, undoButton, redoButton, blendInput, status };
+          return { root, stage, canvas, outline, hint, inspector, layersPanel, drawButtons, symmetryButton, snapButton, undoButton, redoButton, blendInput, status };
         }
 
         function refreshHint() {
           ui.hint.hidden = data.shapes.length > 0;
-          ui.hint.textContent = 'Add a shape, or draw a closed outline to extrude it. Drag to orbit, scroll or pinch to zoom, tap a shape to select it.';
+          ui.hint.textContent = 'Add a shape, or pick a 2D tool (rectangle, circle…) and draw; tap the flat shape to extrude it. Drag to orbit, scroll or pinch to zoom.';
         }
 
         function setStatus(message) {
@@ -5510,6 +5627,7 @@
           const shape = data.shapes[state.selectedIndex];
           ui.inspector.hidden = !shape;
           if (!shape) return;
+          if (shape.isSketch) { ui.inspector.replaceChildren(...sketchRows(shape)); return; }
           const size = modelScene.shapeSize(shape).map(toMm);
           const rows = [
             el('div', { class: 'model-maker__inspector-title', text: KIND_LABELS[shape.kind] }),
@@ -5520,7 +5638,11 @@
           if (HAS_HEIGHT.has(shape.kind)) {
             rows.push(rangeRow(shape.kind === 'extrude' ? 'Depth' : 'Height', shape.height, 0.05, 1.5, 0.01, (value) => updateShape({ height: value })));
           }
-          if (shape.kind === 'box') rows.push(rangeRow('Round', shape.rounding, 0, modelScene.MAX_ROUNDING, 0.01, (value) => updateShape({ rounding: value })));
+          if (ROUNDABLE.has(shape.kind)) rows.push(rangeRow('Round edges', shape.rounding, 0, modelScene.MAX_ROUNDING, 0.01, (value) => updateShape({ rounding: value })));
+          if (shape.kind === 'extrude') {
+            rows.push(rangeRow('Simplify', 1 - shape.detail, 0, 1 - MODEL_MIN_DETAIL, 0.01, (value) => setDetail(shape, 1 - value)));
+            rows.push(el('button', { type: 'button', class: 'model-maker__wide', text: 'Back to 2D shape', onclick: () => { updateShape({ isSketch: true, height: modelScene.SKETCH_HEIGHT }); renderInspector(); } }));
+          }
           rows.push(turnRow());
           rows.push(el('div', { class: 'model-maker__actions' },
             el('input', { type: 'color', class: 'model-maker__color', value: shape.color, title: 'Color', oninput: (event) => updateShape({ color: event.target.value }) }),
@@ -5530,6 +5652,37 @@
             el('button', { type: 'button', class: 'is-danger', title: 'Delete', onclick: deleteSelected }, svgIcon('trash')),
           ));
           ui.inspector.replaceChildren(...rows);
+        }
+
+        /** What a flat 2D shape can do: extrude it into a solid, or adjust it first. */
+        function sketchRows(shape) {
+          const size = modelScene.shapeSize(shape).map(toMm);
+          return [
+            el('div', { class: 'model-maker__inspector-title', text: '2D shape' }),
+            el('div', { class: 'model-maker__measure', text: `${size[0]} × ${size[1]} mm` }),
+            el('button', { type: 'button', class: 'is-on model-maker__wide', text: 'Extrude', onclick: () => extrudeSketch(shape) }),
+            rangeRow('Size', shape.scale, 0.2, 3, 0.01, (value) => updateShape({ scale: value })),
+            rangeRow('Simplify', 1 - shape.detail, 0, 1 - MODEL_MIN_DETAIL, 0.01, (value) => setDetail(shape, 1 - value)),
+            positionRow(shape),
+            turnRow(),
+            el('div', { class: 'model-maker__actions' },
+              el('input', { type: 'color', class: 'model-maker__color', value: shape.color, title: 'Color', oninput: (event) => updateShape({ color: event.target.value }) }),
+              el('button', { type: 'button', title: 'Duplicate', onclick: duplicateSelected }, svgIcon('copy')),
+              el('button', { type: 'button', title: 'Mirror copy across the middle', onclick: mirrorSelected }, svgIcon('mirror')),
+              el('button', { type: 'button', class: 'is-danger', title: 'Delete', onclick: deleteSelected }, svgIcon('trash'))),
+          ];
+        }
+
+        function extrudeSketch(shape) {
+          const size = Math.max(...shape.points.map(([x, y]) => Math.hypot(x, y)));
+          updateShape({ isSketch: false, height: Math.min(0.6, Math.max(0.08, size * 0.25)) });
+          renderInspector();
+          setStatus('Extruded — use Depth, Round edges and Simplify to shape it');
+        }
+
+        function setDetail(shape, detail) {
+          updateShape({ detail, points: outlineAtDetail(shape.sourcePoints || shape.points, detail) });
+          setStatus(`${shape.points.length} outline points`);
         }
 
         /** X/Y/Z position in millimetres; typed values are validated and snapped when Snap is on. */
@@ -5637,33 +5790,83 @@
 
         /* ---- STL reference ---- */
 
-        function openReferenceMenu() {
-          const choices = [{ value: 'import', label: data.reference ? 'Replace reference STL' : 'Import reference STL' }];
-          if (data.reference) choices.push({ value: 'toggle', label: data.reference.isVisible ? 'Hide reference' : 'Show reference' }, { value: 'remove', label: 'Remove reference' });
-          openChoiceDialog('Reference model', choices, async (choice) => {
-            if (choice === 'toggle') { data.reference.isVisible = !data.reference.isVisible; router.touch(); loadReference(); return; }
-            if (choice === 'remove') { data.reference = null; router.touch(); loadReference(); return; }
-            const file = await fileAccess.pick(['stl']);
-            if (!file) return;
-            data.reference = { assetId: await assetStore.put(file), mime: 'model/stl', isVisible: true };
-            router.touch();
-            loadReference();
-          });
+        /* ---- reference layers ---- */
+
+        function toggleLayers() {
+          state.isLayersOpen = !state.isLayersOpen;
+          renderLayers();
         }
 
-        async function loadReference() {
-          if (state.reference) { state.reference.dispose(); state.reference = null; }
-          if (!data.reference || !data.reference.isVisible) { requestRender(); return; }
+        async function addLayer(kind) {
+          if (data.layers.length >= MODEL_MAX_LAYERS) { setStatus(`Up to ${MODEL_MAX_LAYERS} layers`); return; }
+          const file = await fileAccess.pick(kind === 'stl' ? ['stl'] : ['png', 'jpg', 'jpeg', 'webp', 'gif']);
+          if (!file) return;
+          data.layers.push({ id: makeId('ref'), kind, name: fileAccess.baseNameOf(file.name).slice(0, 80), assetId: await assetStore.put(file),
+            mime: file.type || (kind === 'stl' ? 'model/stl' : 'image/png'), isVisible: true, opacity: kind === 'stl' ? 0.35 : 0.5, plane: 'front', scale: 1 });
+          router.touch();
+          renderLayers();
+          syncLayers();
+          if (kind === 'image') setView('front');
+        }
+
+        function updateLayer(layer, fields) {
+          Object.assign(layer, fields);
+          router.touch();
+          syncLayers();
+        }
+
+        function layerRow(layer) {
+          const planeSelect = layer.kind === 'image'
+            ? el('select', { 'aria-label': 'Plane', onchange: (event) => { if (['front', 'top', 'side'].includes(event.target.value)) updateLayer(layer, { plane: event.target.value }); } },
+                [['front', 'Front'], ['top', 'Top'], ['side', 'Side']].map(([value, label]) => el('option', { value, text: label, selected: layer.plane === value })))
+            : null;
+          return el('div', { class: 'model-maker__layer' },
+            el('div', { class: 'model-maker__layer-head' }, svgIcon(layer.kind === 'stl' ? 'cube' : 'image'), el('span', { text: layer.name }),
+              el('button', { type: 'button', class: 'is-ghost', title: layer.isVisible ? 'Hide' : 'Show', onclick: () => { updateLayer(layer, { isVisible: !layer.isVisible }); renderLayers(); } }, svgIcon(layer.isVisible ? 'eye' : 'eye-off')),
+              el('button', { type: 'button', class: 'is-ghost', title: 'Remove layer', onclick: () => { data.layers = data.layers.filter(other => other !== layer); router.touch(); renderLayers(); syncLayers(); } }, svgIcon('trash'))),
+            rangeRow('Opacity', layer.opacity, 0.05, 1, 0.05, (value) => updateLayer(layer, { opacity: value })),
+            layer.kind === 'image' ? rangeRow('Size', layer.scale, 0.1, 5, 0.05, (value) => updateLayer(layer, { scale: value })) : null,
+            planeSelect);
+        }
+
+        function renderLayers() {
+          ui.layersPanel.hidden = !state.isLayersOpen;
+          if (!state.isLayersOpen) return;
+          ui.layersPanel.replaceChildren(
+            el('div', { class: 'model-maker__inspector-title', text: 'Reference layers' }),
+            el('div', { class: 'model-maker__actions' },
+              el('button', { type: 'button', onclick: () => addLayer('image') }, svgIcon('image'), el('span', { text: 'Image' })),
+              el('button', { type: 'button', onclick: () => addLayer('stl') }, svgIcon('cube'), el('span', { text: 'STL' }))),
+            ...(data.layers.length ? data.layers.map(layerRow) : [el('p', { class: 'model-maker__measure', text: 'Add a photo or sketch to trace with the 2D tools.' })]));
+        }
+
+        /** Shows the layers in the reference renderer behind the model (Three.js loads on first use). */
+        async function syncLayers() {
+          if (!data.layers.length) {
+            if (state.reference) { state.reference.dispose(); state.reference = null; }
+            requestRender();
+            return;
+          }
           try {
-            setStatus('Loading reference…');
-            const blob = await assetStore.get(data.reference.assetId, data.reference.mime);
-            if (state.isDisposed) return;
-            state.reference = await modelReference.create(ui.stage, blob, cssColorToRgb(getComputedStyle(ui.stage).color));
+            if (!state.reference) {
+              setStatus('Loading layers…');
+              const created = await modelReference.create(ui.stage, cssColorToRgb(getComputedStyle(ui.stage).color));
+              if (state.isDisposed) { created.dispose(); return; }
+              state.reference = state.reference || created;
+            }
+            await state.reference.sync(data.layers, (layer) => assetStore.get(layer.assetId, layer.mime));
             setStatus('');
             requestRender();
           } catch (err) {
-            setStatus(`Couldn't show the reference: ${err.message}`);
+            setStatus(`Couldn't show the layers: ${err.message}`);
           }
+        }
+
+        function setView(name) {
+          Object.assign(data.camera, VIEWS[name]);
+          router.touch();
+          markMoving();
+          requestRender();
         }
 
         function select(index) {
@@ -5714,9 +5917,11 @@
           persist();
         }
 
-        function toggleDrawMode() {
-          state.isDrawMode = !state.isDrawMode;
-          ui.drawButton.classList.toggle('is-on', state.isDrawMode);
+        /** Picks a 2D tool; picking the active tool again leaves Draw mode. */
+        function chooseDrawTool(toolId) {
+          state.isDrawMode = !(state.isDrawMode && state.drawTool === toolId);
+          state.drawTool = toolId;
+          ui.drawButtons.forEach((button, i) => button.classList.toggle('is-on', state.isDrawMode && DRAW_TOOLS[i].id === toolId));
           ui.canvas.classList.toggle('is-drawing', state.isDrawMode);
         }
 
@@ -5724,7 +5929,8 @@
           if (!data.shapes.some(shape => !shape.isSubtract)) { setStatus('Add a shape first'); return; }
           setStatus('Building mesh…');
           await new Promise(resolve => setTimeout(resolve, 30));
-          const args = [data.shapes, data.blend, STL_RESOLUTION, data.isSymmetric];
+          const args = [data.shapes.filter(shape => !shape.isSketch), data.blend, MODEL_MESH_RESOLUTION[data.meshDetail], data.isSymmetric];
+          if (!args[0].some(shape => !shape.isSubtract)) { setStatus('Extrude a 2D shape or add a solid first'); return; }
           const result = format === 'stl'
             ? (({ buffer, triangleCount }) => ({ blob: new Blob([buffer], { type: 'model/stl' }), triangleCount }))(modelMesher.toStl(...args))
             : format === 'obj' ? modelMesher.toObj(...args) : modelMesher.toGlb(...args);
@@ -5798,8 +6004,8 @@
           ui.outline.setAttribute('d', points.length ? 'M' + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z' : '');
         }
 
-        /** Turns a screen outline into an extrusion lying in the plane facing the camera. */
-        function extrudeOutline(points) {
+        /** Turns a screen outline into a flat 2D shape lying in the plane facing the camera, selected so its options show. */
+        function sketchFromOutline(points) {
           drawOutline([]);
           if (points.length < 3 || polygonArea(points) < MIN_OUTLINE_AREA_PX || !hasRoom()) return;
           const view = camera();
@@ -5812,12 +6018,12 @@
             const offset = modelScene.sub(point, center);
             return [modelScene.dot(offset, view.right), modelScene.dot(offset, view.up)];
           });
-          const size = Math.max(...outline.map(([x, y]) => Math.hypot(x, y)));
+          const center2d = center.map(value => (data.isSnapOn ? snapValue(value) : value));
           addShape(modelScene.createShape('extrude', data.shapes.length, {
-            center,
+            center: center2d,
             basis: { right: view.right, up: view.up, forward: view.forward },
-            points: outline,
-            height: Math.min(0.6, Math.max(0.08, size * 0.25)),
+            points: outline, sourcePoints: outline,
+            height: modelScene.SKETCH_HEIGHT, isSketch: true,
           }));
         }
 
@@ -5831,6 +6037,8 @@
           const grabPoint = modelScene.intersectPlane(rayAt(point), shape.center, planeNormal) || shape.center;
           return { type: 'move', index: hit, planeNormal, grabOffset: modelScene.sub(shape.center, grabPoint) };
         }
+
+        const drawGesture = (point) => ({ type: 'draw', tool: state.drawTool, points: [point] });
 
         function beginGesture(gesture, event, point) {
           ui.canvas.setPointerCapture(event.pointerId);
@@ -5853,7 +6061,8 @@
         function dragGesture(gesture, point) {
           if (distance2d(point, gesture.start) > TAP_SLOP_PX) gesture.hasMoved = true;
           if (gesture.type === 'draw') {
-            gesture.points.push(point);
+            if (gesture.tool === 'free') gesture.points.push(point);
+            else gesture.points = shapeOutline(gesture.tool, gesture.start, point);
             drawOutline(gesture.points);
           } else if (gesture.type === 'orbit') {
             orbitBy(point[0] - gesture.last[0], point[1] - gesture.last[1]);
@@ -5877,7 +6086,7 @@
             select(pickAt(gesture.start));
             return;
           }
-          if (gesture.type === 'draw') extrudeOutline(gesture.points);
+          if (gesture.type === 'draw') sketchFromOutline(gesture.points);
           else { persist(); renderInspector(); }
         }
 
@@ -5888,7 +6097,7 @@
           if (event.pointerType === 'mouse' && event.button !== 0) return;
           const point = localPoint(event);
           const isDrawing = event.pointerType === 'pen' || state.isDrawMode;
-          beginGesture(isDrawing ? { type: 'draw', points: [point] } : startOrbitOrMove(point), event, point);
+          beginGesture(isDrawing ? drawGesture(point) : startOrbitOrMove(point), event, point);
         }
 
         function onPointerMove(event) {
@@ -5914,9 +6123,10 @@
           touches.set(event.pointerId, point);
           ui.canvas.setPointerCapture(event.pointerId);
           if (touches.size === 2) {
+            drawOutline([]);
             state.gesture = { type: 'pinch', startSpan: touchSpan(), startDistance: data.camera.distance };
           } else if (touches.size === 1) {
-            beginGesture(startOrbitOrMove(point), event, point);
+            beginGesture(state.isDrawMode ? drawGesture(point) : startOrbitOrMove(point), event, point);
           }
         }
 
@@ -6660,18 +6870,34 @@
         const fields = {
           center: asPoint(raw.center),
           scale: Math.min(3, Math.max(0.2, asNumber(raw.scale, 1))),
-          height: Math.min(1.5, Math.max(0.05, asNumber(raw.height, 0.45))),
+          height: Math.min(1.5, Math.max(modelScene.SKETCH_HEIGHT, asNumber(raw.height, 0.45))),
+          isSketch: raw.isSketch === true,
+          detail: Math.min(1, Math.max(MODEL_MIN_DETAIL, asNumber(raw.detail, 1))),
           color: /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color : undefined,
           isSubtract: raw.isSubtract === true,
           rounding: Number.isFinite(Number(raw.rounding)) ? Math.min(modelScene.MAX_ROUNDING, Math.max(0, Number(raw.rounding))) : undefined,
         };
         if (basis.right && basis.up && basis.forward) fields.basis = { right: asPoint(basis.right), up: asPoint(basis.up), forward: asPoint(basis.forward) };
         if (raw.kind === 'extrude') {
-          fields.points = asArray(raw.points).slice(0, modelScene.MAX_POINTS).map(point => asArray(point).slice(0, 2).map(n => asNumber(n, 0)));
+          const outline = (list) => asArray(list).slice(0, modelScene.MAX_POINTS).map(point => asArray(point).slice(0, 2).map(n => asNumber(n, 0)));
+          fields.points = outline(raw.points);
           if (fields.points.length < 3) return null;
+          const source = outline(raw.sourcePoints);
+          fields.sourcePoints = source.length >= 3 ? source : fields.points;
         }
         Object.keys(fields).forEach(key => fields[key] === undefined && delete fields[key]);
         return modelScene.createShape(raw.kind, index, fields);
+      }
+
+      /** A reference layer in the 3D model maker: an image to trace or an STL to compare against. */
+      function _modelLayer(raw) {
+        if (!isPlainObject(raw) || !asString(raw.assetId) || !['image', 'stl'].includes(raw.kind)) return null;
+        return {
+          id: asString(raw.id) || makeId('ref'), kind: raw.kind, name: asString(raw.name).slice(0, 80) || (raw.kind === 'stl' ? 'STL' : 'Image'),
+          assetId: asString(raw.assetId), mime: asString(raw.mime) || (raw.kind === 'stl' ? 'model/stl' : 'image/png'),
+          isVisible: raw.isVisible !== false, opacity: Math.min(1, Math.max(0.05, asNumber(raw.opacity, 0.5))),
+          plane: ['front', 'top', 'side'].includes(raw.plane) ? raw.plane : 'front', scale: Math.min(5, Math.max(0.1, asNumber(raw.scale, 1))),
+        };
       }
 
       const _placed = (raw) => ({ x: asNumber(raw.x, 0), y: asNumber(raw.y, 0), width: Math.max(40, asNumber(raw.width, 320)) });
@@ -6750,8 +6976,9 @@
           if (isPlainObject(raw.camera)) data.camera = { yaw: asNumber(raw.camera.yaw, 0.65), pitch: asNumber(raw.camera.pitch, 0.38), distance: asNumber(raw.camera.distance, 4.2) };
           data.isSymmetric = raw.isSymmetric === true;
           data.isSnapOn = raw.isSnapOn === true;
-          data.reference = isPlainObject(raw.reference) && asString(raw.reference.assetId)
-            ? { assetId: asString(raw.reference.assetId), mime: 'model/stl', isVisible: raw.reference.isVisible !== false } : null;
+          const legacy = isPlainObject(raw.reference) ? [Object.assign({ kind: 'stl', name: 'Reference' }, raw.reference)] : [];
+          data.layers = asArray(raw.layers).concat(legacy).map(_modelLayer).filter(Boolean).slice(0, MODEL_MAX_LAYERS);
+          data.meshDetail = ['low', 'medium', 'high'].includes(raw.meshDetail) ? raw.meshDetail : 'medium';
           return data;
         },
       };
